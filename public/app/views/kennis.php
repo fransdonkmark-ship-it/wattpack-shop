@@ -5,7 +5,7 @@ $slug = (string)($arg ?? '');
 if ($slug !== '' && !isset($A[$slug])) { not_found(); return; }
 if ($slug === '') {
     page_head(t('kn_h') . ' · wattpack', t('kn_p'), 'p-know'); ?>
-<section class="band dark calc-head">
+<section class="band edu-head calc-head">
   <div class="wrap"><span class="eyebrow"><?= t('nav_know') ?></span><h1><?= t('kn_h') ?></h1><p class="lead"><?= t('kn_p') ?></p></div>
 </section>
 <section class="band light">
@@ -24,11 +24,15 @@ if ($slug === '') {
 $a = $A[$slug]; [$ti, $in, $html] = $a[$l];
 page_head($ti . ' · wattpack', $in, 'p-know');
 ?>
-<article class="band light kn-art">
+<section class="band edu-head kn-head">
   <div class="wrap narrow">
     <p class="crumbs"><a href="<?= u('kennis') ?>"><?= t('kn_h') ?></a></p>
     <h1><?= h($ti) ?></h1>
     <p class="lead"><?= h($in) ?></p>
+  </div>
+</section>
+<article class="band light kn-art">
+  <div class="wrap narrow">
     <?= site_photo($a['photo'], 'kn-photo', '', true) ?>
     <div class="prose"><?= $html ?></div>
     <?= volt_tip('know') ?>

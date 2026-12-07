@@ -40,7 +40,7 @@ $myths = $en ? [
 ];
 page_head(t('tips_h') . ' · wattpack', t('tips_p'), 'p-tips');
 ?>
-<section class="band dark tips-head">
+<section class="band edu-head tips-head">
   <div class="wrap tips-head-in">
     <div><span class="eyebrow">8 + 8</span><h1><?= t('tips_h') ?></h1><p class="lead"><?= t('tips_p') ?></p></div>
     <div class="tipbat" aria-label="<?= t('tips_meter') ?>"><div class="tipbat-in"><?php for ($i = 0; $i < 8; $i++): ?><i data-cell="<?= $i ?>"></i><?php endfor; ?></div><b><span data-tippct>0</span>% <?= t('tips_meter') ?></b></div>

@@ -31,7 +31,7 @@ foreach (['stekker', 'thuis'] as $ty) { $ps = array_filter(products(), fn($p) =>
       </form>
       <?= review_badge() ?>
     </div>
-    <?php if ($hph = site_photo('huis', 'hero-photo', '', true)): ?>
+    <?php if (false): ?>
     <div class="hero-art has-photo"><?= $hph ?><div class="chargebar" aria-hidden="true"><i></i><b>16:00</b><b>21:00</b></div></div>
     <?php else: ?>
     <div class="hero-art" aria-hidden="true">
@@ -108,7 +108,7 @@ foreach (['stekker', 'thuis'] as $ty) { $ps = array_filter(products(), fn($p) =>
   </div>
 </section>
 
-<section class="band faq-band">
+<section class="band faq-band edu">
   <div class="wrap narrow">
     <h2 class="h2"><?= t('faq_h') ?></h2>
     <?php foreach (['p1', 'w800', 'war'] as $k): ?><details class="faq"><summary><?= t('faq_q_' . $k) ?></summary><p><?= t('faq_a_' . $k) ?></p></details><?php endforeach; ?>

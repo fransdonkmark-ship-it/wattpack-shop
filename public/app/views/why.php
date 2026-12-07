@@ -18,7 +18,7 @@ $pts = $en ? [
   ['Veilig betalen', 'Je betaalt via Mollie met iDEAL, Bancontact of creditcard. Wij zien je bank- of kaartgegevens nooit.'],
 ];
 ?>
-<section class="band dark calc-head">
+<section class="band edu-head calc-head">
   <div class="wrap calc-head-in">
     <div><span class="eyebrow">wattpack</span><h1><?= t('why_h') ?></h1><p class="lead"><?= $en ? 'One shop, one point of contact. If something is wrong with your battery, you call on us and we sort it out.' : 'Eén winkel, één aanspreekpunt. Is er iets met je batterij, dan klop je bij ons aan en regelen wij het.' ?></p></div>
   </div>

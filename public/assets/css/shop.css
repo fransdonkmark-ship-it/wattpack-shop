@@ -547,3 +547,28 @@ dl.m-num dd:not(:has(b)){font-weight:700}
 @media (max-width:560px){.hchoice{grid-template-columns:1fr}.p-home .pick-grid{grid-template-columns:1fr}.cspec div{grid-template-columns:104px minmax(0,1fr)}}
 .match{grid-template-columns:120px minmax(0,1fr) 180px auto}.m-tags span{white-space:nowrap}
 @media (max-width:900px){.match{grid-template-columns:1fr auto}}
+
+/* educatieve onderdelen in de teal van de quiz */
+:root{--edu:#0F4C5C;--edu2:#0B3A46;--edu-l:#1C5A69;--edu-t:#E3ECEE}
+.band.edu-head{background:var(--edu);color:var(--m)}
+.edu-head .lead,.edu-head .muted{color:#D5E4E7}
+.edu-head .crumbs a{color:var(--amb)}
+.volt{background:var(--edu2);border-color:var(--edu-l);color:var(--edu-t)}
+.volt b{color:var(--amb)}
+.volt.on-dark{background:var(--edu2);border-color:var(--edu-l);color:var(--edu-t)}
+.faq-band.edu{background:var(--edu);color:var(--m)}
+.faq-band.edu .faq{border-color:var(--edu-l)}
+.faq-band.edu .faq summary::after{color:var(--amb)}
+.faq-band.edu .faq p{color:var(--edu-t)}
+.advice{background:var(--edu)}
+.adv-l{color:#9FD3DB}
+.indic{background:var(--edu2);border-color:var(--edu-l);color:var(--edu-t)}
+.assume{background:var(--edu2);border-color:var(--edu-l);color:var(--edu-t)}
+.assume .muted{color:#B9CDD2}
+.gtk{background:var(--edu2)}.gtk li{color:var(--edu-t)}
+.bdpop{background:var(--edu2);border:1px solid var(--edu-l)}
+.kn-card{background:var(--edu2);border-color:var(--edu-l);color:var(--edu-t)}
+.kn-card h2{color:#fff}.kn-more{color:var(--amb)}
+.kn-src{background:var(--edu2);border-color:var(--edu-l);color:var(--edu-t)}.kn-src .muted{color:#B9CDD2}
+.why-n{background:var(--edu);color:var(--amb)}
+.prose h2{color:var(--edu)}

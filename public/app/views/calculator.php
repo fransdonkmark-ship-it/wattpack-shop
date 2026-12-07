@@ -2,7 +2,7 @@
 page_head(t('calc_h') . ' · wattpack', t('calc_p'), 'p-calc');
 $r = fn($name, $opts, $def) => implode('', array_map(fn($v, $l) => '<label class="pill"><input type="radio" name="' . $name . '" value="' . h($v) . '"' . ($v === $def ? ' checked' : '') . '><span>' . h($l) . '</span></label>', array_keys($opts), $opts));
 ?>
-<section class="band dark calc-head">
+<section class="band edu-head calc-head">
   <div class="wrap calc-head-in">
     <div><span class="eyebrow">PowerScan</span><h1><?= t('calc_h') ?></h1><p class="lead"><?= t('calc_p') ?></p></div>
     <img src="/assets/img/kat-rond.webp" alt="<?= t('mascot_alt') ?>" width="180" height="180">
