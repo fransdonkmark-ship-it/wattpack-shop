@@ -69,6 +69,7 @@ switch ($page) {
     case 'product': $p = product($arg); if (!$p || empty($p['visible'])) { not_found(); break; } require $views . 'product.php'; break;
     case 'calculator': require $views . 'calculator.php'; break;
     case 'tips': require $views . 'tips.php'; break;
+    case 'merk': $bk = brand_by_slug((string)$arg); if (!$bk) { not_found(); break; } require $views . 'brand.php'; break;
     case 'acties': require $views . 'actions.php'; break;
     case 'winkelmand': require $views . 'cart.php'; break;
     case 'afrekenen': require $views . 'checkout.php'; break;

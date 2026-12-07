@@ -23,6 +23,8 @@ if (!empty($p['ip'])) $specs[t('sp_ip')] = $p['ip'];
 if (!empty($p['warranty_y'])) $specs[t('sp_war')] = $p['warranty_y'] . ' ' . t('years');
 if (!empty($p['weight_kg'])) $specs[t('sp_kg')] = num($p['weight_kg'], 1) . ' kg';
 $specs[t('sp_type')] = type_label($p['type']);
+if (!empty($p['pv_direct'])) $specs[t('sp_pv')] = t('yes');
+if (!empty($p['sku_own'])) $specs[t('sp_sku')] = $p['sku_own'];
 $imgs = $p['images'] ?? [];
 if ($imgs) { $c = (int)($p['cover'] ?? 0); if (isset($imgs[$c])) { $first = $imgs[$c]; unset($imgs[$c]); array_unshift($imgs, $first); } }
 page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-product');
@@ -39,7 +41,7 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
       <?php endif; ?>
     </div>
     <div class="buybox">
-      <div class="bb-top"><a class="bb-logo" href="<?= u('shop?brand[]=' . urlencode($p['brand'])) ?>" title="<?= h($p['brand']) ?>"><?= brand_logo($p['brand']) ?></a><span class="pbrand"><?= h(type_label($p['type'])) ?></span></div>
+      <div class="bb-top"><a class="bb-logo" href="<?= brand_url($p['brand']) ?>" title="<?= h($p['brand']) ?>"><?= brand_logo($p['brand']) ?></a><span class="pbrand"><?= h(type_label($p['type'])) ?></span></div>
       <h1><?= h($p['name']) ?></h1>
       <?= p_badges($p) ?>
       <p class="lead"><?= h(p_intro($p)) ?></p>
@@ -59,7 +61,7 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
         <ul class="checks">
           <li class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?> · <?= t('stock', h(delivery_txt())) ?></li>
           <?php if (!empty(settings()['pickup'])): ?><li><?= t('pickup_ok') ?></li><?php endif; ?>
-          <?php if (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding'], true)): ?><li><?= t('deliv_threshold') ?><?= $sd ? ' · Smart Delivery' : '' ?></li><?php endif; ?>
+          <?php if (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding'], true)): ?><li><?= t('deliv_threshold') ?></li><?php endif; ?>
           <li><?= t('trust_3') ?></li>
         </ul>
       <?php else: ?>
@@ -120,10 +122,12 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
       <h2 class="h3"><?= t('specs') ?></h2>
       <?php $B = brand($p['brand']); $about = lang() === 'en' ? ($B['about_en'] ?? '') : ($B['about_nl'] ?? ''); ?>
       <dl class="specs"><?php foreach ($specs as $k => $v): ?><div><dt><?= h($k) ?></dt><dd><?= h($v) ?></dd></div><?php endforeach; ?></dl>
+      <?php if (!empty($p['manual_url'])): ?><p class="manual"><a class="btn btn-light btn-sm" href="<?= h($p['manual_url']) ?>" target="_blank" rel="noopener nofollow"><?= t('manual') ?><?= ($p['manual_lang'] ?? '') === 'nl' ? '' : ' (' . h(strtoupper($p['manual_lang'] ?: 'en')) . ')' ?> ↗</a> <small class="muted"><?= t('manual_note') ?></small></p><?php endif; ?>
       <?php if ($about || !empty($B['support']) || !empty($B['warranty'])): ?>
       <div class="brandbox"><?= brand_logo($p['brand']) ?><div><?php if ($about): ?><p><?= h($about) ?></p><?php endif; ?>
         <?php if (!empty($B['warranty'])): ?><p class="small"><b><?= t('sp_war') ?>:</b> <?= h($B['warranty']) ?></p><?php endif; ?>
         <?php if (!empty($B['support'])): ?><p class="small"><b><?= t('brand_support') ?>:</b> <?= h($B['support']) ?></p><?php endif; ?>
+        <p class="small"><a href="<?= brand_url($p['brand']) ?>"><?= t('brand_more', h($B['name'] ?? $p['brand'])) ?> →</a></p>
         <?php if (!empty($B['web'])): ?><p class="small"><a href="<?= h($B['web']) ?>" rel="noopener nofollow" target="_blank"><?= h(preg_replace('#^https?://(www\.)?#', '', $B['web'])) ?> ↗</a></p><?php endif; ?></div></div>
       <?php endif; ?>
     </div>

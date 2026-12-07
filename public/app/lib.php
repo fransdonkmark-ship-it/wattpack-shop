@@ -31,7 +31,7 @@ function wp_dir(): string {
 }
 /* Nieuwe velden uit de meegeleverde productlijst toevoegen aan de lijst op de server,
    zonder prijzen, zichtbaarheid, foto's of andere bestaande waarden te overschrijven. */
-const WP_SEED_V = 3;
+const WP_SEED_V = 4;
 function seed_migrate(): void {
     $vf = wp_dir() . '/seed_version.txt';
     if ((int)@file_get_contents($vf) >= WP_SEED_V) return;
@@ -39,6 +39,11 @@ function seed_migrate(): void {
     $seed = json_decode((string)file_get_contents(__DIR__ . '/seed/products.json'), true) ?: [];
     $cur = []; foreach (wp_read('products.json') as $x) $cur[$x['id']] = $x;
     foreach ($seed as $x) { $cur[$x['id']] = isset($cur[$x['id']]) ? $cur[$x['id']] + $x : $x; }
+    /* eigen artikelnummers voor producten die er nog geen hebben */
+    $used = []; foreach ($cur as $x) if (!empty($x['sku_own'])) $used[(int)substr($x['sku_own'], 3)] = 1;
+    $ord = array_values($cur); $tp = ['stekker' => 0, 'thuis' => 1, 'uitbreiding' => 2, 'omvormer' => 3, 'accessoire' => 4];
+    usort($ord, fn($a, $b) => [$tp[$a['type']] ?? 9, mb_strtolower($a['brand']), (float)($a['cap_kwh'] ?? 0), $a['name']] <=> [$tp[$b['type']] ?? 9, mb_strtolower($b['brand']), (float)($b['cap_kwh'] ?? 0), $b['name']]);
+    $n = 1001; foreach ($ord as $x) { if (!empty($cur[$x['id']]['sku_own'])) continue; while (isset($used[$n])) $n++; $cur[$x['id']]['sku_own'] = 'WP-' . $n; $used[$n] = 1; }
     wp_write('products.json', array_values($cur));
     $sb = json_decode((string)file_get_contents(__DIR__ . '/seed/brands.json'), true) ?: []; $b = wp_read('brands.json');
     foreach ($sb as $k => $v) $b[$k] = isset($b[$k]) ? $b[$k] + $v : $v;
@@ -307,7 +312,7 @@ function mail_order_confirm(array $o): void {
     $s = settings(); $en = ($o['lang'] ?? 'nl') === 'en'; $pk = !empty($o['pickup']);
     $dd = $en ? preg_replace(['/\btot\b/', '/werkdagen/'], ['to', 'working days'], $s['delivery_days']) : $s['delivery_days'];
     $txt = ($en ? "Thank you for your order {$o['code']}.\n\nWe have received your payment. We order your battery from our wholesaler right away. " . ($pk ? "You chose to collect it: we will email you the pick-up address and agree a moment. It is usually ready within {$dd}. Card or cash payment on collection is not possible; you have already paid online.\n\n" : "It is delivered over the threshold (inside your front door) within {$dd}. The carrier will contact you about the delivery moment.\n\n")
-                : "Bedankt voor je bestelling {$o['code']}.\n\nWe hebben je betaling ontvangen. We bestellen je batterij direct bij onze groothandel. " . ($pk ? "Je kiest voor afhalen: we mailen je het afhaaladres en spreken een moment af. Meestal ligt hij binnen {$dd} klaar. Pinnen of contant betalen bij afhalen is niet mogelijk; je hebt al online betaald.\n\n" : "Hij wordt binnen {$dd} over de drempel bij je afgeleverd. De vervoerder neemt contact met je op over het moment van bezorgen.\n\n"))
+                : "Bedankt voor je bestelling {$o['code']}.\n\nWe hebben je betaling ontvangen. We bestellen je batterij direct bij onze groothandel. " . ($pk ? "Je kiest voor afhalen: we mailen je het afhaaladres en spreken een moment af. Meestal ligt hij binnen {$dd} klaar. Pinnen of contant betalen bij afhalen is niet mogelijk; je hebt al online betaald.\n\n" : "Hij wordt binnen {$dd} bij je thuis bezorgd. De vervoerder neemt contact met je op over het moment van bezorgen.\n\n"))
         . order_text($o) . "\n\n"
         . ($en ? "You may withdraw from this purchase within 14 days after receipt. See " . shop_url() . "/en/herroeping\n" : "Je mag binnen 14 dagen na ontvangst zonder reden afzien van de koop. Zie " . shop_url() . "/nl/herroeping\n")
         . "\n{$s['brand']} · {$s['company']} · KvK {$s['kvk']}\n{$s['email']}";
@@ -360,6 +365,9 @@ function brand_logo(string $name, string $cls = 'blogo'): string {
     if ($f && is_file(media_dir() . '/' . $f)) return '<img class="' . h($cls) . '" src="/media/' . h($f) . '?v=' . filemtime(media_dir() . '/' . $f) . '" alt="' . h($b['name'] ?? $name) . '" loading="lazy">';
     return '<span class="' . h($cls) . ' bword">' . h($b['name'] ?? $name) . '</span>';
 }
+function brand_slug(string $name): string { return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-'); }
+function brand_by_slug(string $slug): ?string { foreach (brands() as $k => $_) if (brand_slug($k) === $slug) return $k; return null; }
+function brand_url(string $name): string { return u('merk/' . brand_slug($name)); }
 function brand_band(): string {
     $names = array_keys(brands()); if (!$names) return '';
     $one = ''; foreach ($names as $n) $one .= '<li>' . brand_logo($n, 'mq-logo') . '</li><li class="mq-txt" aria-hidden="true">' . h(t('mq_stock')) . '</li>';
@@ -401,9 +409,10 @@ function p_badges(array $p): string {
     if (!empty($p['power_w'])) $b[] = ['kw', num($p['power_w'] / 1000, 1) . ' kW'];
     if (!empty($p['plugin'])) $b[] = ['plug', t('plug_short')];
     if (!empty($p['backup'])) $b[] = ['backup', mb_strtolower(t('sp_backup'))];
+    if (!empty($p['pv_direct'])) $b[] = ['pv', t('pv_direct')];
     if (expandable($p)) $b[] = ['exp', t('expandable')];
     if (!$b) return '';
-    return '<ul class="badges">' . implode('', array_map(fn($x) => '<li class="bd bd-' . $x[0] . '">' . h($x[1]) . '</li>', $b)) . '</ul>';
+    return '<ul class="badges">' . implode('', array_map(fn($x) => '<li><button type="button" class="bd bd-' . $x[0] . '" data-info="' . h(t('info_' . $x[0])) . '" aria-expanded="false">' . h($x[1]) . '</button></li>', $b)) . '</ul>';
 }
 
 /* ---------- foto's opslaan (verkleind naar webp) en ophalen bij leverancier ---------- */

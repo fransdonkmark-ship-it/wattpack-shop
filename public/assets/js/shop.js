@@ -93,6 +93,8 @@
       var full = $('[data-tipfull]'); if (full) full.hidden = n < tips.length;
     };
     tips.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) { seen[d.getAttribute('data-tip')] = 1; upd(); } }); });
+    var tr = $('[data-tips-reset]');
+    if (tr) tr.addEventListener('click', function () { tips.forEach(function (d) { d.open = false; }); seen = {}; upd(); tips[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   }
 
   /* fabel-quiz */
@@ -109,6 +111,15 @@
           done++; if (right) score++;
           var s = $('[data-qscore]'); s.hidden = false; s.textContent = fmt.replace('%d', score).replace('%d', done);
         });
+      });
+    });
+    var qr = $('[data-quiz-reset]');
+    if (qr) qr.addEventListener('click', function () {
+      score = 0; done = 0; $('[data-qscore]').hidden = true;
+      $$('.qcard', quiz).forEach(function (c) {
+        c.classList.toggle('done', false); c.classList.toggle('right', false); c.classList.toggle('wrong', false);
+        $$('.picked', c).forEach(function (b) { b.classList.toggle('picked', false); });
+        $('.qres', c).hidden = true; $('[data-right]', c).hidden = true; $('[data-wrong]', c).hidden = true;
       });
     });
   }
@@ -216,4 +227,24 @@
     $$('input[name=stk]').forEach(function (r) { r.addEventListener('change', function () { set(+r.value); }); });
     var chk = $('input[name=stk]:checked'); set(chk ? +chk.value : C.min);
   }
+
+  /* uitleg bij de kenmerk-labels */
+  var pop = null, popBtn = null;
+  var closePop = function () { if (pop) { pop.remove(); pop = null; } if (popBtn) { popBtn.setAttribute('aria-expanded', 'false'); popBtn = null; } };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-info]') : null;
+    if (!b) { if (pop && !pop.contains(e.target)) closePop(); return; }
+    e.preventDefault();
+    if (popBtn === b) { closePop(); return; }
+    closePop();
+    pop = document.createElement('div'); pop.className = 'bdpop'; pop.setAttribute('role', 'note');
+    pop.innerHTML = '<b></b><p></p>'; pop.firstChild.textContent = b.textContent; pop.lastChild.textContent = b.getAttribute('data-info');
+    document.body.appendChild(pop);
+    var r = b.getBoundingClientRect(), w = Math.min(300, document.documentElement.clientWidth - 24);
+    pop.style.width = w + 'px';
+    pop.style.left = Math.max(12, Math.min(r.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - w - 12)) + 'px';
+    pop.style.top = (r.bottom + window.scrollY + 8) + 'px';
+    b.setAttribute('aria-expanded', 'true'); popBtn = b;
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
 })();

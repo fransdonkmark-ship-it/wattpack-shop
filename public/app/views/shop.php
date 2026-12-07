@@ -48,7 +48,7 @@ page_head($title . ' · wattpack', t('shop_p'), 'p-shop');
 ?>
 <section class="band dark shop-head">
   <div class="wrap">
-    <h1><?= h($title) ?></h1>
+    <div class="shop-title"><h1><?= h($title) ?></h1><?php if (in_array($type, ['bat', 'stekker', 'thuis'], true)): ?><nav class="hlogos" aria-label="<?= t('f_brand') ?>"><?php foreach (array_keys(brands()) as $bn): ?><a href="<?= brand_url($bn) ?>" title="<?= h($bn) ?>"><?= brand_logo($bn, 'hlogo') ?></a><?php endforeach; ?></nav><?php endif; ?></div>
     <p class="muted"><?= vat_on() ? t('shop_p') : t('shop_p_kor') ?></p>
     <nav class="seg" aria-label="<?= t('f_type') ?>">
       <?php foreach (['bat' => (lang() === 'en' ? 'All batteries' : 'Alle batterijen'), 'stekker' => t('types_stekker'), 'thuis' => t('types_thuis'), 'uitbreiding' => t('types_uitbreiding'), 'omvormer' => t('types_omvormer'), 'accessoire' => t('types_accessoire')] as $k => $lab): ?>

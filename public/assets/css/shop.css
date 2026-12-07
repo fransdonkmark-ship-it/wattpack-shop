@@ -434,3 +434,33 @@ output{font-weight:800;color:var(--pet)}
 .logo span.logo-cat{display:block;width:44px;height:44px;border-radius:50%;border:2px solid var(--amb);background:#20262C url(/assets/img/kat-rond.webp) 50% 22%/190% no-repeat}
 @media (max-width:560px){.logo span.logo-cat{width:34px;height:34px}}
 .mq .mq-logo{filter:none;opacity:1;height:30px;max-width:90px;background:#fff;border-radius:6px;padding:2px 4px}
+
+/* ronde 4 */
+.stk-out div:first-child{background:var(--amb);color:var(--k)}
+.stk-out div:first-child dt{color:#3a2e00;font-weight:600}
+.stk-out div:first-child dd{color:var(--k)}
+.bd{border:0;cursor:pointer;font-family:var(--fb)}
+.bd:hover{filter:brightness(1.08)}
+.bd:focus-visible{outline:3px solid var(--pet2);outline-offset:2px}
+.bd::after{content:"?";font-size:.62rem;width:13px;height:13px;border-radius:50%;display:inline-grid;place-items:center;background:rgba(255,255,255,.28);margin-left:2px}
+.bd-plug::after{background:rgba(0,0,0,.14)}
+.bd-pv{background:#D9480F;color:#fff}
+.bdpop{position:absolute;z-index:80;background:var(--a);color:var(--m);border-radius:12px;padding:12px 14px;box-shadow:0 12px 30px rgba(0,0,0,.3);font-size:.88rem;line-height:1.45}
+.bdpop b{display:block;font-family:var(--fh);margin-bottom:4px;color:var(--amb)}
+.bdpop p{margin:0}
+.manual{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.shop-title{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
+.shop-title h1{margin:0}
+.hlogos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hlogos a{display:flex;background:#fff;border-radius:6px;padding:2px 4px}
+.hlogo{height:26px;width:auto;max-width:80px;object-fit:contain}
+.hlogos .bword{color:var(--a);font-size:.8rem;padding:4px 6px}
+.shop-head .seg{margin-top:18px}
+.brand-head-in{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.brand-logo-big{background:#fff;border-radius:16px;padding:10px 16px;display:flex}
+.blogo-big{height:70px;width:auto;max-width:220px;object-fit:contain}
+.brand-logo-big .bword{color:var(--a);font-size:1.6rem}
+.brand-story{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:40px}
+.brand-facts{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:20px;align-self:start}
+@media (max-width:820px){.brand-story{grid-template-columns:1fr}}
+.tips-reset{margin-top:10px}

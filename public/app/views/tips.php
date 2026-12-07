@@ -53,12 +53,13 @@ page_head(t('tips_h') . ' · wattpack', t('tips_p'), 'p-tips');
       <li><details data-tip="<?= $i ?>"><summary><span class="tipn"><?= $i + 1 ?></span><b><?= h($h) ?></b></summary><p><?= h($p) ?></p></details></li>
       <?php endforeach; ?>
     </ol>
+    <p class="btns-c"><button type="button" class="btn btn-light btn-sm" data-tips-reset><?= t('reset_tips') ?></button></p>
     <p class="tipfull" data-tipfull hidden><img src="/assets/img/kat-rond.webp" alt="" width="64" height="64"> <?= t('tips_full') ?></p>
   </div>
 </section>
 <section class="band petrol quiz-band">
   <div class="wrap">
-    <h2 class="h2"><?= t('quiz_h') ?></h2><p><?= t('quiz_p') ?> <b class="qscore" data-qscore hidden></b></p>
+    <h2 class="h2"><?= t('quiz_h') ?></h2><p><?= t('quiz_p') ?> <b class="qscore" data-qscore hidden></b> <button type="button" class="btn btn-sm btn-amber" data-quiz-reset><?= t('reset_quiz') ?></button></p>
     <div class="quiz" data-quiz data-total="<?= count($myths) ?>" data-fmt="<?= h(t('q_score')) ?>">
       <?php foreach ($myths as $i => [$q, $true, $why]): ?>
       <div class="qcard" data-q="<?= $i ?>" data-answer="<?= $true ?>">

@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $items = [];
         foreach ($c['lines'] as $l) {
             $p = $l['p']; $o = best_offer($p) ?? [];
-            $items[] = ['id' => $p['id'], 'name' => p_name($p), 'qty' => $l['qty'], 'price' => $l['price'], 'supplier' => $o['supplier'] ?? '', 'sku' => $o['sku'] ?? '',
+            $items[] = ['id' => $p['id'], 'sku_own' => $p['sku_own'] ?? '', 'name' => p_name($p), 'qty' => $l['qty'], 'price' => $l['price'], 'supplier' => $o['supplier'] ?? '', 'sku' => $o['sku'] ?? '',
                 'buy_ex' => $o['buy_ex'] ?? null, 'smart_delivery' => !empty($o['smart_delivery']), 'supplier_url' => $o['url'] ?? ''];
         }
         $code = order_code();

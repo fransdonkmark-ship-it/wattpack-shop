@@ -1,6 +1,6 @@
 <?php
 page_head(lang() === 'en' ? 'wattpack · plug-in and home batteries, honestly explained' : 'wattpack · stekkerbatterijen en thuisbatterijen, eerlijk uitgelegd',
-    lang() === 'en' ? 'Plug-in and home batteries from Marstek, Zendure, Jackery, Anker SOLIX and more. Real prices, honest advice, delivered over the threshold.' : 'Stekkerbatterijen en thuisbatterijen van Marstek, Zendure, Jackery, Anker SOLIX en meer. Echte prijzen, eerlijk advies, bezorgd tot over de drempel.', 'p-home');
+    lang() === 'en' ? 'Plug-in and home batteries from Marstek, Zendure, Jackery, Anker SOLIX and more. Real prices, honest advice, delivered to your home.' : 'Stekkerbatterijen en thuisbatterijen van Marstek, Zendure, Jackery, Anker SOLIX en meer. Echte prijzen, eerlijk advies, bezorgd aan huis.', 'p-home');
 $feat = array_filter(products(), fn($p) => !empty($p['featured']) && sellable($p));
 if (count($feat) < 3) $feat = array_slice(array_filter(products(), fn($p) => $p['type'] === 'stekker' && sellable($p)), 0, 3);
 $brands = array_values(array_unique(array_map(fn($p) => $p['brand'], array_filter(products(), fn($p) => !empty($p['visible']) && in_array($p['type'], ['stekker', 'thuis'], true)))));

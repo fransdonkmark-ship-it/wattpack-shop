@@ -11,11 +11,11 @@ function legal_page(string $page): void {
     switch ($page) {
     case 'over-ons':
         $T = $en ? ['About wattpack', "<p class=\"lead\">wattpack is an online shop for plug-in and home batteries by $co, run by $own.</p>
-<p>The advice on this site comes from the practice of <a href=\"https://fransdonk-energieadvies.nl\" rel=\"noopener\">Fransdonk energieadvies</a>: what a battery does and does not do, explained without sales talk. That is why we show the price per kWh, say when a battery needs an installer, and have a calculator that sometimes advises a smaller battery.</p>
-<p>We work with two Dutch wholesalers, Apex Power Supplies and Natec Sunergy. They deliver your battery straight to your home, over the threshold. If something is wrong, you contact us and we sort it out with the wholesaler.</p>$id"]
+<p>wattpack is part of WattNexus. On this site we explain what a battery does and does not do, without sales talk. That is why we show the price per kWh, say when a battery needs an installer, and have a calculator that sometimes advises a smaller battery.</p>
+<p>Your battery comes from Dutch wholesale stock and is delivered straight to your home. If something is wrong, you contact us and we sort it out.</p>$id"]
         : ['Over wattpack', "<p class=\"lead\">wattpack is een webwinkel in stekkerbatterijen en thuisbatterijen van $co, gerund door $own.</p>
-<p>Het advies op deze site komt uit de praktijk van <a href=\"https://fransdonk-energieadvies.nl\" rel=\"noopener\">Fransdonk energieadvies</a>: wat een batterij wel en niet doet, uitgelegd zonder verkooppraat. Daarom zie je bij ons de prijs per kWh, staat erbij wanneer een batterij een installateur nodig heeft, en adviseert de rekenhulp soms gewoon een kleinere batterij.</p>
-<p>We werken met twee Nederlandse groothandels: Apex Power Supplies en Natec Sunergy. Zij bezorgen je batterij rechtstreeks bij je thuis, tot over de drempel. Is er iets mis, dan neem je contact op met ons en regelen wij het met de groothandel.</p>$id"];
+<p>wattpack is onderdeel van WattNexus. Op deze site leggen we uit wat een batterij wel en niet doet, zonder verkooppraat. Daarom zie je bij ons de prijs per kWh, staat erbij wanneer een batterij een installateur nodig heeft, en adviseert de rekenhulp soms gewoon een kleinere batterij.</p>
+<p>Je batterij komt uit Nederlandse groothandelsvoorraad en wordt rechtstreeks bij je thuis bezorgd. Is er iets mis, dan neem je contact op met ons en regelen wij het.</p>$id"];
         break;
     case 'contact':
         $T = $en ? ['Contact', "<p class=\"lead\">Question about a battery or an order? Email us. We usually reply within one working day.</p>$id"]
@@ -23,12 +23,12 @@ function legal_page(string $page): void {
         break;
     case 'bezorging':
         $T = $en ? ['Delivery', "<p class=\"lead\">We deliver in the Netherlands only. Delivery time: $days after payment.</p>
-<h2>Over the threshold</h2><p>Batteries are heavy (often 20 to 60 kg, sometimes more). The carrier brings the battery inside your front door, on the ground floor or the floor you entered at checkout. It is not installed or carried to the attic.</p>
+<h2>Delivered to your home</h2><p>Batteries are heavy (often 20 to 60 kg, sometimes more). The carrier brings the battery inside your front door, on the ground floor or the floor you entered at checkout. It is not installed or carried to the attic.</p>
 <h2>Be at home</h2><p>The carrier contacts you about the delivery moment by phone or text. If nobody is home, a second delivery may cost extra and the delivery time starts again. We pass on those costs at cost price and tell you in advance.</p>
 <h2>Costs</h2><p>" . ($s['ship_fee'] > 0 ? 'Delivery costs ' . eur($s['ship_fee']) . ' per order' . ($s['free_from'] > 0 ? ', free from ' . eur($s['free_from']) : '') . '.' : 'Delivery is included in the price.') . "</p>
 <h2>Damage</h2><p>Check the packaging when it arrives. Visible damage? Note it on the delivery receipt and send us a photo within 48 hours.</p>"]
         : ['Bezorging', "<p class=\"lead\">We bezorgen alleen in Nederland. Levertijd: $days na betaling.</p>
-<h2>Tot over de drempel</h2><p>Batterijen zijn zwaar (vaak 20 tot 60 kg, soms meer). De vervoerder zet de batterij binnen achter je voordeur, op de begane grond of op de verdieping die je bij het afrekenen opgeeft. Hij wordt niet geïnstalleerd en niet naar zolder gedragen.</p>
+<h2>Bezorgd aan huis</h2><p>Batterijen zijn zwaar (vaak 20 tot 60 kg, soms meer). De vervoerder zet de batterij binnen achter je voordeur, op de begane grond of op de verdieping die je bij het afrekenen opgeeft. Hij wordt niet geïnstalleerd en niet naar zolder gedragen.</p>
 <h2>Zorg dat je thuis bent</h2><p>De vervoerder neemt telefonisch of per sms contact op over het bezorgmoment. Is er niemand thuis, dan kan een tweede bezorging extra kosten en begint de levertijd opnieuw. Die kosten geven we tegen kostprijs door en we vertellen het je vooraf.</p>
 <h2>Kosten</h2><p>" . ($s['ship_fee'] > 0 ? 'Bezorging kost ' . eur($s['ship_fee']) . ' per bestelling' . ($s['free_from'] > 0 ? ', gratis vanaf ' . eur($s['free_from']) : '') . '.' : 'Bezorging zit in de prijs.') . "</p>
 <h2>Schade</h2><p>Bekijk de verpakking bij aankomst. Zichtbare schade? Noteer het op de vrachtbrief en stuur ons binnen 48 uur een foto.</p>"];
@@ -53,7 +53,7 @@ function legal_page(string $page): void {
 <li><b>Offer and price.</b> Prices are in euros" . (vat_on() ? ' including VAT' : '; no VAT is charged under the small business scheme (KOR)') . ". Obvious mistakes in prices or descriptions do not bind us. An offer shows the lowest price of the 30 days before it.</li>
 <li><b>Contract.</b> The contract is concluded when you complete the order and the payment succeeds. You receive a confirmation by email.</li>
 <li><b>Payment.</b> You pay in advance via Mollie. We do not see your bank or card details.</li>
-<li><b>Delivery.</b> Within the Netherlands, over the threshold, within $days. If we cannot deliver within 30 days, you may cancel free of charge.</li>
+<li><b>Delivery.</b> Within the Netherlands, delivered to your home, within $days. If we cannot deliver within 30 days, you may cancel free of charge.</li>
 <li><b>Withdrawal.</b> 14 days after receipt. See <a href=\"" . u('herroeping') . "\">withdrawal and returns</a>.</li>
 <li><b>Warranty.</b> Products have the manufacturer's warranty stated on the product page. You also have the statutory conformity right: the product must be fit for normal use for a reasonable period. Report defects to us; we handle them with the wholesaler.</li>
 <li><b>Installation and use.</b> Follow the manual. Home batteries marked as such must be connected by a certified installer. Plug-in batteries may export at most 800 W via a wall socket.</li>
@@ -65,7 +65,7 @@ function legal_page(string $page): void {
 <li><b>Aanbod en prijs.</b> Prijzen zijn in euro's" . (vat_on() ? ' inclusief btw' : '; er wordt geen btw berekend (kleineondernemersregeling)') . ". Kennelijke vergissingen in prijs of omschrijving binden ons niet. Bij een actie tonen we de laagste prijs van de 30 dagen ervoor.</li>
 <li><b>Overeenkomst.</b> De koop komt tot stand als je de bestelling afrondt en de betaling lukt. Je krijgt een bevestiging per e-mail.</li>
 <li><b>Betaling.</b> Je betaalt vooraf via Mollie. Wij zien je bank- of kaartgegevens niet.</li>
-<li><b>Levering.</b> Binnen Nederland, tot over de drempel, binnen $days. Lukt levering niet binnen 30 dagen, dan mag je kosteloos annuleren.</li>
+<li><b>Levering.</b> Binnen Nederland, bezorgd aan huis, binnen $days. Lukt levering niet binnen 30 dagen, dan mag je kosteloos annuleren.</li>
 <li><b>Herroeping.</b> 14 dagen na ontvangst. Zie <a href=\"" . u('herroeping') . "\">herroeping en retour</a>.</li>
 <li><b>Garantie.</b> Producten hebben de fabrieksgarantie die op de productpagina staat. Daarnaast heb je de wettelijke garantie: het product moet een redelijke tijd normaal bruikbaar zijn. Meld gebreken bij ons; wij regelen het met de groothandel.</li>
 <li><b>Installatie en gebruik.</b> Volg de handleiding. Thuisbatterijen waarbij dat staat, sluit een erkend installateur aan. Stekkerbatterijen leveren via een stopcontact maximaal 800 W terug.</li>
@@ -77,7 +77,7 @@ function legal_page(string $page): void {
         $T = $en ? ['Privacy', "<p class=\"lead\">We only collect what we need to deliver your order, and we never sell it.</p>$id
 <h2>What and why</h2><ul><li><b>Order:</b> name, address, email, phone, delivery details and order. Needed to perform the contract.</li>
 <li><b>Payment:</b> handled by Mollie B.V. We receive the payment status, not your bank details.</li>
-<li><b>Delivery:</b> we share name, address, phone and email with the wholesaler that ships your battery (Apex Power Supplies B.V. or Natec Sunergy B.V.) and their carrier.</li>
+<li><b>Delivery:</b> we share name, address, phone and email with the Dutch wholesaler that ships your battery and its carrier, only to deliver your order.</li>
 <li><b>Offers newsletter:</b> only your email address, only with your consent (double opt-in). Unsubscribe via the link in every email.</li></ul>
 <h2>How long</h2><p>Order data: 7 years (tax obligation). Newsletter: until you unsubscribe.</p>
 <h2>Your rights</h2><p>You may view, correct or delete your data, or object. Email $mail. You can also complain to the Autoriteit Persoonsgegevens.</p>
@@ -85,7 +85,7 @@ function legal_page(string $page): void {
         : ['Privacy', "<p class=\"lead\">We verzamelen alleen wat nodig is om je bestelling te leveren, en we verkopen niets door.</p>$id
 <h2>Wat en waarom</h2><ul><li><b>Bestelling:</b> naam, adres, e-mail, telefoon, bezorggegevens en bestelling. Nodig om de koop uit te voeren.</li>
 <li><b>Betaling:</b> loopt via Mollie B.V. Wij krijgen de status van de betaling, niet je bankgegevens.</li>
-<li><b>Bezorging:</b> we delen naam, adres, telefoon en e-mail met de groothandel die je batterij verstuurt (Apex Power Supplies B.V. of Natec Sunergy B.V.) en hun vervoerder.</li>
+<li><b>Bezorging:</b> we delen naam, adres, telefoon en e-mail met de Nederlandse groothandel die je batterij verstuurt en diens vervoerder, alleen om je bestelling te bezorgen.</li>
 <li><b>Nieuwsbrief over acties:</b> alleen je e-mailadres, alleen met je toestemming (dubbele bevestiging). Afmelden via de link in elke mail.</li></ul>
 <h2>Hoe lang</h2><p>Bestelgegevens: 7 jaar (fiscale bewaarplicht). Nieuwsbrief: tot je je afmeldt.</p>
 <h2>Jouw rechten</h2><p>Je mag je gegevens inzien, laten verbeteren of verwijderen, of bezwaar maken. Mail naar $mail. Je kunt ook klagen bij de Autoriteit Persoonsgegevens.</p>

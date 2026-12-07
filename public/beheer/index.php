@@ -81,9 +81,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     case 'product':
         $id = (string)$_POST['id']; if (!isset($P[$id])) go('p=producten');
         $x = &$P[$id];
-        foreach (['name', 'brand', 'type', 'func', 'system', 'phase', 'ip', 'chem', 'intro_nl', 'intro_en', 'expansion_id', 'expansion_for', 'price_note', 'supplier_pref'] as $k) if (isset($_POST[$k])) $x[$k] = trim((string)$_POST[$k]);
+        foreach (['sku_own', 'manual_url', 'manual_lang', 'name', 'brand', 'type', 'func', 'system', 'phase', 'ip', 'chem', 'intro_nl', 'intro_en', 'expansion_id', 'expansion_for', 'price_note', 'supplier_pref'] as $k) if (isset($_POST[$k])) $x[$k] = trim((string)$_POST[$k]);
         foreach (['cap_kwh', 'max_kwh', 'power_w', 'socket_w', 'cycles', 'warranty_y', 'weight_kg'] as $k) if (isset($_POST[$k])) $x[$k] = fnum($_POST[$k]);
-        foreach (['plugin', 'installer', 'backup', 'visible', 'in_calc', 'featured', 'in_stock'] as $k) $x[$k] = !empty($_POST[$k]);
+        foreach (['plugin', 'installer', 'backup', 'pv_direct', 'visible', 'in_calc', 'featured', 'in_stock'] as $k) $x[$k] = !empty($_POST[$k]);
+        if (!empty($x['manual_url']) && !preg_match('#^https://#', $x['manual_url'])) $x['manual_url'] = '';
+        foreach ($P as $oid => $o) if ($oid !== $id && !empty($x['sku_own']) && ($o['sku_own'] ?? '') === $x['sku_own']) go('p=product&id=' . urlencode($id), 'Artikelnummer ' . $x['sku_own'] . ' is al in gebruik bij ' . p_name($o) . '.');
         $np = fnum($_POST['price'] ?? ''); if ($np !== null && ($_POST['mode'] ?? 'incl') === 'excl' && vat_on()) $np = round($np * (1 + vat_rate() / 100), 2);
         set_price($x, $np);
         foreach ($x['offers'] as $i => &$o) { $o['buy_ex'] = fnum($_POST['buy'][$i] ?? ''); $o['sku'] = trim((string)($_POST['sku'][$i] ?? $o['sku'])); $o['smart_delivery'] = !empty($_POST['sd'][$i]); } unset($o);
@@ -101,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($new) { $k = trim((string)($_POST['name'] ?? '')); if ($k === '' || isset($B[$k])) go('p=merken', 'Vul een nieuwe, unieke merknaam in.'); $B[$k] = ['name' => $k, 'logo' => '']; }
         if (!isset($B[$k])) go('p=merken');
         $b = &$B[$k];
-        foreach (['name', 'web', 'about_nl', 'about_en', 'support', 'warranty'] as $f) if (isset($_POST[$f])) $b[$f] = trim((string)$_POST[$f]);
+        foreach (['name', 'web', 'about_nl', 'about_en', 'story_nl', 'story_en', 'support', 'warranty'] as $f) if (isset($_POST[$f])) $b[$f] = trim((string)$_POST[$f]);
         if ($b['name'] === '') $b['name'] = $k;
         if (!empty($b['web']) && !preg_match('#^https://#', $b['web'])) $b['web'] = 'https://' . preg_replace('#^https?://#', '', $b['web']);
         $msg = 'Merk opgeslagen.';
@@ -279,7 +281,7 @@ case 'producten':
         $m = margin($x); $cl = comp_low($x); $bp = base_price($x); $id = h($x['id']);
         $offers = implode('<br>', array_map(fn($o) => '<span class="sup sup-' . h($o['supplier']) . '">' . h(supplier_name($o['supplier'])) . '</span> ' . ($o['buy_ex'] !== null ? money($o['buy_ex']) : '<i>?</i>'), $x['offers'] ?? []));
         $pv = $bp === null ? '' : number_format($mode === 'excl' ? ex_vat($bp) : $bp, 2, ',', '');
-        echo '<tr' . (empty($x['visible']) ? ' class="dim"' : '') . '><td><a href="?p=product&id=' . urlencode($x['id']) . '"><b>' . h(p_name($x)) . '</b></a><br><small>' . h(t('type_' . $x['type'])) . (count($x['images'] ?? []) ? ' · ' . count($x['images']) . ' foto' : ' · geen foto') . (action_for($x['id']) ? ' · <em>actie</em>' : '') . '</small></td>'
+        echo '<tr' . (empty($x['visible']) ? ' class="dim"' : '') . '><td><a href="?p=product&id=' . urlencode($x['id']) . '"><b>' . h(p_name($x)) . '</b></a><br><small>' . h($x['sku_own'] ?? '') . ' · ' . h(t('type_' . $x['type'])) . (count($x['images'] ?? []) ? ' · ' . count($x['images']) . ' foto' : ' · geen foto') . (action_for($x['id']) ? ' · <em>actie</em>' : '') . '</small></td>'
             . '<td><input class="pr" name="r[' . $id . '][price]" value="' . $pv . '" inputmode="decimal" placeholder="geen"></td><td class="nw">' . $offers . '</td>'
             . '<td class="nw ' . ($m ? ($m['pct'] < 10 ? 'lo' : 'okm') : '') . '">' . ($m ? money($m['eur']) . '<br><small>' . number_format($m['pct'], 1, ',', '') . '%</small>' : '–') . '</td>'
             . '<td class="nw">' . ($cl ? showp((float)$cl['price']) . '<br><small>' . h($cl['shop']) . '</small>' : '–') . '</td>';
@@ -306,11 +308,11 @@ case 'product':
     if (!empty($x['price_log'])) { echo '<details><summary>Prijsgeschiedenis (voor de 30-dagenregel bij acties)</summary><ul class="log">'; foreach (array_reverse($x['price_log']) as $e) echo '<li>' . h($e['d']) . ' · ' . money($e['p']) . '</li>'; echo '</ul></details>'; }
     echo '</section>';
 
-    echo '<section class="card"><h2>Leveranciers en inkoop</h2><table class="t"><thead><tr><th>Leverancier</th><th>Artikel</th><th>Inkoop excl. btw</th><th>Marge bij deze</th><th>Drempellevering</th></tr></thead><tbody>';
+    echo '<section class="card"><h2>Leveranciers en inkoop</h2><table class="t"><thead><tr><th>Leverancier</th><th>Artikelnr. leverancier (gekoppeld aan ' . h($x['sku_own'] ?? '') . ')</th><th>Inkoop excl. btw</th><th>Marge bij deze</th><th>Drempellevering</th></tr></thead><tbody>';
     foreach ($x['offers'] ?? [] as $i => $o) {
         $mm = ($o['buy_ex'] !== null && $bp !== null) ? ex_vat($bp) - $o['buy_ex'] : null;
         echo '<tr><td><span class="sup sup-' . h($o['supplier']) . '">' . h(supplier_name($o['supplier'])) . '</span><br><a href="' . h($o['url']) . '" target="_blank" rel="noopener noreferrer"><small>productpagina ↗</small></a></td>'
-            . '<td><input name="sku[' . $i . ']" value="' . h($o['sku']) . '" placeholder="artikelnr."><br><small>' . h($o['ref']) . '</small></td>'
+            . '<td><input name="sku[' . $i . ']" value="' . h($o['sku']) . '" placeholder="artikelnr. leverancier"><br><small>' . h($o['ref']) . '</small></td>'
             . '<td><input name="buy[' . $i . ']" value="' . ($o['buy_ex'] === null ? '' : number_format((float)$o['buy_ex'], 2, ',', '')) . '" inputmode="decimal" placeholder="€">' . (!empty($o['buy_note']) ? '<br><small>' . h($o['buy_note']) . '</small>' : '') . '</td>'
             . '<td>' . ($mm === null ? '–' : money($mm)) . '</td><td class="c"><input type="checkbox" name="sd[' . $i . ']" value="1"' . (!empty($o['smart_delivery']) ? ' checked' : '') . '>' . ($o['supplier'] === 'natec' ? '<br><small>Smart Delivery</small>' : '<br><small>dropship € 80</small>') . '</td></tr>';
     }
@@ -324,13 +326,13 @@ case 'product':
     echo '</tbody></table><p class="mut">Rij leegmaken = verwijderen.</p></section>';
 
     echo '<section class="card"><h2>Gegevens</h2><div class="g3">';
-    foreach (['brand' => 'Merk', 'name' => 'Naam', 'system' => 'Systeem (koppelt producten)', 'cap_kwh' => 'Opslag kWh', 'max_kwh' => 'Uitbreidbaar tot kWh', 'power_w' => 'Vermogen W', 'socket_w' => 'Via stopcontact W', 'phase' => 'Fase (1, 3 of 13)', 'chem' => 'Celtype', 'cycles' => 'Cycli', 'ip' => 'IP', 'warranty_y' => 'Garantie jaar', 'weight_kg' => 'Gewicht kg', 'expansion_id' => 'Uitbreiding (product-id)', 'expansion_for' => 'Uitbreiding voor (product-id)'] as $k => $l) {
+    foreach (['sku_own' => 'Eigen artikelnummer', 'manual_url' => 'Handleiding (https-link)', 'manual_lang' => 'Taal handleiding (nl/en/de)', 'brand' => 'Merk', 'name' => 'Naam', 'system' => 'Systeem (koppelt producten)', 'cap_kwh' => 'Opslag kWh', 'max_kwh' => 'Uitbreidbaar tot kWh', 'power_w' => 'Vermogen W', 'socket_w' => 'Via stopcontact W', 'phase' => 'Fase (1, 3 of 13)', 'chem' => 'Celtype', 'cycles' => 'Cycli', 'ip' => 'IP', 'warranty_y' => 'Garantie jaar', 'weight_kg' => 'Gewicht kg', 'expansion_id' => 'Uitbreiding (product-id)', 'expansion_for' => 'Uitbreiding voor (product-id)'] as $k => $l) {
         $v = $x[$k] ?? ''; if (is_float($v) || is_int($v)) $v = rtrim(rtrim(number_format((float)$v, 2, ',', ''), '0'), ',');
         echo '<label>' . $l . '<input name="' . $k . '" value="' . h($v) . '"></label>';
     }
     echo '<label>Soort<select name="type">'; foreach (WP_TYPES as $tt) echo '<option value="' . $tt . '"' . ($x['type'] === $tt ? ' selected' : '') . '>' . h(t('type_' . $tt)) . '</option>'; echo '</select></label>';
     echo '<label>Functie (accessoires)<select name="func"><option value="">–</option>'; foreach (WP_FUNCS as $ff) echo '<option value="' . $ff . '"' . (($x['func'] ?? '') === $ff ? ' selected' : '') . '>' . h(t('func_' . $ff)) . '</option>'; echo '</select></label></div><div class="checks">';
-    foreach (['plugin' => 'Stekkerbatterij (zelf aansluiten)', 'installer' => 'Installateur nodig', 'backup' => 'Noodstroom'] as $k => $l) echo '<label><input type="checkbox" name="' . $k . '" value="1"' . (!empty($x[$k]) ? ' checked' : '') . '> ' . $l . '</label>';
+    foreach (['pv_direct' => 'Zonnepanelen direct aansluiten (eigen MPPT)', 'plugin' => 'Stekkerbatterij (zelf aansluiten)', 'installer' => 'Installateur nodig', 'backup' => 'Noodstroom'] as $k => $l) echo '<label><input type="checkbox" name="' . $k . '" value="1"' . (!empty($x[$k]) ? ' checked' : '') . '> ' . $l . '</label>';
     echo '</div><label>Tekst NL<textarea name="intro_nl" rows="3">' . h($x['intro_nl']) . '</textarea></label><label>Tekst EN<textarea name="intro_en" rows="3">' . h($x['intro_en']) . '</textarea></label></section>';
     $S = $x['stack'] ?? []; $sm = $S['mode'] ?? '';
     echo '<section class="card"><h2>Stapelen (animatie op de productpagina)</h2><p class="mut">Basisunit: dit product is de basis en je stapelt er uitbreidingsmodules onder. Module: dit product is zelf de batterijmodule en heeft een omvormer of aansturing boven zich nodig.</p><div class="g3">';
@@ -386,8 +388,8 @@ case 'bestelling':
         $cfg = $S[$sup] ?? []; $margin = ex_vat((float)array_sum(array_map(fn($i) => $i['price'] * $i['qty'], $pl['items']))) - $pl['buy_ex'] - $pl['ship_ex'];
         echo '<section class="card sup-card"><h3><span class="sup sup-' . h($sup) . '">' . h($cfg['name'] ?? $sup) . '</span> · ' . h($pl['method']) . '</h3>';
         echo '<p class="mut">' . h($cfg['address'] ?? '') . ' · ' . h($cfg['phone'] ?? '') . ($cfg['email'] ?? '' ? ' · ' . h($cfg['email']) : '') . '</p>';
-        echo '<table class="t"><thead><tr><th>Aantal</th><th>Artikel</th><th>Art.nr.</th><th>Inkoop excl.</th></tr></thead><tbody>';
-        foreach ($pl['items'] as $it) echo '<tr><td>' . (int)$it['qty'] . '</td><td>' . h($it['name']) . ($it['weight_kg'] ? ' <small>(' . num($it['weight_kg']) . ' kg)</small>' : '') . '</td><td>' . h($it['sku'] ?: '–') . '</td><td>' . ($it['buy_ex'] !== null ? money($it['buy_ex'] * $it['qty']) : '<i>onbekend</i>') . '</td></tr>';
+        echo '<table class="t"><thead><tr><th>Aantal</th><th>Artikel</th><th>Ons nr.</th><th>Art.nr. leverancier</th><th>Inkoop excl.</th></tr></thead><tbody>';
+        foreach ($pl['items'] as $it) echo '<tr><td>' . (int)$it['qty'] . '</td><td>' . h($it['name']) . ($it['weight_kg'] ? ' <small>(' . num($it['weight_kg']) . ' kg)</small>' : '') . '</td><td>' . h($it['sku_own'] ?? (product($it['id'])['sku_own'] ?? '')) . '</td><td>' . h($it['sku'] ?: '–') . '</td><td>' . ($it['buy_ex'] !== null ? money($it['buy_ex'] * $it['qty']) : '<i>onbekend</i>') . '</td></tr>';
         echo '</tbody></table><p>Verzendkosten leverancier (excl. btw): <b>' . money($pl['ship_ex']) . '</b> · Inkoop totaal: <b>' . money($pl['buy_ex']) . '</b> · Brutomarge na verzending: <b class="' . ($margin < 0 ? 'lo' : '') . '">' . money($margin) . '</b></p>';
         if ($sup === 'natec') {
             if (!$pl['all_sd']) echo '<p class="err">Niet alle artikelen staan op de Smart Delivery-lijst van Natec. Overleg met Natec of ze mee kunnen.</p>';
@@ -480,6 +482,7 @@ case 'merken':
         echo '<div class="brand-h"><div class="logo-prev">' . ($lf ? '<img src="/media/' . h($lf) . '?v=' . @filemtime(media_dir() . '/' . $lf) . '" alt="">' : '<span>' . h($b['name'] ?? $k) . '</span>') . '</div><div><h2>' . h($b['name'] ?? $k) . '</h2><p class="mut">' . (int)($cnt[$k] ?? 0) . ' producten' . (!empty($b['logo_license']) ? ' · logo: ' . h($b['logo_license']) : '') . '</p></div></div>';
         echo '<div class="g3"><label>Naam op de site<input name="name" value="' . h($b['name'] ?? $k) . '"></label><label>Website fabrikant<input name="web" value="' . h($b['web'] ?? '') . '"></label><label>Fabrieksgarantie (tekst)<input name="warranty" value="' . h($b['warranty'] ?? '') . '"></label><label>Support (telefoon, mail of link)<input name="support" value="' . h($b['support'] ?? '') . '"></label>';
         echo '<label>Logo vervangen<input type="file" name="logo" accept="image/png,image/webp,image/jpeg"></label><label>Bron/toestemming logo<input name="logo_license" placeholder="bijv. perskit fabrikant"></label></div>';
+        echo '<label>Merkverhaal op de merkpagina (NL) <small><a href="' . h(shop_url()) . '/nl/merk/' . h(brand_slug($k)) . '" target="_blank" rel="noopener">bekijk ↗</a></small><textarea name="story_nl" rows="6">' . h($b['story_nl'] ?? '') . '</textarea></label><label>Merkverhaal (EN)<textarea name="story_en" rows="4">' . h($b['story_en'] ?? '') . '</textarea></label>';
         echo '<label>Over het merk (NL)<textarea name="about_nl" rows="2">' . h($b['about_nl'] ?? '') . '</textarea></label><label>Over het merk (EN)<textarea name="about_en" rows="2">' . h($b['about_en'] ?? '') . '</textarea></label>';
         echo '<div class="row">' . ($lf ? '<label class="ck"><input type="checkbox" name="logo_del" value="1"> Logo verwijderen</label>' : '') . '<button class="b b-amb">Opslaan</button></div></form>';
     }
