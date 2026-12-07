@@ -79,9 +79,9 @@ function legal_ready(): bool { $s = settings(); return $s['kvk'] !== '' && $s['a
 function live(): bool { return settings()['mode'] === 'live' && legal_ready() && settings()['mollie_live_key'] !== ''; }
 function base_url(): string {
     $b = settings()['base_url']; if ($b) return rtrim($b, '/');
-    $host = $_SERVER['HTTP_HOST'] ?? 'wattpack.eu'; return 'https://' . preg_replace('/[^a-z0-9.\-:]/i', '', $host);
+    $host = $_SERVER['HTTP_HOST'] ?? 'wattpack.nl'; return 'https://' . preg_replace('/[^a-z0-9.\-:]/i', '', $host);
 }
-function shop_url(): string { return 'https://wattpack.eu'; }
+function shop_url(): string { return 'https://wattpack.nl'; }
 
 /* ---------- producten ---------- */
 function products(bool $fresh = false): array {

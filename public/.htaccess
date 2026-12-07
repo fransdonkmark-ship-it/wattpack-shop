@@ -1,14 +1,14 @@
-# wattpack – wattpack.eu is de hoofdsite; wattpack.nl stuurt door.
+# wattpack – wattpack.nl is de hoofdsite; wattpack.eu stuurt door.
 Options -Indexes
 DirectoryIndex index.php
 AddDefaultCharset utf-8
 <IfModule mod_rewrite.c>
 RewriteEngine On
-# .nl en www naar https://wattpack.eu
-RewriteCond %{HTTP_HOST} ^(www\.)?wattpack\.nl$ [NC]
-RewriteRule ^(.*)$ https://wattpack.eu/$1 [R=301,L]
-RewriteCond %{HTTP_HOST} ^www\.wattpack\.eu$ [NC]
-RewriteRule ^(.*)$ https://wattpack.eu/$1 [R=301,L]
+# .eu en www naar https://wattpack.nl
+RewriteCond %{HTTP_HOST} ^(www\.)?wattpack\.eu$ [NC]
+RewriteRule ^(.*)$ https://wattpack.nl/$1 [R=301,L]
+RewriteCond %{HTTP_HOST} ^www\.wattpack\.nl$ [NC]
+RewriteRule ^(.*)$ https://wattpack.nl/$1 [R=301,L]
 # https afdwingen
 RewriteCond %{HTTPS} off
 RewriteCond %{HTTP:X-Forwarded-Proto} !https
