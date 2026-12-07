@@ -1,0 +1,177 @@
+/* wattpack winkel – klein en zonder bibliotheken. */
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var body = document.body, csrf = body.getAttribute('data-csrf'), lang = body.getAttribute('data-lang') || 'nl';
+  document.documentElement.classList.add('js');
+
+  /* menu */
+  var mb = $('.menubtn');
+  if (mb) mb.addEventListener('click', function () {
+    var open = mb.getAttribute('aria-expanded') !== 'true';
+    mb.setAttribute('aria-expanded', open); body.classList.toggle('menu-open', open);
+  });
+
+  /* toast */
+  var toastT;
+  function toast(msg) {
+    var t = $('#toast'); if (!t) return;
+    t.textContent = msg; t.classList.add('on'); clearTimeout(toastT);
+    toastT = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+  function setCount(n) {
+    $$('[data-cc]').forEach(function (e) { e.textContent = n; });
+    var f = $('.cartbtn .cf'); if (f) f.setAttribute('width', Math.min(22, n * 6));
+    var b = $('.cartbtn'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  }
+
+  /* in winkelmand zonder herladen */
+  function addForm(form) {
+    var fd = new FormData(form);
+    return fetch(form.action, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw r; return r.json(); })
+      .then(function (j) { setCount(j.count); toast(j.msg); });
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (f.hasAttribute('data-add')) {
+      e.preventDefault();
+      var btn = $('button', f); if (btn) btn.disabled = true;
+      addForm(f).catch(function () { f.submit(); }).then(function () { if (btn) btn.disabled = false; });
+    }
+  });
+
+  /* filters direct toepassen */
+  $$('form[data-autosubmit]').forEach(function (f) {
+    var tm;
+    f.addEventListener('change', function () { f.submit(); });
+    var q = $('input[type=search]', f);
+    if (q) q.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(function () { f.submit(); }, 700); });
+  });
+  $$('[data-qtysubmit]').forEach(function (i) { i.addEventListener('change', function () { i.form.submit(); }); });
+
+  /* galerij */
+  var gm = $('[data-gmain]');
+  $$('[data-gsrc]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      gm.src = b.getAttribute('data-gsrc');
+      $$('[data-gsrc]').forEach(function (x) { x.removeAttribute('aria-current'); }); b.setAttribute('aria-current', 'true');
+    });
+  });
+
+  /* afrekenen: verdieping alleen tonen als niet begane grond */
+  var up = $('[data-upstairs]');
+  if (up) {
+    var sync = function () { var g = $('input[name=ground]:checked'); up.hidden = !g || g.value === '1'; };
+    $$('input[name=ground]').forEach(function (r) { r.addEventListener('change', sync); }); sync();
+  }
+
+  /* cookiemelding: alleen informatief, er zijn geen tracking-cookies */
+  var ck = $('#ckbar');
+  try {
+    if (ck && !localStorage.getItem('wp_cookie_ok')) ck.hidden = false;
+    var okb = $('[data-ck-ok]');
+    if (okb) okb.addEventListener('click', function () { localStorage.setItem('wp_cookie_ok', String(Date.now())); ck.hidden = true; });
+  } catch (e) { if (ck) ck.hidden = true; }
+
+  /* tips: elke geopende tip laadt een cel */
+  var tips = $$('[data-tip]');
+  if (tips.length) {
+    var seen = {};
+    var upd = function () {
+      var n = Object.keys(seen).length, pct = Math.round(n / tips.length * 100);
+      $$('[data-cell]').forEach(function (c, i) { c.classList.toggle('on', i < n); });
+      var p = $('[data-tippct]'); if (p) p.textContent = pct;
+      var full = $('[data-tipfull]'); if (full) full.hidden = n < tips.length;
+    };
+    tips.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) { seen[d.getAttribute('data-tip')] = 1; upd(); } }); });
+  }
+
+  /* fabel-quiz */
+  var quiz = $('[data-quiz]');
+  if (quiz) {
+    var score = 0, done = 0, total = +quiz.getAttribute('data-total'), fmt = quiz.getAttribute('data-fmt');
+    $$('.qcard', quiz).forEach(function (c) {
+      $$('[data-pick]', c).forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (c.classList.contains('done')) return;
+          var right = b.getAttribute('data-pick') === c.getAttribute('data-answer');
+          c.classList.add('done', right ? 'right' : 'wrong'); b.classList.add('picked');
+          $('.qres', c).hidden = false; $(right ? '[data-right]' : '[data-wrong]', c).hidden = false;
+          done++; if (right) score++;
+          var s = $('[data-qscore]'); s.hidden = false; s.textContent = fmt.replace('%d', score).replace('%d', done);
+        });
+      });
+    });
+  }
+
+  /* rekenhulp (overgenomen uit de PowerScan en omgebouwd naar alle merken in de winkel) */
+  var cf = $('#calc');
+  if (cf) {
+    var T = JSON.parse($('#calcT').textContent), items = [];
+    var nf = function (x, d) { return Number(x).toLocaleString(lang === 'en' ? 'en-GB' : 'nl-NL', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+    var eur = function (x) { return '€' + (lang === 'en' ? '' : ' ') + nf(Math.round(x)) + (lang === 'en' ? '' : ',-'); };
+    var val = function (n) { var e = cf.elements[n]; if (!e) return null; if (e.length && !e.tagName) { for (var i = 0; i < e.length; i++) if (e[i].checked) return e[i].value; return null; } return e.type === 'checkbox' ? e.checked : e.value; };
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+    function advise() {
+      var use = +val('use'), kwp = (+val('panels') || 0) * (+val('wp') || 0) / 1000;
+      var hp = val('hp'), ev = val('ev'), ctr = val('ctr'), goal = val('goal'), home = val('home'), ph = val('ph');
+      var future = use + (hp === 'hyb' ? 600 : hp === 'full' ? 1500 : 0) + (ev ? 1500 : 0);
+      var U = future / 1000 * 1.25, Sv = kwp * 1.25, dyn = ctr !== 'var';
+      var need = kwp > 0 ? (dyn ? Math.max(U, Sv) : Math.min(U, Sv) * 1.1) : (dyn ? U : 0);
+      if (goal === 'backup') need *= 1.15; if (goal === 'indep') need *= 1.25; if (goal === 'save') need *= 0.95;
+      var small = need < 2.5;
+      need = Math.max(small ? 2 : 4, Math.round(need * 2) / 2);
+      if (need > 20) need = 20;
+      var txt;
+      if (small) txt = T.small; else if (home !== 'own') txt = T.rent; else if (need > 10 || ph === '3' && need > 8) txt = T.big; else if (need > 7) txt = T.home; else txt = T.plug;
+      /* besparing: eigen zonnestroom verschuiven + bij dynamisch handel tussen goedkope en dure uren */
+      var eff = 0.88;
+      var solarShift = function (cap) { var daily = Math.min(cap * 0.9, Sv / 1.25 * 2.6, U / 1.25 * 1.6); return 250 * daily * eff * (0.27 - 0.05); };
+      var arb = function (cap) { return dyn ? 300 * cap * 0.8 * eff * 0.09 * (kwp > 0 ? 0.6 : 1) : 0; };
+      return { use: use, future: future, kwp: kwp, need: need, txt: txt, save: function (cap) { return kwp > 0 || dyn ? solarShift(kwp > 0 ? cap : 0) + arb(cap) : 0; } };
+    }
+
+    function render() {
+      var a = advise(), plugOnly = val('plug') || a.need <= 0, budget = +val('budget');
+      $('[data-out=use]').textContent = nf(a.use);
+      $('[data-out=budget]').textContent = budget >= 10000 ? T.nobudget : eur(budget);
+      $('#advKwh').textContent = nf(a.need, a.need % 1 ? 1 : 0) + ' kWh';
+      $('#advFill').style.width = Math.min(100, a.need / 15 * 100) + '%';
+      $('#advText').textContent = a.txt.replace('%s', nf(a.need, a.need % 1 ? 1 : 0));
+      $('#advFacts').innerHTML = '<li><b>' + nf(a.kwp, 1) + '</b> ' + T.kwp + '</li><li><b>' + nf(a.future) + '</b> ' + T.future + '</li>';
+      var home = val('home');
+      var res = [];
+      items.forEach(function (p) {
+        if ((plugOnly || home !== 'own') && !p.plugin) return;
+        var n = 0, cap = p.cap, price = p.price;
+        if (p.exp && cap < a.need * 0.85) {
+          while (cap + p.exp.cap <= Math.max(a.need * 1.15, cap + 0.1) && cap + p.exp.cap <= p.max + 0.01 && n < 5) { n++; cap += p.exp.cap; price += p.exp.price; }
+        }
+        if (budget < 10000 && price > budget) return;
+        var fit = Math.abs(cap - a.need) / a.need, s = a.save(cap);
+        res.push({ p: p, n: n, cap: cap, price: price, fit: fit, save: s, score: fit + (price / cap) / 1000 });
+      });
+      res.sort(function (x, y) { return x.score - y.score; });
+      var box = $('#matches');
+      if (!res.length) { box.innerHTML = '<p class="muted">' + esc(T.none) + '</p>'; return; }
+      box.innerHTML = res.slice(0, 6).map(function (r, i) {
+        var pb = r.save > 20 ? r.price / r.save : 0;
+        var add = '<input type="hidden" name="add_many[' + esc(r.p.id) + ']" value="1">' + (r.n ? '<input type="hidden" name="add_many[' + esc(r.p.exp.id) + ']" value="' + r.n + '">' : '');
+        return '<article class="match' + (i === 0 ? ' best' : '') + '">' +
+          '<div class="m-cap"><div class="capbar"><span style="--f:' + Math.min(100, r.cap / 15 * 100) + '%"></span><em>' + nf(r.cap, 1) + ' kWh</em></div></div>' +
+          '<div class="m-main"><a href="' + esc(r.p.url) + '"><b>' + esc(r.p.name) + '</b></a>' + (r.n ? ' <small>' + esc(T.with_exp.replace('%d', r.n)) + '</small>' : '') +
+          '<div class="m-tags"><span>' + (r.p.plugin ? esc(T.plugtag) : esc(T.inst)) + '</span>' + (r.p.pw ? '<span>' + nf(r.p.pw / 1000, 1) + ' kW</span>' : '') + '</div></div>' +
+          '<div class="m-num"><b>' + eur(r.price) + '</b>' + (r.save > 20 ? '<small>≈ ' + eur(r.save) + ' ' + esc(T.per_year) + '</small><small>' + esc(T.payback) + ' ' + nf(pb, 0) + ' ' + esc(T.years) + '</small>' : '') + '</div>' +
+          '<form method="post" action="' + esc(T.cart) + '" data-add><input type="hidden" name="csrf" value="' + esc(T.csrf) + '">' + add + '<button class="btn btn-amber btn-sm" type="submit">' + esc(T.add) + '</button></form>' +
+          '</article>';
+      }).join('');
+    }
+    cf.addEventListener('input', render); cf.addEventListener('change', render);
+    fetch(cf.getAttribute('data-api'), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { items = j; render(); })
+      .catch(function () { $('#matches').innerHTML = '<p class="muted">–</p>'; });
+    render();
+  }
+})();

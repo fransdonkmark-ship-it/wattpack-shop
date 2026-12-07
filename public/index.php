@@ -1,0 +1,85 @@
+<?php
+/* wattpack webshop – voorkant. Alle verzoeken komen hier binnen via .htaccess. */
+declare(strict_types=1);
+require __DIR__ . '/app/lib.php';
+require __DIR__ . '/app/layout.php';
+
+$uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$uri = '/' . trim(rawurldecode($uri), '/');
+if ($uri === '/') {
+    $al = strtolower((string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
+    header('Location: /' . (str_starts_with($al, 'nl') || !$al || str_contains(substr($al, 0, 12), 'nl') ? 'nl' : 'en') . '/', true, 302); exit;
+}
+$parts = explode('/', ltrim($uri, '/'));
+$GLOBALS['WP_LANG'] = in_array($parts[0], ['nl', 'en'], true) ? array_shift($parts) : 'nl';
+$page = $parts[0] ?? ''; $arg = $parts[1] ?? '';
+$GLOBALS['WP_PATH'] = trim(implode('/', $parts) . (($_SERVER['QUERY_STRING'] ?? '') && $page === 'shop' ? '?' . $_SERVER['QUERY_STRING'] : ''), '/');
+
+/* ---------- productfoto's ---------- */
+if (str_starts_with($uri, '/media/')) {
+    $f = basename($uri); $p = media_dir() . '/' . $f;
+    if (!preg_match('/^[a-z0-9\-]+\.(jpg|png|webp)$/', $f) || !is_file($p)) { http_response_code(404); exit; }
+    header('Content-Type: ' . ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'][pathinfo($f, PATHINFO_EXTENSION)]);
+    header('Cache-Control: public, max-age=2592000'); header('X-Content-Type-Options: nosniff');
+    readfile($p); exit;
+}
+/* ---------- API en acties zonder pagina ---------- */
+if ($page === 'mollie-webhook') {
+    $id = (string)($_POST['id'] ?? '');
+    if (!preg_match('/^tr_[A-Za-z0-9]{6,}$/', $id)) { http_response_code(200); exit; }
+    $code = '';
+    foreach (glob(wp_dir() . '/orders/WP-*.json') ?: [] as $f) { $o = json_decode((string)file_get_contents($f), true); if (($o['payment_id'] ?? '') === $id) { $code = $o['code']; break; } }
+    if (!$code) { http_response_code(200); exit; }
+    $fp = fopen(order_file($code) . '.lock', 'c'); flock($fp, LOCK_EX);
+    $o = order($code); sync_payment($o); order_save($o);
+    flock($fp, LOCK_UN); fclose($fp); http_response_code(200); echo 'ok'; exit;
+}
+if ($page === 'api' && $arg === 'calc') {
+    header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+    $out = [];
+    foreach (products() as $p) {
+        if (empty($p['in_calc']) || !sellable($p) || empty($p['cap_kwh'])) continue;
+        $e = $p['expansion_id'] ? product($p['expansion_id']) : null;
+        $out[] = ['id' => $p['id'], 'name' => p_name($p), 'brand' => $p['brand'], 'type' => $p['type'], 'plugin' => (bool)$p['plugin'], 'cap' => (float)$p['cap_kwh'],
+            'max' => (float)($p['max_kwh'] ?: $p['cap_kwh']), 'pw' => (int)($p['power_w'] ?? 0), 'backup' => (bool)$p['backup'], 'price' => price_now($p),
+            'exp' => $e && sellable($e) ? ['id' => $e['id'], 'name' => p_name($e), 'cap' => (float)$e['cap_kwh'], 'price' => price_now($e)] : null,
+            'url' => u('product/' . $p['id']), 'img' => p_cover($p) ? '/media/' . p_cover($p) : null];
+    }
+    echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit;
+}
+if ($page === 'winkelmand' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $ajax = ($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json';
+    if (!csrf_ok()) { http_response_code(400); exit('Sessie verlopen, ververs de pagina.'); }
+    if (!empty($_POST['add'])) { $id = (string)$_POST['add']; $p = product($id); if ($p && sellable($p)) cart_set($id, (cart()[$id] ?? 0) + max(1, (int)($_POST['qty'] ?? 1))); }
+    if (!empty($_POST['add_many']) && is_array($_POST['add_many'])) foreach ($_POST['add_many'] as $id => $q) { $p = product((string)$id); if ($p && sellable($p) && (int)$q > 0) cart_set((string)$id, (cart()[$id] ?? 0) + (int)$q); }
+    if (isset($_POST['set']) && is_array($_POST['set'])) foreach ($_POST['set'] as $id => $q) cart_set((string)$id, (int)$q);
+    if (!empty($_POST['del'])) cart_set((string)$_POST['del'], 0);
+    if ($ajax) { header('Content-Type: application/json'); echo json_encode(['count' => cart_count(), 'msg' => t('added')]); exit; }
+    header('Location: ' . u('winkelmand'), true, 303); exit;
+}
+if ($page === 'nieuwsbrief') {
+    require __DIR__ . '/app/newsletter.php'; newsletter_route($arg); exit;
+}
+
+/* ---------- pagina's ---------- */
+$views = __DIR__ . '/app/views/';
+switch ($page) {
+    case '': require $views . 'home.php'; break;
+    case 'shop': require $views . 'shop.php'; break;
+    case 'product': $p = product($arg); if (!$p || empty($p['visible'])) { not_found(); break; } require $views . 'product.php'; break;
+    case 'calculator': require $views . 'calculator.php'; break;
+    case 'tips': require $views . 'tips.php'; break;
+    case 'acties': require $views . 'actions.php'; break;
+    case 'winkelmand': require $views . 'cart.php'; break;
+    case 'afrekenen': require $views . 'checkout.php'; break;
+    case 'bedankt': require $views . 'thanks.php'; break;
+    case 'over-ons': case 'contact': case 'voorwaarden': case 'herroeping': case 'privacy': case 'cookies': case 'bezorging':
+        require $views . 'pages.php'; legal_page($page); break;
+    default: not_found();
+}
+function not_found(): void {
+    http_response_code(404);
+    page_head('404 · wattpack', '', 'p-404');
+    echo '<section class="band light"><div class="wrap narrow"><h1>' . t('nf_h') . '</h1><p>' . t('nf_p') . '</p><p><a class="btn btn-amber" href="' . u('shop') . '">' . t('nav_shop') . '</a> <a class="btn btn-dark" href="' . u('calculator') . '">' . t('nav_calc') . '</a></p></div></section>';
+    page_foot();
+}

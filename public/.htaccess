@@ -1,0 +1,39 @@
+# wattpack – wattpack.eu is de hoofdsite; wattpack.nl stuurt door.
+Options -Indexes
+DirectoryIndex index.php
+AddDefaultCharset utf-8
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# .nl en www naar https://wattpack.eu
+RewriteCond %{HTTP_HOST} ^(www\.)?wattpack\.nl$ [NC]
+RewriteRule ^(.*)$ https://wattpack.eu/$1 [R=301,L]
+RewriteCond %{HTTP_HOST} ^www\.wattpack\.eu$ [NC]
+RewriteRule ^(.*)$ https://wattpack.eu/$1 [R=301,L]
+# https afdwingen
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
+RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+# beheer bestaat niet op de winkeldomeinen
+RewriteCond %{HTTP_HOST} wattpack\.(eu|nl)$ [NC]
+RewriteRule ^beheer(/|$) - [R=404,L]
+# interne mappen dicht
+RewriteRule ^(app|wattpack-data)(/|$) - [R=404,L]
+# beheer heeft een eigen voorkant
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^beheer(/.*)?$ beheer/index.php [L,QSA]
+# al het andere naar de winkel
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L,QSA]
+</IfModule>
+<FilesMatch "\.(json|log|py|md)$">
+Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+Header always set Strict-Transport-Security "max-age=31536000"
+Header always set X-Frame-Options "DENY"
+<FilesMatch "\.(woff2|svg|webp|png|jpg|css|js)$">
+Header set Cache-Control "public, max-age=2592000"
+</FilesMatch>
+</IfModule>
