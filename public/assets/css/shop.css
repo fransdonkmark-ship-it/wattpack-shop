@@ -433,3 +433,4 @@ output{font-weight:800;color:var(--pet)}
 @media (max-width:560px){.logo .logo-cat{width:32px;height:32px}}
 .logo span.logo-cat{display:block;width:44px;height:44px;border-radius:50%;border:2px solid var(--amb);background:#20262C url(/assets/img/kat-rond.webp) 50% 22%/190% no-repeat}
 @media (max-width:560px){.logo span.logo-cat{width:34px;height:34px}}
+.mq .mq-logo{filter:none;opacity:1;height:30px;max-width:90px;background:#fff;border-radius:6px;padding:2px 4px}
