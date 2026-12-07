@@ -385,7 +385,29 @@ function site_photo_src(): array {
             'nl' => 'Een gezellige woonkamer met lampen aan', 'en' => 'A cosy living room with the lights on'],
     ];
 }
-function site_photos(): array { static $S = null; if ($S === null) $S = json_decode((string)@file_get_contents(wp_dir() . '/site_photos.json'), true) ?: []; return $S; }
+function site_photos(): array {
+    static $S = null;
+    if ($S === null) {
+        $S = json_decode((string)@file_get_contents(wp_dir() . '/site_photos.json'), true) ?: [];
+        /* ontbreken er foto's, dan na afloop van dit verzoek één keer per uur proberen ze op te halen */
+        $mk = wp_dir() . '/site_photos.try';
+        if (array_diff_key(site_photo_src(), $S) && (int)@filemtime($mk) < time() - 3600) { @touch($mk); register_shutdown_function('site_photos_import'); }
+    }
+    return $S;
+}
+function site_photos_import(): void {
+    if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+    @set_time_limit(120);
+    $f = wp_dir() . '/site_photos.json'; $fp = fopen($f . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $S = json_decode((string)@file_get_contents($f), true) ?: [];
+    foreach (site_photo_src() as $k => $src) {
+        if (!empty($S[$k])) continue;
+        $d = img_fetch($src['url']); $fn = $d ? img_store($d, 'site-' . $k, 1800) : null;
+        if ($fn) $S[$k] = ['file' => $fn, 'source' => $src['url'], 'page' => $src['page'], 'photographer' => $src['by'], 'license' => 'Unsplash License (https://unsplash.com/license): gratis te gebruiken, ook commercieel, naamsvermelding niet verplicht', 'added' => date('Y-m-d')];
+    }
+    file_put_contents($f, json_encode($S, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
+    flock($fp, LOCK_UN); fclose($fp);
+}
 function site_photo(string $key, string $cls = '', string $cap = '', bool $eager = false): string {
     $m = site_photos()[$key] ?? null; $src = site_photo_src()[$key] ?? null;
     if (!$m || !$src || !is_file(media_dir() . '/' . basename($m['file']))) return '';
