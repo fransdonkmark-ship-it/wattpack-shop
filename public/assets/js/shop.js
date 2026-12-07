@@ -175,14 +175,33 @@
       res.sort(function (x, y) { return x.score - y.score; });
       var box = $('#matches');
       if (!res.length) { box.innerHTML = '<p class="muted">' + esc(T.none) + '</p>'; return; }
-      box.innerHTML = res.slice(0, 6).map(function (r, i) {
-        var pb = r.save > 20 ? r.price / r.save : 0;
+      /* top 3: beste match, plus twee alternatieven die echt iets anders bieden */
+      var top = [res[0]], pick = function (fn, lab) { if (top.length >= 3) return; var c = res.filter(function (r) { return top.indexOf(r) < 0; }).sort(fn)[0]; if (c) { c.lab = lab; top.push(c); } };
+      res[0].lab = T.d_best;
+      if (!res[0].p.plugin) pick(function (x, y) { return (x.p.plugin ? 0 : 1) - (y.p.plugin ? 0 : 1) || x.score - y.score; }, T.d_plug);
+      pick(function (x, y) { return x.price / x.cap - y.price / y.cap; }, T.d_ppk);
+      pick(function (x, y) { return x.price - y.price; }, T.d_cheap);
+      pick(function (x, y) { return (y.p.backup ? 1 : 0) - (x.p.backup ? 1 : 0) || x.score - y.score; }, T.d_backup);
+      pick(function (x, y) { return x.score - y.score; }, T.d_alt);
+      top.forEach(function (r, i) { if (i && r.lab === T.d_plug && !r.p.plugin) r.lab = T.d_alt; if (i && r.lab === T.d_backup && !r.p.backup) r.lab = T.d_alt; });
+      var b0 = top[0], INST = 1150;
+      box.innerHTML = top.map(function (r, i) {
+        var inv = r.price + (r.p.inst ? INST : 0), pb = r.save > 20 ? inv / r.save : 0;
         var add = '<input type="hidden" name="add_many[' + esc(r.p.id) + ']" value="1">' + (r.n ? '<input type="hidden" name="add_many[' + esc(r.p.exp.id) + ']" value="' + r.n + '">' : '');
+        var diff = '';
+        if (i) {
+          var dk = r.cap - b0.cap, de = r.price - b0.price;
+          diff = '<p class="m-diff">' + esc(T.d_vs) + ' ' + esc(Math.abs(dk) < 0.05 ? T.d_same_kwh : (dk > 0 ? T.d_more_kwh : T.d_less_kwh).replace('%s', nf(Math.abs(dk), 1))) +
+            (Math.abs(de) >= 1 ? ', ' + esc((de > 0 ? T.d_more_eur : T.d_less_eur).replace('%s', eur(Math.abs(de)))) : '') +
+            (r.p.plugin !== b0.p.plugin ? ', ' + esc(r.p.plugin ? T.plugtag : T.inst).toLowerCase() : '') + '</p>';
+        }
         return '<article class="match' + (i === 0 ? ' best' : '') + '">' +
+          '<span class="m-lab">' + (i + 1) + ' · ' + esc(r.lab) + '</span>' +
           '<div class="m-cap"><div class="capbar"><span style="--f:' + Math.min(100, r.cap / 15 * 100) + '%"></span><em>' + nf(r.cap, 1) + ' kWh</em></div></div>' +
           '<div class="m-main"><a href="' + esc(r.p.url) + '"><b>' + esc(r.p.name) + '</b></a>' + (r.n ? ' <small>' + esc(T.with_exp.replace('%d', r.n)) + '</small>' : '') +
-          '<div class="m-tags"><span>' + (r.p.plugin ? esc(T.plugtag) : esc(T.inst)) + '</span>' + (r.p.pw ? '<span>' + nf(r.p.pw / 1000, 1) + ' kW</span>' : '') + '</div></div>' +
-          '<div class="m-num"><b>' + eur(r.price) + '</b>' + (r.save > 20 ? '<small>≈ ' + eur(r.save) + ' ' + esc(T.per_year) + '</small><small>' + esc(T.payback) + ' ' + nf(pb, 0) + ' ' + esc(T.years) + '</small>' : '') + '</div>' +
+          '<div class="m-tags"><span>' + (r.p.plugin ? esc(T.plugtag) : esc(T.inst)) + '</span>' + (r.p.pw ? '<span>' + nf(r.p.pw / 1000, 1) + ' kW</span>' : '') + '<span>' + eur(r.price / r.cap) + ' ' + esc(T.ppk) + '</span></div>' + diff + '</div>' +
+          '<dl class="m-num"><div><dt>' + esc(T.inv) + '</dt><dd><b>' + eur(r.price) + '</b>' + (r.p.inst ? '<small>' + esc(T.inv_inst) + '</small>' : '') + '</dd></div>' +
+          (r.save > 20 ? '<div><dt>' + esc(T.save) + '*</dt><dd>≈ ' + eur(r.save) + '</dd></div><div><dt>' + esc(T.pb) + '*</dt><dd>≈ ' + nf(pb, 0) + ' ' + esc(T.years) + '</dd></div>' : '<div><dd><small>' + esc(T.nosave) + '</small></dd></div>') + '</dl>' +
           '<form method="post" action="' + esc(T.cart) + '" data-add><input type="hidden" name="csrf" value="' + esc(T.csrf) + '">' + add + '<button class="btn btn-amber btn-sm" type="submit">' + esc(T.add) + '</button></form>' +
           '</article>';
       }).join('');

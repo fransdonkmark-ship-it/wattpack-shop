@@ -28,6 +28,17 @@ if ($job === 'photos') {
     $left = 0; foreach ($P as $p) foreach ($p['image_sources'] ?? [] as $src) if (!in_array($src['status'] ?? '', ['geimporteerd', 'mislukt'], true)) $left++;
     echo json_encode(['done' => $done, 'failed' => $fail, 'left' => $left, 'gd' => function_exists('imagewebp')], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); exit;
 }
+if ($job === 'sitephotos') {
+    $f = wp_dir() . '/site_photos.json'; $S = json_decode((string)@file_get_contents($f), true) ?: []; $out = [];
+    foreach (site_photo_src() as $k => $src) {
+        if (!empty($S[$k]) && empty($_GET['force'])) { $out[$k] = 'al aanwezig'; continue; }
+        $d = img_fetch($src['url']); $fn = $d ? img_store($d, 'site-' . $k, 1800) : null;
+        if ($fn) { $S[$k] = ['file' => $fn, 'source' => $src['url'], 'page' => $src['page'], 'photographer' => $src['by'], 'license' => 'Unsplash License (https://unsplash.com/license): gratis te gebruiken, ook commercieel, naamsvermelding niet verplicht', 'added' => date('Y-m-d')]; $out[$k] = $fn; }
+        else $out[$k] = 'mislukt';
+    }
+    file_put_contents($f, json_encode($S, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
+    echo json_encode($out, JSON_UNESCAPED_SLASHES); exit;
+}
 if ($job === 'retry') { $P = products(true); foreach ($P as &$p) foreach ($p['image_sources'] ?? [] as $i => $src) if (($src['status'] ?? '') === 'mislukt') $p['image_sources'][$i]['status'] = 'toestemming_nodig'; unset($p); products_save($P); echo '{"ok":1}'; exit; }
 if ($job === 'logos') {
     $B = brands(true); $out = [];

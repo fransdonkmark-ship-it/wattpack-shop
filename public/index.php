@@ -40,7 +40,7 @@ if ($page === 'api' && $arg === 'calc') {
     foreach (products() as $p) {
         if (empty($p['in_calc']) || !sellable($p) || empty($p['cap_kwh'])) continue;
         $e = $p['expansion_id'] ? product($p['expansion_id']) : null;
-        $out[] = ['id' => $p['id'], 'name' => p_name($p), 'brand' => $p['brand'], 'type' => $p['type'], 'plugin' => (bool)$p['plugin'], 'cap' => (float)$p['cap_kwh'],
+        $out[] = ['id' => $p['id'], 'name' => p_name($p), 'brand' => $p['brand'], 'type' => $p['type'], 'plugin' => (bool)$p['plugin'], 'inst' => !empty($p['installer']), 'cap' => (float)$p['cap_kwh'],
             'max' => (float)($p['max_kwh'] ?: $p['cap_kwh']), 'pw' => (int)($p['power_w'] ?? 0), 'backup' => (bool)$p['backup'], 'price' => price_now($p),
             'exp' => $e && sellable($e) ? ['id' => $e['id'], 'name' => p_name($e), 'cap' => (float)$e['cap_kwh'], 'price' => price_now($e)] : null,
             'url' => u('product/' . $p['id']), 'img' => p_cover($p) ? '/media/' . p_cover($p) : null];
@@ -71,6 +71,8 @@ switch ($page) {
     case 'tips': require $views . 'tips.php'; break;
     case 'merk': $bk = brand_by_slug((string)$arg); if (!$bk) { not_found(); break; } require $views . 'brand.php'; break;
     case 'acties': require $views . 'actions.php'; break;
+    case 'kennis': require $views . 'kennis.php'; break;
+    case 'waarom-wattpack': require $views . 'why.php'; break;
     case 'winkelmand': require $views . 'cart.php'; break;
     case 'afrekenen': require $views . 'checkout.php'; break;
     case 'bedankt': require $views . 'thanks.php'; break;

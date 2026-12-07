@@ -168,7 +168,7 @@ function action_for(string $pid): ?array {
 /* ---------- taal ---------- */
 function lang(): string { return $GLOBALS['WP_LANG'] ?? 'nl'; }
 function t(string $k, ...$a): string {
-    static $T = null; if ($T === null) { $T = require __DIR__ . '/i18n.php'; $M = require __DIR__ . '/i18n_more.php'; foreach ($M as $l => $a) $T[$l] = $a + $T[$l]; }
+    static $T = null; if ($T === null) { $T = require __DIR__ . '/i18n.php'; foreach (['i18n_more.php', 'i18n_r6.php'] as $mf) { $M = require __DIR__ . '/' . $mf; foreach ($M as $L => $A) $T[$L] = $A + $T[$L]; } }
     $s = $T[lang()][$k] ?? $T['nl'][$k] ?? $k;
     return $a ? vsprintf($s, $a) : $s;
 }
@@ -370,6 +370,47 @@ function brand_logo(string $name, string $cls = 'blogo'): string {
 function volt_tip(string $key, string $cls = ''): string {
     return '<aside class="volt ' . h($cls) . '"><span class="volt-cat" aria-hidden="true"></span><p><b>' . h(t('volt_says')) . '</b> ' . h(t('volt_' . $key)) . '</p></aside>';
 }
+/* sfeerfoto's: rechtenvrij (Unsplash License), bron en fotograaf staan erbij en in wattpack-data/site_photos.json */
+function site_photo_src(): array {
+    return [
+        'huis' => ['url' => 'https://images.unsplash.com/photo-1730807908064-c087959dd52c?fm=jpg&q=70&w=1800&fit=crop', 'page' => 'https://unsplash.com/photos/a-house-with-a-lot-of-solar-panels-on-the-roof-yxiP843xyrI', 'by' => 'Uitbundig',
+            'nl' => 'Nederlandse woningen met zonnepanelen op het dak', 'en' => 'Dutch homes with solar panels on the roof'],
+        'dak' => ['url' => 'https://images.unsplash.com/photo-1655300283246-1ef0317a565d?fm=jpg&q=70&w=1800&fit=crop', 'page' => 'https://unsplash.com/photos/a-house-with-solar-panels-gqpuuF3a2tY', 'by' => 'Watt A Lot',
+            'nl' => 'Zonnepanelen in de middagzon op een dak', 'en' => 'Solar panels in the midday sun on a roof'],
+        'installateur' => ['url' => 'https://images.unsplash.com/photo-1758101755915-462eddc23f57?fm=jpg&q=70&w=1800&fit=crop', 'page' => 'https://unsplash.com/photos/electrician-testing-electrical-panel-with-multimeter-PkHf7BUWbtk', 'by' => 'Toolmash Expo',
+            'nl' => 'Een installateur meet een verdeelkast door', 'en' => 'An electrician tests a distribution board'],
+        'meterkast' => ['url' => 'https://images.unsplash.com/photo-1660330589693-99889d60181e?fm=jpg&q=70&w=1800&fit=crop', 'page' => 'https://unsplash.com/photos/electrician-working-on-electrical-panel-GXLPLG3_Vf4', 'by' => 'Raze Solar',
+            'nl' => 'Een installateur werkt aan een groepenkast', 'en' => 'An electrician working on a consumer unit'],
+        'woonkamer' => ['url' => 'https://images.unsplash.com/photo-1754999809963-79a41e8fb648?fm=jpg&q=70&w=1800&fit=crop', 'page' => 'https://unsplash.com/photos/cozy-living-room-with-elegant-furniture-and-decor-AO6BYTEnlMo', 'by' => 'Clay Banks',
+            'nl' => 'Een gezellige woonkamer met lampen aan', 'en' => 'A cosy living room with the lights on'],
+    ];
+}
+function site_photos(): array { static $S = null; if ($S === null) $S = json_decode((string)@file_get_contents(wp_dir() . '/site_photos.json'), true) ?: []; return $S; }
+function site_photo(string $key, string $cls = '', string $cap = '', bool $eager = false): string {
+    $m = site_photos()[$key] ?? null; $src = site_photo_src()[$key] ?? null;
+    if (!$m || !$src || !is_file(media_dir() . '/' . basename($m['file']))) return '';
+    $f = basename($m['file']); [$w, $hh] = @getimagesize(media_dir() . '/' . $f) ?: [1400, 933];
+    return '<figure class="sph ' . h($cls) . '"><img src="/media/' . h($f) . '" alt="' . h($src[lang()] ?? $src['nl']) . '" width="' . (int)$w . '" height="' . (int)$hh . '"' . ($eager ? '' : ' loading="lazy"') . ' decoding="async">'
+        . ($cap !== '' ? '<figcaption class="sph-cap">' . h($cap) . '</figcaption>' : '')
+        . '<small class="sph-by">' . h(t('photo_by')) . ' <a href="' . h($src['page']) . '" rel="nofollow noopener" target="_blank">' . h($src['by']) . '</a> / Unsplash</small></figure>';
+}
+/* geschat jaarverbruik waar een batterij goed bij past (vuistregel rekenhulp: ca. 1,25 kWh opslag per 1.000 kWh) */
+function p_fit(array $p): string {
+    $c = (float)($p['max_kwh'] ?? 0) > 0 && $p['type'] === 'uitbreiding' ? 0 : (float)($p['cap_kwh'] ?? 0);
+    if ($c <= 0 || !in_array($p['type'], ['stekker', 'thuis'], true)) return '';
+    $lo = max(1000, (int)(round($c * 600 / 500) * 500)); $hi = max($lo + 500, (int)(round($c * 1000 / 500) * 500));
+    return t('fit_use', num($lo), num($hi));
+}
+/* wat heb je nog nodig naast deze batterij */
+function p_needs(array $p): array {
+    $n = [];
+    if ($p['type'] === 'uitbreiding') { if (!empty($p['expansion_for']) && ($b = product($p['expansion_for']))) $n[] = t('need_base', short_name($b)); return $n; }
+    if (!in_array($p['type'], ['stekker', 'thuis'], true)) return $n;
+    if (!empty($p['installer'])) $n[] = t('need_inst');
+    elseif (!empty($p['plugin'])) $n[] = t('need_socket');
+    if (($p['p1'] ?? '') === 'los') $n[] = t('need_p1');
+    return $n;
+}
 /* garantie: product, anders wat bij het merk staat */
 function p_warranty(array $p): string {
     if (!empty($p['warranty_y'])) return t('war_years', (int)$p['warranty_y']);
@@ -450,7 +491,7 @@ function img_store(string $data, string $id, int $max = 1400): ?string {
 }
 function img_fetch(string $url): ?string {
     $pu = parse_url($url); $h = strtolower((string)($pu['host'] ?? ''));
-    if (($pu['scheme'] ?? '') !== 'https' || !preg_match('/(^|\.)(cdn\.shopify\.com|natec\.com|apexpowersupplies\.com)$/', $h)) return null;
+    if (($pu['scheme'] ?? '') !== 'https' || !preg_match('/(^|\.)(cdn\.shopify\.com|natec\.com|apexpowersupplies\.com)$/', $h) && $h !== 'images.unsplash.com') return null;
     $path = implode('/', array_map(fn($s) => preg_match('/[^\x21-\x7e]/', $s) ? rawurlencode($s) : $s, explode('/', $pu['path'] ?? '/')));
     $url = 'https://' . $h . $path . (isset($pu['query']) ? '?' . $pu['query'] : '');
     $ch = curl_init($url); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_MAXFILESIZE => 15 << 20, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'Mozilla/5.0 (wattpack beheer)']);

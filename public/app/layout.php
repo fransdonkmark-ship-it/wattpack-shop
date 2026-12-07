@@ -35,7 +35,8 @@ function page_head(string $title, string $desc = '', string $bodyClass = '', arr
       <a href="<?= u('calculator') ?>"<?= $path === 'calculator' ? ' aria-current="page"' : '' ?>><?= t('nav_calc') ?></a>
       <a href="<?= u('tips') ?>"<?= $path === 'tips' ? ' aria-current="page"' : '' ?>><?= t('nav_tips') ?></a>
       <a href="<?= u('acties') ?>"<?= $path === 'acties' ? ' aria-current="page"' : '' ?>><?= t('nav_actions') ?></a>
-      <a href="<?= u('over-ons') ?>"<?= $path === 'over-ons' ? ' aria-current="page"' : '' ?>><?= t('nav_about') ?></a>
+      <a href="<?= u('kennis') ?>"<?= str_starts_with($path, 'kennis') ? ' aria-current="page"' : '' ?>><?= t('nav_know') ?></a>
+      <a href="<?= u('waarom-wattpack') ?>"<?= $path === 'waarom-wattpack' ? ' aria-current="page"' : '' ?>><?= t('nav_why') ?></a>
       <a class="lang" href="/<?= $other ?>/<?= h($path) ?>" hreflang="<?= $other ?>" lang="<?= $other ?>"><?= t('lang_switch') ?></a>
     </nav>
     <a class="cartbtn" href="<?= u('winkelmand') ?>" aria-label="<?= t('nav_cart') ?>">
@@ -62,7 +63,7 @@ function page_foot(): void {
       <p class="muted"><?= h(t('footer_about', $s['company'])) ?></p>
     </div>
     <nav aria-label="<?= t('f_shop') ?>"><b><?= t('f_shop') ?></b>
-      <a href="<?= u('shop?type=stekker') ?>"><?= t('types_stekker') ?></a><a href="<?= u('shop?type=thuis') ?>"><?= t('types_thuis') ?></a><a href="<?= u('shop?type=accessoire') ?>"><?= t('types_accessoire') ?></a><a href="<?= u('calculator') ?>"><?= t('nav_calc') ?></a><a href="<?= u('acties') ?>"><?= t('nav_actions') ?></a>
+      <a href="<?= u('shop?type=stekker') ?>"><?= t('types_stekker') ?></a><a href="<?= u('shop?type=thuis') ?>"><?= t('types_thuis') ?></a><a href="<?= u('shop?type=accessoire') ?>"><?= t('types_accessoire') ?></a><a href="<?= u('calculator') ?>"><?= t('nav_calc') ?></a><a href="<?= u('acties') ?>"><?= t('nav_actions') ?></a><a href="<?= u('kennis') ?>"><?= t('nav_know') ?></a><a href="<?= u('waarom-wattpack') ?>"><?= t('nav_why') ?></a><a href="<?= u('over-ons') ?>"><?= t('nav_about') ?></a>
     </nav>
     <nav aria-label="<?= t('f_legal') ?>"><b><?= t('f_legal') ?></b>
       <a href="<?= u('bezorging') ?>"><?= t('pg_delivery') ?></a><a href="<?= u('herroeping') ?>"><?= t('pg_withdraw') ?></a><a href="<?= u('voorwaarden') ?>"><?= t('pg_terms') ?></a><a href="<?= u('privacy') ?>"><?= t('pg_privacy') ?></a><a href="<?= u('cookies') ?>"><?= t('pg_cookies') ?></a>
@@ -102,16 +103,27 @@ function product_card(array $p): string {
     <?php if ($cap > 0): ?>
     <div class="capbar" aria-label="<?= num($cap, 2) ?> kWh"><span style="--f:<?= min(100, round($cap / 10 * 100)) ?>%"></span><em><?= num($cap, 2) ?> kWh</em></div>
     <?php endif; ?>
-    <?php $facts = [];
-      if (!empty($p['max_kwh']) && (float)$p['max_kwh'] > $cap + 0.01) $facts[] = t('exp_upto', num($p['max_kwh'], 1));
-      if (($w = p_warranty($p)) !== '') $facts[] = $w;
-      if (($p['p1'] ?? '') === 'incl') $facts[] = t('p1_incl'); elseif (($p['p1'] ?? '') === 'los') $facts[] = t('p1_los'); ?>
-    <?php if ($facts): ?><ul class="cfacts"><?php foreach ($facts as $f): ?><li><?= h($f) ?></li><?php endforeach; ?></ul><?php endif; ?>
+    <?php if (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding'], true)):
+      $pw = (int)($p['power_w'] ?? 0); $sw = (int)($p['socket_w'] ?? 0);
+      $pwt = $pw <= 0 ? '–' : (!empty($p['plugin']) && $sw > 0 && $sw < $pw ? num($sw) . ' W ' . t('cs_sock') . ' · ' . t('cs_max', num($pw / 1000, 1)) : num($pw / 1000, 1) . ' kW');
+      if ($p['type'] === 'uitbreiding') $pwt = '–';
+      $mx = (float)($p['max_kwh'] ?? 0); $w = p_warranty($p);
+      $rows = [
+        [t('cs_cap'), $cap > 0 ? num($cap, 2) . ' kWh' : '–'],
+        [t('cs_pw'), $pwt],
+        [t('cs_exp'), $mx > $cap + 0.01 ? num($mx, 1) . ' kWh' : t('cs_no')],
+        [t('cs_war'), $w !== '' ? $w : t('cs_unknown')],
+        [t('cs_ppk'), $now !== null && $cap > 0 ? eur($now / $cap, false) : '–'],
+      ];
+      if (($fit = p_fit($p)) !== '') $rows[] = [t('cs_fit'), $fit];
+      $nd = p_needs($p); $rows[] = [t('cs_need'), $nd ? implode(', ', $nd) : t('need_none')]; ?>
+    <dl class="cspec"><?php foreach ($rows as [$k, $v]): ?><div><dt><?= h($k) ?></dt><dd><?= h($v) ?></dd></div><?php endforeach; ?></dl>
+    <?php endif; ?>
     <?= p_badges($p) ?>
     <p class="pinst"><span class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?></span><?php if (!empty($p['installer'])): ?> · <?= t('needs_installer') ?><?php endif; ?></p>
     <div class="pbuy">
       <?php if ($now !== null): ?>
-        <div class="price"><?php if ($ref): ?><s title="<?= t('from_price') ?>"><?= eur($ref) ?></s><?php endif; ?><b><?= eur($now) ?></b><?php if ($cap > 0): ?><small><?= eur($now / $cap, false) ?> <?= t('per_kwh') ?></small><?php endif; ?></div>
+        <div class="price"><?php if ($ref): ?><s title="<?= t('from_price') ?>"><?= eur($ref) ?></s><?php endif; ?><b><?= eur($now) ?></b></div>
         <form method="post" action="<?= u('winkelmand') ?>" class="addf" data-add><input type="hidden" name="csrf" value="<?= h(csrf()) ?>"><input type="hidden" name="add" value="<?= h($p['id']) ?>"><button class="btn btn-amber btn-sm" type="submit"><?= t('add') ?></button></form>
       <?php else: ?>
         <div class="price"><span class="muted"><?= t('on_request') ?></span></div>

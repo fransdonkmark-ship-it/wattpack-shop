@@ -5,6 +5,8 @@ $feat = array_filter(products(), fn($p) => !empty($p['featured']) && sellable($p
 if (count($feat) < 3) $feat = array_slice(array_filter(products(), fn($p) => $p['type'] === 'stekker' && sellable($p)), 0, 3);
 $brands = array_values(array_unique(array_map(fn($p) => $p['brand'], array_filter(products(), fn($p) => !empty($p['visible']) && in_array($p['type'], ['stekker', 'thuis'], true)))));
 sort($brands);
+$tp = [];
+foreach (['stekker', 'thuis'] as $ty) { $ps = array_filter(products(), fn($p) => $p['type'] === $ty && sellable($p) && !empty($p['visible'])); $pr = array_filter(array_map('price_now', $ps), fn($x) => $x !== null); $tp[$ty] = [count($ps), $pr ? min($pr) : null]; }
 ?>
 <section class="hero">
   <div class="wrap hero-in">
@@ -12,7 +14,12 @@ sort($brands);
       <span class="eyebrow"><?= t('hero_eyebrow') ?></span>
       <h1><?= t('hero_h') ?></h1>
       <p class="lead"><?= t('hero_p') ?></p>
-      <div class="btns"><a class="btn btn-amber" href="<?= u('shop?type=stekker') ?>"><?= t('hero_cta') ?> →</a></div>
+      <div class="hchoice">
+        <a class="hc" href="<?= u('shop?type=stekker') ?>"><svg class="pick-ic" viewBox="0 0 44 44" aria-hidden="true"><rect x="9" y="14" width="26" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 14V6M28 14V6M22 32v8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+          <b><?= t('hc_plug_h') ?></b><span><?= t('hc_plug_p') ?></span><em><?= t('hc_models', $tp['stekker'][0]) ?><?= $tp['stekker'][1] !== null ? ' · ' . t('hc_from', eur($tp['stekker'][1], false)) : '' ?> →</em></a>
+        <a class="hc" href="<?= u('shop?type=thuis') ?>"><svg class="pick-ic" viewBox="0 0 44 44" aria-hidden="true"><path d="M7 21L22 8l15 13v15H7z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 20l-5 8h6l-3 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b><?= t('hc_home_h') ?></b><span><?= t('hc_home_p') ?></span><em><?= t('hc_models', $tp['thuis'][0]) ?><?= $tp['thuis'][1] !== null ? ' · ' . t('hc_from', eur($tp['thuis'][1], false)) : '' ?> →</em></a>
+      </div>
       <form class="qcalc" method="get" action="<?= u('calculator') ?>" data-qcalc>
         <b><?= t('qc_h') ?></b>
         <div class="qc-row">
@@ -24,11 +31,15 @@ sort($brands);
       </form>
       <?= review_badge() ?>
     </div>
+    <?php if ($hph = site_photo('huis', 'hero-photo', '', true)): ?>
+    <div class="hero-art has-photo"><?= $hph ?><div class="chargebar" aria-hidden="true"><i></i><b>16:00</b><b>21:00</b></div></div>
+    <?php else: ?>
     <div class="hero-art" aria-hidden="true">
       <div class="daycycle"><span class="sun"></span><span class="moon"></span></div>
       <img src="/assets/img/kat-op-logo.webp" alt="" width="520" height="520">
       <div class="chargebar"><i></i><b>16:00</b><b>21:00</b></div>
     </div>
+    <?php endif; ?>
   </div>
 </section>
 
@@ -36,11 +47,9 @@ sort($brands);
   <div class="wrap">
     <h2 class="h2"><?= t('pick_h') ?></h2>
     <div class="pick-grid">
-      <a class="pick-c" href="<?= u('shop?type=stekker') ?>"><svg class="pick-ic" viewBox="0 0 44 44" aria-hidden="true"><rect x="9" y="14" width="26" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 14V6M28 14V6M22 32v8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><b><?= t('pick_plug') ?></b><span><?= t('pick_plug_p') ?></span></a>
-      <a class="pick-c" href="<?= u('shop?type=thuis') ?>"><svg class="pick-ic" viewBox="0 0 44 44" aria-hidden="true"><path d="M7 21L22 8l15 13v15H7z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 20l-5 8h6l-3 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><b><?= t('pick_home') ?></b><span><?= t('pick_home_p') ?></span></a>
       <div class="pick-c pick-budget">
-        <b><?= t('pick_budget') ?></b><span><?= t('pick_budget_p') ?></span>
-        <div class="chips"><a href="<?= u('shop?type=stekker&pr=0') ?>"><?= t('pr_0') ?></a><a href="<?= u('shop?type=stekker&pr=1') ?>"><?= t('pr_1') ?></a><a href="<?= u('shop?type=stekker&pr=2') ?>"><?= t('pr_2') ?></a></div>
+        <b><?= t('pick_kw') ?></b><span><?= t('pick_kw_p') ?></span>
+        <div class="chips"><?php for ($k = 0; $k <= 4; $k++): ?><a href="<?= u('shop?kw=' . $k) ?>"><?= t('kw2_' . $k) ?></a><?php endfor; ?></div>
       </div>
       <div class="pick-c pick-brand">
         <b><?= t('pick_brand') ?></b>
@@ -56,6 +65,20 @@ sort($brands);
     <div class="grid3"><?php foreach (array_slice($feat, 0, 3) as $p) echo product_card($p); ?></div>
   </div>
 </section>
+
+<?php if (site_photo('woonkamer')): ?>
+<section class="band photos">
+  <div class="wrap">
+    <h2 class="h2"><?= t('ph_h') ?></h2>
+    <div class="ph-grid">
+      <?= site_photo('dak', '', t('ph_1')) ?>
+      <?= site_photo('installateur', '', t('ph_2')) ?>
+      <?= site_photo('woonkamer', '', t('ph_3')) ?>
+    </div>
+    <p class="why-strip"><b><?= t('why_strip') ?></b> <a href="<?= u('waarom-wattpack') ?>"><?= t('why_more') ?> →</a></p>
+  </div>
+</section>
+<?php endif; ?>
 
 <section class="band how">
   <div class="wrap">
