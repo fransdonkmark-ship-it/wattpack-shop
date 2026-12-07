@@ -73,6 +73,7 @@ function page_foot(): void {
       <a href="mailto:<?= h($s['email']) ?>"><?= h($s['email']) ?></a>
       <?php if ($s['phone']): ?><a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $s['phone'])) ?>"><?= h($s['phone']) ?></a><?php endif; ?>
       <span><?= t('kvk') ?> <?= h($kvk) ?><?= $s['btw_nr'] ? ' · btw ' . h($s['btw_nr']) : '' ?></span>
+      <?= review_badge() ?>
     </div>
   </div>
   <div class="wrap foot-bottom">
@@ -99,8 +100,13 @@ function product_card(array $p): string {
     <?php if ($p['type'] === 'uitbreiding' && !empty($p['expansion_for']) && ($bp = product($p['expansion_for']))): ?><span class="pfor"><?= t('exp_for', h(p_name($bp))) ?></span><?php endif; ?>
     <h3><a href="<?= u('product/' . $p['id']) ?>"><?= h($p['name']) ?></a></h3>
     <?php if ($cap > 0): ?>
-    <div class="capbar" aria-label="<?= num($cap, 2) ?> kWh"><span style="--f:<?= min(100, round($cap / 10 * 100)) ?>%"></span><em><?= num($cap, 2) ?> kWh<?= !empty($p['max_kwh']) ? ' <small>→ ' . num($p['max_kwh']) . '</small>' : '' ?></em></div>
+    <div class="capbar" aria-label="<?= num($cap, 2) ?> kWh"><span style="--f:<?= min(100, round($cap / 10 * 100)) ?>%"></span><em><?= num($cap, 2) ?> kWh</em></div>
     <?php endif; ?>
+    <?php $facts = [];
+      if (!empty($p['max_kwh']) && (float)$p['max_kwh'] > $cap + 0.01) $facts[] = t('exp_upto', num($p['max_kwh'], 1));
+      if (($w = p_warranty($p)) !== '') $facts[] = $w;
+      if (($p['p1'] ?? '') === 'incl') $facts[] = t('p1_incl'); elseif (($p['p1'] ?? '') === 'los') $facts[] = t('p1_los'); ?>
+    <?php if ($facts): ?><ul class="cfacts"><?php foreach ($facts as $f): ?><li><?= h($f) ?></li><?php endforeach; ?></ul><?php endif; ?>
     <?= p_badges($p) ?>
     <p class="pinst"><span class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?></span><?php if (!empty($p['installer'])): ?> · <?= t('needs_installer') ?><?php endif; ?></p>
     <div class="pbuy">

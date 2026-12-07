@@ -14,9 +14,9 @@ $r = fn($name, $opts, $def) => implode('', array_map(fn($v, $l) => '<label class
       <h2 class="h3"><?= t('calc_s1') ?></h2>
       <fieldset><legend><?= t('c_home') ?></legend><div class="pills"><?= $r('home', ['own' => t('c_own'), 'rent' => t('c_rent'), 'apt' => t('c_apt')], 'own') ?></div></fieldset>
       <label class="fld"><span><?= t('c_use') ?> <output data-out="use">3.500</output> kWh</span>
-        <input type="range" name="use" min="1000" max="12000" step="100" value="3500"><small class="muted"><?= t('c_use_h') ?></small></label>
+        <input type="range" name="use" min="1000" max="12000" step="100" value="<?= max(1000, min(12000, (int)($_GET['use'] ?? 3500))) ?>"><small class="muted"><?= t('c_use_h') ?></small></label>
       <div class="fld2">
-        <label class="fld"><span><?= t('c_pv') ?></span><input type="number" name="panels" min="0" max="80" value="10" inputmode="numeric"> <small></small></label>
+        <label class="fld"><span><?= t('c_pv') ?></span><input type="number" name="panels" min="0" max="80" value="<?= max(0, min(80, (int)($_GET['panels'] ?? 10))) ?>" inputmode="numeric"> <small></small></label>
         <label class="fld"><span><?= t('c_wp') ?></span><input type="number" name="wp" min="100" max="700" step="5" value="410" inputmode="numeric"></label>
       </div>
       <fieldset><legend><?= t('c_ctr') ?></legend><div class="pills"><?= $r('ctr', ['var' => t('c_var'), 'dyn' => t('c_dyn'), 'plan' => t('c_plan')], 'var') ?></div></fieldset>

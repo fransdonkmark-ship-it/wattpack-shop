@@ -20,7 +20,8 @@ if (!empty($p['backup']) || in_array($p['type'], ['stekker', 'thuis'], true)) $s
 if (!empty($p['chem'])) $specs[t('sp_chem')] = $p['chem'];
 if (!empty($p['cycles'])) $specs[t('sp_cyc')] = num($p['cycles']);
 if (!empty($p['ip'])) $specs[t('sp_ip')] = $p['ip'];
-if (!empty($p['warranty_y'])) $specs[t('sp_war')] = $p['warranty_y'] . ' ' . t('years');
+if (($w = p_warranty($p)) !== '') $specs[t('sp_war')] = $w;
+if (($p['p1'] ?? '') !== '') $specs[t('sp_p1')] = ($p['p1'] === 'incl' ? t('p1_incl') : t('p1_los'));
 if (!empty($p['weight_kg'])) $specs[t('sp_kg')] = num($p['weight_kg'], 1) . ' kg';
 $specs[t('sp_type')] = type_label($p['type']);
 if (!empty($p['pv_direct'])) $specs[t('sp_pv')] = t('yes');
@@ -136,6 +137,7 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
       <h2 class="h3"><?= t('good_to_know') ?></h2>
       <ul>
         <?php if (!empty($p['plugin'])): ?><li><?= t('gtk_plug') ?></li><?php endif; ?>
+        <?php if (in_array($p['type'], ['stekker', 'thuis'], true)): ?><li><?= t('volt_reg') ?></li><?php endif; ?>
         <?php if (!empty($p['installer'])): ?><li><?= t('gtk_inst') ?></li><?php endif; ?>
         <?php if (in_array($p['type'], ['stekker', 'thuis'], true)): ?><li><?= t('gtk_reg') ?></li><?php endif; ?>
         <li><?= t('gtk_return') ?></li>

@@ -247,4 +247,15 @@
     b.setAttribute('aria-expanded', 'true'); popBtn = b;
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
+
+  /* rekenhulp-snelstart op de homepage */
+  var qc = $('[data-qcalc]');
+  if (qc) {
+    var qo = $('[data-qc-out]', qc), qf = function () {
+      var u = +qc.use.value || 0, n = +qc.panels.value || 0, y = Math.round(n * 410 * 0.85 / 10) * 10;
+      var nf = function (x) { return x.toLocaleString(lang === 'en' ? 'en-GB' : 'nl-NL'); };
+      qo.textContent = n > 0 ? (lang === 'en' ? 'Your panels produce roughly ' + nf(y) + ' kWh a year; you use ' + nf(u) + ' kWh.' : 'Je panelen wekken ongeveer ' + nf(y) + ' kWh per jaar op; je gebruikt ' + nf(u) + ' kWh.') : '';
+    };
+    qc.addEventListener('input', qf); qf();
+  }
 })();

@@ -31,7 +31,7 @@ function wp_dir(): string {
 }
 /* Nieuwe velden uit de meegeleverde productlijst toevoegen aan de lijst op de server,
    zonder prijzen, zichtbaarheid, foto's of andere bestaande waarden te overschrijven. */
-const WP_SEED_V = 4;
+const WP_SEED_V = 5;
 function seed_migrate(): void {
     $vf = wp_dir() . '/seed_version.txt';
     if ((int)@file_get_contents($vf) >= WP_SEED_V) return;
@@ -74,6 +74,7 @@ function settings(): array {
         'mail_from' => 'info@wattnexus.nl', 'admin_email' => 'info@wattnexus.nl',
         'base_url' => '', 'pass_hash' => '', 'setup_token' => '', 'setup_until' => 0, 'devices' => [],
         'instagram' => '', 'facebook' => '', 'noindex' => true,
+        'review_name' => '', 'review_url' => '', 'review_score' => '', 'review_count' => '',
     ];
 }
 function settings_save(array $s): void { wp_write('settings.json', $s); }
@@ -364,6 +365,20 @@ function brand_logo(string $name, string $cls = 'blogo'): string {
     $b = brand($name); $f = $b['logo'] ?? '';
     if ($f && is_file(media_dir() . '/' . $f)) return '<img class="' . h($cls) . '" src="/media/' . h($f) . '?v=' . filemtime(media_dir() . '/' . $f) . '" alt="' . h($b['name'] ?? $name) . '" loading="lazy">';
     return '<span class="' . h($cls) . ' bword">' . h($b['name'] ?? $name) . '</span>';
+}
+/* Volt de kat geeft een korte tip */
+function volt_tip(string $key, string $cls = ''): string {
+    return '<aside class="volt ' . h($cls) . '"><span class="volt-cat" aria-hidden="true"></span><p><b>' . h(t('volt_says')) . '</b> ' . h(t('volt_' . $key)) . '</p></aside>';
+}
+/* garantie: product, anders wat bij het merk staat */
+function p_warranty(array $p): string {
+    if (!empty($p['warranty_y'])) return t('war_years', (int)$p['warranty_y']);
+    $w = brand($p['brand'])['warranty'] ?? ''; return (string)$w;
+}
+/* echte reviews van een onafhankelijk platform, alleen als Mark ze heeft ingevuld */
+function review_badge(): string {
+    $s = settings(); if (empty($s['review_url']) || empty($s['review_name']) || empty($s['review_count'])) return '';
+    return '<a class="revbadge" href="' . h($s['review_url']) . '" target="_blank" rel="noopener">' . ($s['review_score'] !== '' ? '<b>' . h($s['review_score']) . '</b> ' : '') . h(t('rev_line', (int)$s['review_count'], $s['review_name'])) . ' ↗</a>';
 }
 function brand_slug(string $name): string { return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-'); }
 function brand_by_slug(string $slug): ?string { foreach (brands() as $k => $_) if (brand_slug($k) === $slug) return $k; return null; }

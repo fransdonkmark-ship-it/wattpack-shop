@@ -85,6 +85,7 @@ page_head($title . ' · wattpack', t('shop_p'), 'p-shop');
       <div class="fbtns"><button class="btn btn-dark btn-sm nojs" type="submit"><?= t('f_apply') ?></button><a class="reset" href="<?= u('shop?type=' . $type) ?>"><?= t('f_reset') ?></a></div>
     </form>
     <div>
+      <?php if (in_array($type, ['bat', 'stekker'], true)): ?><?= volt_tip('800', 'slim') ?><?php endif; ?>
       <p class="count"><?= t('n_found', count($list)) ?></p>
       <?php if (!$list): ?><p class="empty"><?= t('none_found') ?> <a href="<?= u('shop') ?>"><?= t('f_reset') ?></a></p><?php endif; ?>
       <?php if ($type === 'accessoire' && !$func):

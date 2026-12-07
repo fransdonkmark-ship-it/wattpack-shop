@@ -12,7 +12,17 @@ sort($brands);
       <span class="eyebrow"><?= t('hero_eyebrow') ?></span>
       <h1><?= t('hero_h') ?></h1>
       <p class="lead"><?= t('hero_p') ?></p>
-      <div class="btns"><a class="btn btn-amber" href="<?= u('shop?type=stekker') ?>"><?= t('hero_cta') ?> →</a><a class="btn btn-dark" href="<?= u('calculator') ?>"><?= t('hero_cta2') ?></a></div>
+      <div class="btns"><a class="btn btn-amber" href="<?= u('shop?type=stekker') ?>"><?= t('hero_cta') ?> →</a></div>
+      <form class="qcalc" method="get" action="<?= u('calculator') ?>" data-qcalc>
+        <b><?= t('qc_h') ?></b>
+        <div class="qc-row">
+          <label><span><?= t('qc_use') ?></span><input type="number" name="use" min="1000" max="12000" step="100" value="3500" inputmode="numeric"></label>
+          <label><span><?= t('qc_panels') ?></span><input type="number" name="panels" min="0" max="80" value="10" inputmode="numeric"></label>
+          <button class="btn btn-amber btn-sm" type="submit"><?= t('qc_go') ?> →</button>
+        </div>
+        <small class="muted" data-qc-out></small>
+      </form>
+      <?= review_badge() ?>
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="daycycle"><span class="sun"></span><span class="moon"></span></div>
@@ -65,6 +75,7 @@ sort($brands);
     <div><h2 class="h2"><?= t('sald_h') ?></h2><p><?= t('sald_p') ?></p></div>
     <a class="btn btn-amber" href="<?= u('calculator') ?>"><?= t('sald_cta') ?> →</a>
   </div>
+  <div class="wrap"><?= volt_tip('sald', 'on-dark') ?></div>
 </section>
 
 <section class="band cat">
@@ -74,6 +85,13 @@ sort($brands);
   </div>
 </section>
 
+<section class="band faq-band">
+  <div class="wrap narrow">
+    <h2 class="h2"><?= t('faq_h') ?></h2>
+    <?php foreach (['p1', 'w800', 'war'] as $k): ?><details class="faq"><summary><?= t('faq_q_' . $k) ?></summary><p><?= t('faq_a_' . $k) ?></p></details><?php endforeach; ?>
+    <?= volt_tip('800') ?>
+  </div>
+</section>
 <section class="band light nl-band">
   <div class="wrap narrow"><h2 class="h2"><?= t('nl_h') ?></h2><p><?= t('nl_p') ?></p><?= newsletter_form('home') ?></div>
 </section>
