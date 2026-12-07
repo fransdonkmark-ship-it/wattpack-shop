@@ -5,11 +5,13 @@ $s = settings();
 $open = live() || ($s['mode'] !== 'live' && $s['mollie_test_key'] !== '');
 $closed = $s['mode'] === 'live' && !live();
 $methods = $open ? mollie_methods() : [];
-$v = ['name' => '', 'email' => '', 'phone' => '', 'street' => '', 'postcode' => '', 'city' => '', 'ground' => '1', 'floor' => '', 'lift' => '0', 'note' => '', 'method' => '', 'terms' => ''];
+$v = ['name' => '', 'email' => '', 'phone' => '', 'street' => '', 'postcode' => '', 'city' => '', 'ground' => '1', 'floor' => '', 'lift' => '0', 'note' => '', 'method' => '', 'terms' => '', 'fulfil' => 'ship'];
 $err = []; $payErr = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach ($v as $k => $_) $v[$k] = trim((string)($_POST[$k] ?? ''));
     if (!csrf_ok()) $err['form'] = 1;
+    if ($v['fulfil'] !== 'pickup' || empty($s['pickup'])) $v['fulfil'] = 'ship';
+    if ($v['fulfil'] === 'pickup') { $c = cart_lines(true); $v['ground'] = '1'; $v['floor'] = ''; }
     if (mb_strlen($v['name']) < 2) $err['name'] = 1;
     if (!filter_var($v['email'], FILTER_VALIDATE_EMAIL)) $err['email'] = 1;
     if (!preg_match('/^[0-9+\-\s()]{9,20}$/', $v['phone'])) $err['phone'] = 1;
@@ -33,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ord = ['code' => $code, 'token' => bin2hex(random_bytes(12)), 'created' => date('c'), 'lang' => lang(), 'status' => 'open', 'pay_status' => 'open',
             'items' => $items, 'sub' => $c['sub'], 'ship' => $c['ship'], 'total' => round($c['total'], 2), 'vat' => round($c['vat'], 2), 'vat_mode' => $s['vat_mode'],
             'customer' => ['name' => $v['name'], 'email' => $v['email'], 'phone' => $v['phone'], 'street' => $v['street'], 'postcode' => $v['postcode'], 'city' => $v['city'], 'country' => 'NL'],
-            'delivery' => ['ground' => $v['ground'] === '1', 'floor' => $v['floor'], 'lift' => $v['lift'] === '1'], 'note' => mb_substr($v['note'], 0, 1000),
+            'delivery' => ['ground' => $v['ground'] === '1', 'floor' => $v['floor'], 'lift' => $v['lift'] === '1'], 'note' => mb_substr($v['note'], 0, 1000), 'pickup' => $v['fulfil'] === 'pickup',
             'mollie_key_mode' => live() ? 'live' : 'test', 'test' => !live()];
         $host = $_SERVER['HTTP_HOST'] ?? '';
         $body = ['amount' => ['currency' => 'EUR', 'value' => number_format($ord['total'], 2, '.', '')], 'description' => 'wattpack ' . $code,
@@ -77,7 +79,13 @@ page_head(t('co_h') . ' · wattpack', '', 'p-checkout');
           </div>
           <p class="small muted"><?= t('co_nl_only') ?></p>
         </fieldset>
-        <fieldset class="deliv"><legend><?= t('co_deliv') ?></legend>
+        <?php if (!empty($s['pickup'])): ?>
+        <fieldset><legend><?= t('co_fulfil') ?></legend>
+          <div class="pills fulfil"><label class="pill"><input type="radio" name="fulfil" value="ship"<?= $v['fulfil'] !== 'pickup' ? ' checked' : '' ?>><span><?= t('co_ship') ?></span></label><label class="pill"><input type="radio" name="fulfil" value="pickup"<?= $v['fulfil'] === 'pickup' ? ' checked' : '' ?>><span><?= t('co_pickup') ?></span></label></div>
+          <p class="small muted" data-pickup-note<?= $v['fulfil'] === 'pickup' ? '' : ' hidden' ?>><?= t('co_pickup_p') ?></p>
+        </fieldset>
+        <?php endif; ?>
+        <fieldset class="deliv" data-shiponly<?= $v['fulfil'] === 'pickup' ? ' hidden' : '' ?>><legend><?= t('co_deliv') ?></legend>
           <p class="small"><?= t('co_deliv_p') ?></p>
           <div class="fld"><span><?= t('co_ground') ?></span><div class="pills"><label class="pill"><input type="radio" name="ground" value="1"<?= $v['ground'] === '1' ? ' checked' : '' ?>><span><?= t('yes') ?></span></label><label class="pill"><input type="radio" name="ground" value="0"<?= $v['ground'] === '0' ? ' checked' : '' ?>><span><?= t('no') ?></span></label></div></div>
           <div class="fld2" data-upstairs>
@@ -102,11 +110,11 @@ page_head(t('co_h') . ' · wattpack', '', 'p-checkout');
       <h2 class="h3"><?= t('co_summary') ?></h2>
       <ul class="sumlist"><?php foreach ($c['lines'] as $l): ?><li><span><?= (int)$l['qty'] ?> × <?= h(p_name($l['p'])) ?></span><b><?= eur($l['sum']) ?></b></li><?php endforeach; ?></ul>
       <div class="totals">
-        <div><span><?= t('shipping') ?></span><span><?= $c['ship'] > 0 ? eur($c['ship']) : t('free') ?></span></div>
+        <div><span><?= t('shipping') ?></span><span data-shipcost><?= $v['fulfil'] === 'pickup' ? t('co_pickup') : ($c['ship'] > 0 ? eur($c['ship']) : t('free')) ?></span></div>
         <div class="tot"><span><?= t('total') ?></span><span><?= eur($c['total']) ?></span></div>
         <div class="muted small"><span><?= vat_on() ? t('incl_vat') : t('no_vat') ?></span><span><?= vat_on() ? eur($c['vat']) : '' ?></span></div>
       </div>
-      <ul class="checks"><li><?= t('trust_2') ?></li><li><?= t('trust_3') ?></li><li><?= t('stock', h($s['delivery_days'])) ?></li></ul>
+      <ul class="checks"><li><?= t('trust_2') ?></li><li><?= t('trust_3') ?></li><li><?= t('stock', h(delivery_txt())) ?></li></ul>
     </aside>
   </div>
 </section>

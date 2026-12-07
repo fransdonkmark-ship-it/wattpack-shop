@@ -50,3 +50,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pet);box
 .poster{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}.poster form label{margin-bottom:12px}
 .pv{background:repeating-conic-gradient(#e7eaec 0 25%,#f4f6f7 0 50%) 0 0/24px 24px;border-radius:14px;padding:20px;display:flex;justify-content:center}.pv canvas{max-width:100%;max-height:78vh;height:auto;width:auto;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 @media(max-width:900px){.g2,.g3,.poster,.up{grid-template-columns:1fr}.plist{columns:1}.copy div{grid-template-columns:1fr}}
+.brand-h{display:flex;gap:16px;align-items:center;margin-bottom:12px}.brand-h h2{margin:0}
+.logo-prev{width:170px;height:64px;display:grid;place-items:center;background:#15191D;border-radius:10px;padding:8px}.logo-prev img{max-width:100%;max-height:100%;object-fit:contain}.logo-prev span{color:#F4F6F7;font-weight:800}
+.brand .row{display:flex;gap:16px;align-items:center;justify-content:flex-end}

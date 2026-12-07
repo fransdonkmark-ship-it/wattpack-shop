@@ -66,6 +66,13 @@
     var sync = function () { var g = $('input[name=ground]:checked'); up.hidden = !g || g.value === '1'; };
     $$('input[name=ground]').forEach(function (r) { r.addEventListener('change', sync); }); sync();
   }
+  /* bezorgen of afhalen */
+  var ful = $$('input[name=fulfil]');
+  if (ful.length) {
+    var so = $('[data-shiponly]'), pn = $('[data-pickup-note]'), sc = $('[data-shipcost]'), sc0 = sc ? sc.textContent : '';
+    var fsync = function () { var pk = ($('input[name=fulfil]:checked') || {}).value === 'pickup'; if (so) so.hidden = pk; if (pn) pn.hidden = !pk; if (sc) sc.textContent = pk ? ($('input[name=fulfil][value=pickup]').nextElementSibling.textContent) : sc0; };
+    ful.forEach(function (r) { r.addEventListener('change', fsync); }); fsync();
+  }
 
   /* cookiemelding: alleen informatief, er zijn geen tracking-cookies */
   var ck = $('#ckbar');
@@ -173,5 +180,40 @@
     fetch(cf.getAttribute('data-api'), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { items = j; render(); })
       .catch(function () { $('#matches').innerHTML = '<p class="muted">–</p>'; });
     render();
+  }
+
+  /* merkband over de volle breedte, ook als hij in een smallere kolom staat */
+  function bleed() {
+    var w = document.documentElement.clientWidth;
+    $$('[data-fullbleed]').forEach(function (m) {
+      m.style.marginLeft = '0px'; m.style.width = '';
+      var r = m.getBoundingClientRect(); m.style.marginLeft = (-r.left) + 'px'; m.style.width = w + 'px';
+    });
+  }
+  if ($('[data-fullbleed]')) { bleed(); window.addEventListener('resize', bleed); }
+
+  /* stapelanimatie */
+  var sv = $('[data-stack]');
+  if (sv) {
+    var C = JSON.parse(sv.getAttribute('data-stack')), sf = $('[data-stackform]'), mods = $$('.stk-mod', sv), cur = -1;
+    var fmt = function (x, d) { return x.toLocaleString(C.lang === 'en' ? 'en-GB' : 'nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: d }); };
+    var eur = function (x) { return C.lang === 'en' ? '€' + fmt(x, 2) : '€ ' + fmt(x, 2) + (Math.round(x) === x ? ',-' : ''); };
+    var set = function (n) {
+      mods.forEach(function (m) {
+        var i = +m.getAttribute('data-i'), on = i <= n;
+        if (on && m.hidden) { m.hidden = false; if (cur >= 0) { m.classList.toggle('drop', false); void m.offsetWidth; m.classList.add('drop'); } }
+        else if (!on) { m.hidden = true; m.classList.toggle('drop', false); }
+      });
+      cur = n;
+      var cap = C.bc + n * C.mc, pr = null;
+      if (C.mode === 'unit') { if (C.bp != null && (n === 0 || C.mp != null)) pr = C.bp + n * (C.mp || 0); }
+      else if (C.mp != null) pr = n * C.mp + (C.bp || 0);
+      $('[data-o=cap]').textContent = fmt(cap, 2) + ' kWh';
+      $('[data-o=price]').textContent = pr == null ? (C.lang === 'en' ? 'on request' : 'op aanvraag') : eur(pr);
+      var nIn = sf && $('[data-n]', sf);
+      if (nIn) { nIn.value = n; nIn.disabled = n === 0; }
+    };
+    $$('input[name=stk]').forEach(function (r) { r.addEventListener('change', function () { set(+r.value); }); });
+    var chk = $('input[name=stk]:checked'); set(chk ? +chk.value : C.min);
   }
 })();

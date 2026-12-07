@@ -46,6 +46,7 @@ sort($brands);
     <div class="grid3"><?php foreach (array_slice($feat, 0, 3) as $p) echo product_card($p); ?></div>
   </div>
 </section>
+<?= brand_band() ?>
 
 <section class="band how">
   <div class="wrap">

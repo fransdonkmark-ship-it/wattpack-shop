@@ -4,6 +4,9 @@ $now = price_now($p); $ref = price_ref($p); $cap = (float)($p['cap_kwh'] ?? 0); 
 $sys = array_filter(products(), fn($x) => $x['id'] !== $p['id'] && !empty($x['visible']) && $p['system'] && $x['system'] === $p['system']);
 if (!empty($p['expansion_id']) && ($e = product($p['expansion_id'])) && !empty($e['visible'])) $sys[$e['id']] = $e;
 if (!empty($p['expansion_for']) && ($e = product($p['expansion_for'])) && !empty($e['visible'])) $sys[$e['id']] = $e;
+$exps = expansions_of($p); foreach ($exps as $k => $_) unset($sys[$k]);
+$st = stack_cfg($p);
+$base = ($p['type'] === 'uitbreiding' && !empty($p['expansion_for'])) ? product($p['expansion_for']) : null;
 $sd = (bool)array_filter($p['offers'] ?? [], fn($o) => !empty($o['smart_delivery']));
 $yn = fn($v) => $v ? t('yes') : t('no');
 $specs = [];
@@ -36,9 +39,11 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
       <?php endif; ?>
     </div>
     <div class="buybox">
-      <span class="pbrand"><?= h($p['brand']) ?> · <?= h(type_label($p['type'])) ?></span>
+      <div class="bb-top"><a class="bb-logo" href="<?= u('shop?brand[]=' . urlencode($p['brand'])) ?>" title="<?= h($p['brand']) ?>"><?= brand_logo($p['brand']) ?></a><span class="pbrand"><?= h(type_label($p['type'])) ?></span></div>
       <h1><?= h($p['name']) ?></h1>
+      <?= p_badges($p) ?>
       <p class="lead"><?= h(p_intro($p)) ?></p>
+      <?php if ($p['type'] === 'uitbreiding'): ?><p class="note-exp"><?= t('exp_note') ?><?php if ($base): ?> <a href="<?= u('product/' . $base['id']) ?>"><?= t('exp_base_link', h(p_name($base))) ?></a><?php endif; ?></p><?php endif; ?>
       <?php if ($cap > 0): ?><div class="capbar big"><span style="--f:<?= min(100, round($cap / 10 * 100)) ?>%"></span><em><?= num($cap, 2) ?> kWh</em></div><?php endif; ?>
       <?php if ($now !== null): ?>
         <div class="price big">
@@ -52,7 +57,8 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
           <button class="btn btn-amber" type="submit"><?= t('add') ?></button>
         </form>
         <ul class="checks">
-          <li><?= t('stock', h(settings()['delivery_days'])) ?></li>
+          <li class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?> · <?= t('stock', h(delivery_txt())) ?></li>
+          <?php if (!empty(settings()['pickup'])): ?><li><?= t('pickup_ok') ?></li><?php endif; ?>
           <?php if (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding'], true)): ?><li><?= t('deliv_threshold') ?><?= $sd ? ' · Smart Delivery' : '' ?></li><?php endif; ?>
           <li><?= t('trust_3') ?></li>
         </ul>
@@ -63,11 +69,64 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
     </div>
   </div>
 </section>
+<?php if ($st):
+  $mods = []; for ($i = 1; $i <= $st['max']; $i++) $mods[] = $i;
+  $modImg = product_img($st['mod'], 'stk-img', 300);
+  $baseImg = $st['mode'] === 'unit' ? product_img($p, 'stk-img', 300) : ($st['base'] ? product_img($st['base'], 'stk-img', 300) : '');
+  $cfg = ['mode' => $st['mode'], 'bc' => $st['base_cap'], 'mc' => $st['mod_cap'], 'bp' => $st['base_price'], 'mp' => $st['mod_price'], 'min' => $st['min'], 'max' => $st['max'], 'lang' => lang()];
+?>
+<section class="band stack-band" id="stapelen">
+  <div class="wrap stack-grid">
+    <div class="stack-vis" data-stack='<?= h(json_encode($cfg)) ?>'>
+      <div class="stk-base<?= $st['mode'] === 'module' ? ' is-ctrl' : '' ?>">
+        <?php if ($baseImg && ($st['mode'] === 'unit' || $st['base'])): ?><div class="stk-pic"><?= $baseImg ?></div><?php endif; ?>
+        <span class="stk-lab"><?= h($st['mode'] === 'unit' ? short_name($p) : ($st['base'] ? p_name($st['base']) : $st['base_label'])) ?><small><?= $st['mode'] === 'unit' ? num($st['base_cap'], 2) . ' kWh · ' . t('stk_base') : t('stk_ctrl') ?></small></span>
+      </div>
+      <div class="stk-mods">
+        <?php foreach ($mods as $i): ?><div class="stk-mod" data-i="<?= $i ?>"<?= $i > max($st['min'], $st['mode'] === 'unit' ? 1 : $st['min']) ? ' hidden' : '' ?>><span><?= h(short_name($st['mod'])) ?></span><b><?= num($st['mod_cap'], 2) ?> kWh</b></div><?php endforeach; ?>
+      </div>
+      <div class="stk-plinth"></div>
+    </div>
+    <div class="stack-ctl">
+      <span class="eyebrow"><?= t('stk_eyebrow') ?></span>
+      <h2 class="h2"><?= t('stk_h') ?></h2>
+      <p><?= $st['mode'] === 'unit' ? t('stk_p_unit', h(short_name($p)), h(short_name($st['mod']))) : t('stk_p_mod', h($st['base'] ? short_name($st['base']) : $st['base_label']), h(short_name($p))) ?></p>
+      <fieldset class="stk-pick"><legend><?= t('stk_n') ?></legend>
+        <?php for ($i = $st['min']; $i <= $st['max']; $i++): ?><label><input type="radio" name="stk" value="<?= $i ?>"<?= $i === max($st['min'], $st['mode'] === 'unit' ? 1 : $st['min']) ? ' checked' : '' ?>><span><?= $i ?></span></label><?php endfor; ?>
+      </fieldset>
+      <dl class="stk-out">
+        <div><dt><?= t('stk_total') ?></dt><dd data-o="cap">–</dd></div>
+        <div><dt><?= t('stk_price') ?></dt><dd data-o="price">–</dd></div>
+      </dl>
+      <?php if ($st['mode'] === 'module' && !$st['base_price']): ?><p class="small muted"><?= t('stk_ctrl_sep') ?></p><?php endif; ?>
+      <form method="post" action="<?= u('winkelmand') ?>" data-add data-stackform>
+        <input type="hidden" name="csrf" value="<?= h(csrf()) ?>">
+        <?php if ($st['mode'] === 'unit'): ?><input type="hidden" name="add_many[<?= h($p['id']) ?>]" value="1"><input type="hidden" name="add_many[<?= h($st['mod']['id']) ?>]" value="1" data-n>
+        <?php else: ?><?php if ($st['base_price']): ?><input type="hidden" name="add_many[<?= h($st['base']['id']) ?>]" value="1"><?php endif; ?><input type="hidden" name="add_many[<?= h($p['id']) ?>]" value="<?= $st['min'] ?>" data-n><?php endif; ?>
+        <button class="btn btn-amber" type="submit"<?= ($st['mode'] === 'unit' ? ($st['base_price'] && $st['mod_price']) : $st['mod_price']) ? '' : ' disabled' ?>><?= t('stk_add') ?></button>
+      </form>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
+<?php if ($exps): ?>
+<section class="band light exp-band">
+  <div class="wrap"><div class="sec-head"><h2 class="h2"><?= t('exp_h') ?></h2><p class="muted"><?= t('exp_p') ?></p></div><div class="grid3"><?php foreach ($exps as $x) echo product_card($x); ?></div></div>
+</section>
+<?php endif; ?>
+<?= brand_band() ?>
 <section class="band prod-more">
   <div class="wrap prod-cols">
     <div>
       <h2 class="h3"><?= t('specs') ?></h2>
+      <?php $B = brand($p['brand']); $about = lang() === 'en' ? ($B['about_en'] ?? '') : ($B['about_nl'] ?? ''); ?>
       <dl class="specs"><?php foreach ($specs as $k => $v): ?><div><dt><?= h($k) ?></dt><dd><?= h($v) ?></dd></div><?php endforeach; ?></dl>
+      <?php if ($about || !empty($B['support']) || !empty($B['warranty'])): ?>
+      <div class="brandbox"><?= brand_logo($p['brand']) ?><div><?php if ($about): ?><p><?= h($about) ?></p><?php endif; ?>
+        <?php if (!empty($B['warranty'])): ?><p class="small"><b><?= t('sp_war') ?>:</b> <?= h($B['warranty']) ?></p><?php endif; ?>
+        <?php if (!empty($B['support'])): ?><p class="small"><b><?= t('brand_support') ?>:</b> <?= h($B['support']) ?></p><?php endif; ?>
+        <?php if (!empty($B['web'])): ?><p class="small"><a href="<?= h($B['web']) ?>" rel="noopener nofollow" target="_blank"><?= h(preg_replace('#^https?://(www\.)?#', '', $B['web'])) ?> ↗</a></p><?php endif; ?></div></div>
+      <?php endif; ?>
     </div>
     <aside class="gtk">
       <img class="gtk-cat" src="/assets/img/kat-rond.webp" alt="" width="96" height="96" loading="lazy">

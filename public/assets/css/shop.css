@@ -347,3 +347,89 @@ output{font-weight:800;color:var(--pet)}
   .act-empty{flex-direction:column;text-align:center}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* kleurlabels */
+.badges{list-style:none;margin:2px 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.bd{font:700 .74rem/1 var(--fb);padding:5px 9px 5px 8px;border-radius:6px;letter-spacing:.01em;display:inline-flex;align-items:center;gap:5px}
+.bd::before{content:"";width:7px;height:7px;border-radius:2px;background:currentColor;opacity:.55}
+.bd-kw{background:var(--pet);color:#fff}
+.bd-plug{background:var(--amb);color:var(--k)}
+.bd-backup{background:var(--g);color:#fff}
+.bd-exp{background:#7A3E9D;color:#fff}
+.pinst{font-size:.8rem;color:var(--mut);margin:0}
+.pfor{display:block;font-size:.8rem;color:#7A3E9D;font-weight:600;margin-top:2px}
+.note-exp{border-left:4px solid #7A3E9D;background:#F3ECF7;padding:10px 14px;border-radius:0 10px 10px 0;font-size:.95rem;margin:0 0 18px;color:var(--a)}
+.note-exp a{font-weight:700}
+.buybox .badges{margin:-4px 0 12px}
+
+/* merklogo's */
+.bb-top{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.bb-logo{display:inline-flex;align-items:center;min-height:30px;text-decoration:none}
+.blogo{max-height:30px;max-width:140px;width:auto;object-fit:contain}
+.bword{font:800 1rem var(--fh);letter-spacing:-.01em;color:var(--a);white-space:nowrap}
+.brandbox{display:flex;gap:16px;align-items:flex-start;margin-top:24px;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--w)}
+.brandbox .blogo{max-height:26px}
+.brandbox p{margin:0 0 .4em}
+
+/* rollende merkband */
+.mq{background:var(--a);color:var(--m);overflow:hidden;padding:12px 0;margin:28px 0;position:relative}
+.band + .mq,.mq + .band{margin-top:0;margin-bottom:0}
+.mq-track{display:flex;width:max-content;animation:mq 46s linear infinite}
+.mq:hover .mq-track{animation-play-state:paused}
+.mq ul{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:28px;padding-right:28px}
+.mq li{display:flex;align-items:center;flex:none}
+.mq-logo{height:20px;width:auto;max-width:110px;object-fit:contain;filter:grayscale(1) brightness(1.9) contrast(.9);opacity:.9}
+.mq .bword{color:var(--m);font-size:.92rem}
+.mq-txt{font:600 .78rem var(--fb);text-transform:uppercase;letter-spacing:.12em;color:var(--amb)}
+.mq-txt::before{content:"";display:inline-block;width:6px;height:6px;background:var(--amb);border-radius:2px;margin-right:12px;vertical-align:1px}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.mq-track{animation:none;flex-wrap:wrap}.mq ul + ul{display:none}}
+
+/* stapelen */
+.stack-band{background:var(--a);color:var(--m)}
+.stack-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:end}
+.stack-vis{display:flex;flex-direction:column;align-items:center;padding:20px 0 0;min-height:420px;justify-content:flex-end}
+.stk-base,.stk-mod{width:min(300px,86%);border-radius:12px}
+.stk-base{background:linear-gradient(180deg,#2C343B,#1C2227);border:1px solid #39424A;padding:14px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;z-index:2}
+.stk-base.is-ctrl{background:linear-gradient(180deg,#24525E,#173B45);border-color:#2E6573}
+.stk-pic{background:var(--m);border-radius:10px;padding:8px;width:100%;display:flex;justify-content:center}
+.stk-pic .stk-img,.stk-pic svg{max-height:130px;width:auto;object-fit:contain}
+.stk-lab{font:700 .95rem var(--fh);text-align:center}
+.stk-lab small{display:block;font:500 .78rem var(--fb);color:var(--mut-d)}
+.stk-mods{display:flex;flex-direction:column;align-items:center;width:100%}
+.stk-mod{margin-top:6px;height:46px;background:linear-gradient(180deg,#3A434B,#262D33);border:1px solid #4A545D;display:flex;justify-content:space-between;align-items:center;padding:0 16px 0 20px;font-size:.82rem;color:var(--m);position:relative;overflow:hidden}
+.stk-mod[hidden]{display:none}
+.stk-mod::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--amb)}
+.stk-mod b{font:700 .88rem var(--fh);color:var(--amb)}
+.stk-mod.drop{animation:drop .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes drop{from{transform:translateY(-70px);opacity:0}to{transform:none;opacity:1}}
+.stk-plinth{width:min(330px,94%);height:12px;margin-top:8px;border-radius:4px;background:#0B0E10;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.stack-ctl .eyebrow{color:var(--amb)}
+.stk-pick{border:0;padding:0;margin:18px 0;display:flex;flex-wrap:wrap;gap:8px}
+.stk-pick legend{font-weight:700;margin-bottom:8px;font-size:.92rem}
+.stk-pick label{position:relative}
+.stk-pick input{position:absolute;opacity:0}
+.stk-pick span{display:grid;place-items:center;width:46px;height:46px;border-radius:10px;border:2px solid #4A545D;font:700 1.05rem var(--fh);cursor:pointer}
+.stk-pick input:checked + span{background:var(--amb);border-color:var(--amb);color:var(--k)}
+.stk-pick input:focus-visible + span{outline:3px solid var(--pet2);outline-offset:2px}
+.stk-out{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
+.stk-out div{background:#20262C;border-radius:12px;padding:12px 14px}
+.stk-out dt{font-size:.8rem;color:var(--mut-d)}
+.stk-out dd{margin:0;font:800 1.5rem var(--fh);color:var(--m)}
+.stack-band .small.muted{color:var(--mut-d)}
+@media (max-width:820px){.stack-grid{grid-template-columns:1fr;gap:24px}.stack-vis{min-height:0}}
+@media (prefers-reduced-motion:reduce){.stk-mod.drop{animation:none}}
+.stk-mod span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:10px}.stk-mod b{white-space:nowrap}
+
+.fc{margin-left:auto;font-size:.78rem;color:var(--mut);background:var(--m);border-radius:99px;padding:1px 8px;font-weight:600}
+.filters .chk{display:flex;align-items:center;gap:8px}
+.filters .chk.zero{opacity:.45}
+.instock{color:var(--g);font-weight:700}.nostock{color:#B4532A;font-weight:700}
+.checks li.nostock::before{background:#B4532A}
+.logo{display:flex;align-items:center;gap:8px}
+.logo-cat{width:38px;height:38px;border-radius:50%;flex:none}
+@media (max-width:560px){.logo-cat{width:30px;height:30px}}
+.logo .logo-cat{width:42px;height:42px;object-fit:cover;object-position:50% 10%;border-radius:50%;background:#20262C;border:2px solid var(--amb)}
+@media (max-width:560px){.logo .logo-cat{width:32px;height:32px}}
+.logo span.logo-cat{display:block;width:44px;height:44px;border-radius:50%;border:2px solid var(--amb);background:#20262C url(/assets/img/kat-rond.webp) 50% 22%/190% no-repeat}
+@media (max-width:560px){.logo span.logo-cat{width:34px;height:34px}}

@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!isset($P[$id])) continue; $x = &$P[$id];
             $np = fnum($r['price'] ?? ''); if ($np !== null && ($_POST['mode'] ?? 'incl') === 'excl' && vat_on()) $np = round($np * (1 + vat_rate() / 100), 2);
             set_price($x, $np);
-            foreach (['visible', 'in_calc', 'featured'] as $k) $x[$k] = !empty($r[$k]);
+            foreach (['visible', 'in_calc', 'featured', 'in_stock'] as $k) $x[$k] = !empty($r[$k]);
             unset($x);
         }
         products_save($P); go('p=producten&' . ($_POST['back'] ?? ''), 'Opgeslagen.');
@@ -83,14 +83,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $x = &$P[$id];
         foreach (['name', 'brand', 'type', 'func', 'system', 'phase', 'ip', 'chem', 'intro_nl', 'intro_en', 'expansion_id', 'expansion_for', 'price_note', 'supplier_pref'] as $k) if (isset($_POST[$k])) $x[$k] = trim((string)$_POST[$k]);
         foreach (['cap_kwh', 'max_kwh', 'power_w', 'socket_w', 'cycles', 'warranty_y', 'weight_kg'] as $k) if (isset($_POST[$k])) $x[$k] = fnum($_POST[$k]);
-        foreach (['plugin', 'installer', 'backup', 'visible', 'in_calc', 'featured'] as $k) $x[$k] = !empty($_POST[$k]);
+        foreach (['plugin', 'installer', 'backup', 'visible', 'in_calc', 'featured', 'in_stock'] as $k) $x[$k] = !empty($_POST[$k]);
         $np = fnum($_POST['price'] ?? ''); if ($np !== null && ($_POST['mode'] ?? 'incl') === 'excl' && vat_on()) $np = round($np * (1 + vat_rate() / 100), 2);
         set_price($x, $np);
         foreach ($x['offers'] as $i => &$o) { $o['buy_ex'] = fnum($_POST['buy'][$i] ?? ''); $o['sku'] = trim((string)($_POST['sku'][$i] ?? $o['sku'])); $o['smart_delivery'] = !empty($_POST['sd'][$i]); } unset($o);
         $comp = [];
         foreach ((array)($_POST['comp'] ?? []) as $c) { $pr = fnum($c['price'] ?? ''); if (trim((string)($c['shop'] ?? '')) === '' || $pr === null) continue; $comp[] = ['shop' => trim($c['shop']), 'price' => $pr, 'url' => filter_var($c['url'] ?? '', FILTER_VALIDATE_URL) ?: '', 'date' => $c['date'] ?: date('Y-m-d'), 'note' => trim((string)($c['note'] ?? ''))]; }
         $x['comp'] = $comp; $x['updated'] = date('Y-m-d');
+        $sm = (string)($_POST['stack_mode'] ?? '');
+        if (in_array($sm, ['unit', 'module'], true)) {
+            $x['stack'] = ['mode' => $sm, 'mod_id' => trim((string)($_POST['stack_mod_id'] ?? '')), 'max' => max(1, min(12, (int)($_POST['stack_max'] ?? 4))), 'min' => max(0, min(4, (int)($_POST['stack_min'] ?? ($sm === 'module' ? 1 : 0)))),
+                           'label' => trim((string)($_POST['stack_label'] ?? '')), 'base_id' => trim((string)($_POST['stack_base_id'] ?? ''))];
+        } elseif (isset($_POST['stack_mode'])) $x['stack'] = null;
         unset($x); products_save($P); go('p=product&id=' . urlencode($id), 'Product opgeslagen.');
+    case 'brand':
+        $B = brands(); $k = (string)($_POST['key'] ?? ''); $new = $k === '';
+        if ($new) { $k = trim((string)($_POST['name'] ?? '')); if ($k === '' || isset($B[$k])) go('p=merken', 'Vul een nieuwe, unieke merknaam in.'); $B[$k] = ['name' => $k, 'logo' => '']; }
+        if (!isset($B[$k])) go('p=merken');
+        $b = &$B[$k];
+        foreach (['name', 'web', 'about_nl', 'about_en', 'support', 'warranty'] as $f) if (isset($_POST[$f])) $b[$f] = trim((string)$_POST[$f]);
+        if ($b['name'] === '') $b['name'] = $k;
+        if (!empty($b['web']) && !preg_match('#^https://#', $b['web'])) $b['web'] = 'https://' . preg_replace('#^https?://#', '', $b['web']);
+        $msg = 'Merk opgeslagen.';
+        $tmp = $_FILES['logo']['tmp_name'] ?? '';
+        if ($tmp && is_uploaded_file($tmp)) {
+            if ($_FILES['logo']['size'] > 4 << 20) $msg = 'Logo te groot (max 4 MB).';
+            elseif ($fn = img_store((string)file_get_contents($tmp), 'logo-' . $k, 800)) {
+                if (!empty($b['logo'])) @unlink(media_dir() . '/' . basename($b['logo']));
+                $b['logo'] = $fn; $b['logo_license'] = trim((string)($_POST['logo_license'] ?? '')) ?: 'eigen upload ' . date('Y-m-d'); $msg = 'Logo vervangen. Het staat nu overal op de site.';
+            } else $msg = 'Geen geldig logo (png, jpg of webp).';
+        }
+        if (!empty($_POST['logo_del']) && !empty($b['logo'])) { @unlink(media_dir() . '/' . basename($b['logo'])); $b['logo'] = ''; $msg = 'Logo verwijderd; de site toont nu de merknaam als tekst.'; }
+        unset($b); brands_save($B); go('p=merken#m-' . rawurlencode($k), $msg);
+
     case 'img_up':
         $id = (string)$_POST['id']; if (!isset($P[$id])) go('p=producten');
         $n = 0;
@@ -145,7 +170,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach (['company', 'owner', 'kvk', 'btw_nr', 'address', 'postcode_city', 'phone', 'email', 'iban', 'delivery_days', 'mail_from', 'admin_email', 'instagram', 'facebook'] as $k) if (isset($_POST[$k])) $chg[$k] = trim((string)$_POST[$k]);
         $chg['vat_mode'] = ($_POST['vat_mode'] ?? 'btw') === 'kor' ? 'kor' : 'btw';
         foreach (['ship_fee', 'free_from', 'return_cost'] as $k) $chg[$k] = fnum($_POST[$k] ?? '') ?? 0;
-        $chg['noindex'] = !empty($_POST['noindex']);
+        $chg['noindex'] = !empty($_POST['noindex']); $chg['pickup'] = !empty($_POST['pickup']);
         $tk = trim((string)($_POST['mollie_test_key'] ?? '')); $lk = trim((string)($_POST['mollie_live_key'] ?? ''));
         if ($tk !== '') { if (!preg_match('/^test_[A-Za-z0-9]{20,}$/', $tk)) go('p=instellingen', 'De testsleutel begint met test_. Controleer hem in je Mollie-dashboard.'); $chg['mollie_test_key'] = $tk; $chg['mollie_methods'] = []; }
         if ($lk !== '') { if (!preg_match('/^live_[A-Za-z0-9]{20,}$/', $lk)) go('p=instellingen', 'De livesleutel begint met live_.'); $chg['mollie_live_key'] = $lk; $chg['mollie_methods'] = []; }
@@ -174,19 +199,8 @@ function set_price(array &$x, ?float $np): void {
     $x['price_log'] = array_slice($x['price_log'] ?? [], -60); $x['updated'] = date('Y-m-d');
 }
 function fix_cover(array &$p, int $a, int $b): void { $c = (int)($p['cover'] ?? 0); if ($c === $a) $p['cover'] = $b; elseif ($c === $b) $p['cover'] = $a; }
-function store_image(string $data, string $id): ?string {
-    $info = @getimagesizefromstring($data); if (!$info) return null;
-    $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$info['mime']] ?? null; if (!$ext) return null;
-    $name = preg_replace('/[^a-z0-9\-]/', '', $id) . '-' . bin2hex(random_bytes(4)) . '.' . $ext;
-    file_put_contents(media_dir() . '/' . $name, $data); return $name;
-}
-function fetch_image(string $url): ?string {
-    $h = strtolower((string)parse_url($url, PHP_URL_HOST));
-    if (parse_url($url, PHP_URL_SCHEME) !== 'https' || !preg_match('/(^|\.)(cdn\.shopify\.com|natec\.com|apexpowersupplies\.com)$/', $h)) return null;
-    $ch = curl_init($url); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_MAXFILESIZE => 8 << 20, CURLOPT_FOLLOWLOCATION => false, CURLOPT_USERAGENT => 'wattpack-beheer']);
-    $d = curl_exec($ch); $st = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
-    return ($st === 200 && is_string($d) && strlen($d) < 8 << 20) ? $d : null;
-}
+function store_image(string $data, string $id): ?string { return img_store($data, $id); }
+function fetch_image(string $url): ?string { return img_fetch($url); }
 
 /* ---------- opmaak ---------- */
 function ahead(string $title): void {
@@ -198,7 +212,7 @@ function ahead(string $title): void {
 <body class="<?= $in ? 'in' : 'out' ?>">
 <?php if ($in): ?>
 <header class="bar"><a class="lg" href="/beheer/"><img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="120"><span>beheer</span></a>
-<nav><?php foreach (['dash' => 'Overzicht', 'producten' => 'Producten', 'bestellingen' => 'Bestellingen', 'acties' => 'Acties', 'posters' => 'Posters', 'nieuwsbrief' => 'Nieuwsbrief', 'leveranciers' => 'Leveranciers', 'instellingen' => 'Instellingen'] as $k => $l): ?>
+<nav><?php foreach (['dash' => 'Overzicht', 'producten' => 'Producten', 'bestellingen' => 'Bestellingen', 'acties' => 'Acties', 'merken' => 'Merken', 'posters' => 'Posters', 'nieuwsbrief' => 'Nieuwsbrief', 'leveranciers' => 'Leveranciers', 'instellingen' => 'Instellingen'] as $k => $l): ?>
 <a href="/beheer/?p=<?= $k ?>"<?= ($p === $k || ($k === 'producten' && $p === 'product') || ($k === 'bestellingen' && $p === 'bestelling')) ? ' class="on"' : '' ?>><?= $l ?></a><?php endforeach; ?>
 <a href="<?= h(shop_url()) ?>/nl/" target="_blank" rel="noopener">Winkel ↗</a><a href="/beheer/?p=uit">Uitloggen</a></nav></header>
 <?php if (!live()): ?><div class="tb">Testmodus: betalingen zijn testbetalingen<?= settings()['mollie_test_key'] ? '' : ', en er is nog geen Mollie-testsleutel' ?>.<?= legal_ready() ? '' : ' KvK en adres ontbreken nog.' ?></div><?php endif; ?>
@@ -260,7 +274,7 @@ case 'producten':
     foreach (['noprice' => 'Zichtbaar zonder prijs', 'nobuy' => 'Zonder inkoopprijs', 'noimg' => 'Zonder foto', 'multi' => 'Bij beide leveranciers', 'hidden' => 'Verborgen'] as $k => $l) echo '<option value="' . $k . '"' . ($f === $k ? ' selected' : '') . '>' . $l . '</option>';
     echo '</select><button class="b">Filter</button></form>';
     $mode = settings()['admin_show'];
-    echo '<form method="post">' . $a('quick') . '<input type="hidden" name="mode" value="' . $mode . '"><input type="hidden" name="back" value="' . h($back) . '"><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Verkoopprijs (' . $mode . ')</th><th>Inkoop excl.</th><th>Marge</th><th>Laagste concurrent</th><th title="Zichtbaar op de website">Site</th><th title="In de rekenhulp">Calc</th><th title="Uitgelicht op home">Home</th></tr></thead><tbody>';
+    echo '<form method="post">' . $a('quick') . '<input type="hidden" name="mode" value="' . $mode . '"><input type="hidden" name="back" value="' . h($back) . '"><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Verkoopprijs (' . $mode . ')</th><th>Inkoop excl.</th><th>Marge</th><th>Laagste concurrent</th><th title="Zichtbaar op de website">Site</th><th title="In de rekenhulp">Calc</th><th title="Uitgelicht op home">Home</th><th title="Op voorraad">Vrd</th></tr></thead><tbody>';
     foreach ($list as $x) {
         $m = margin($x); $cl = comp_low($x); $bp = base_price($x); $id = h($x['id']);
         $offers = implode('<br>', array_map(fn($o) => '<span class="sup sup-' . h($o['supplier']) . '">' . h(supplier_name($o['supplier'])) . '</span> ' . ($o['buy_ex'] !== null ? money($o['buy_ex']) : '<i>?</i>'), $x['offers'] ?? []));
@@ -269,7 +283,7 @@ case 'producten':
             . '<td><input class="pr" name="r[' . $id . '][price]" value="' . $pv . '" inputmode="decimal" placeholder="geen"></td><td class="nw">' . $offers . '</td>'
             . '<td class="nw ' . ($m ? ($m['pct'] < 10 ? 'lo' : 'okm') : '') . '">' . ($m ? money($m['eur']) . '<br><small>' . number_format($m['pct'], 1, ',', '') . '%</small>' : '–') . '</td>'
             . '<td class="nw">' . ($cl ? showp((float)$cl['price']) . '<br><small>' . h($cl['shop']) . '</small>' : '–') . '</td>';
-        foreach (['visible', 'in_calc', 'featured'] as $k) echo '<td class="c"><input type="checkbox" name="r[' . $id . '][' . $k . ']" value="1"' . (!empty($x[$k]) ? ' checked' : '') . '></td>';
+        foreach (['visible', 'in_calc', 'featured', 'in_stock'] as $k) echo '<td class="c"><input type="checkbox" name="r[' . $id . '][' . $k . ']" value="1"' . (($k === 'in_stock' ? in_stock($x) : !empty($x[$k])) ? ' checked' : '') . '></td>';
         echo '</tr>';
     }
     echo '</tbody></table></div><div class="sticky"><button class="b b-amb">Wijzigingen opslaan</button> <span class="mut">Marge = verkoopprijs excl. btw min inkoop excl. btw bij de gekozen leverancier (exclusief verzendkosten leverancier).</span></div></form>';
@@ -287,7 +301,7 @@ case 'product':
     echo '<div class="kv"><span>Klant betaalt</span><b>' . money(price_now($x)) . '</b><span>Excl. btw</span><b>' . money($bp === null ? null : ex_vat($bp)) . '</b></div>';
     echo '<div class="kv"><span>Marge</span><b class="' . ($m && $m['pct'] < 10 ? 'lo' : '') . '">' . ($m ? money($m['eur']) . ' (' . number_format($m['pct'], 1, ',', '') . '%)' : 'vul inkoop in') . '</b><span>via</span><b>' . ($m ? h(supplier_name($m['supplier'])) : '–') . '</b></div></div>';
     echo '<p class="mut">' . h($x['price_note'] ?? '') . '</p><div class="checks">';
-    foreach (['visible' => 'Zichtbaar op de website', 'in_calc' => 'Tonen in de rekenhulp', 'featured' => 'Uitlichten op de homepage'] as $k => $l) echo '<label><input type="checkbox" name="' . $k . '" value="1"' . (!empty($x[$k]) ? ' checked' : '') . '> ' . $l . '</label>';
+    foreach (['visible' => 'Zichtbaar op de website', 'in_calc' => 'Tonen in de rekenhulp', 'featured' => 'Uitlichten op de homepage', 'in_stock' => 'Op voorraad'] as $k => $l) echo '<label><input type="checkbox" name="' . $k . '" value="1"' . (($k === 'in_stock' ? in_stock($x) : !empty($x[$k])) ? ' checked' : '') . '> ' . $l . '</label>';
     echo '</div>';
     if (!empty($x['price_log'])) { echo '<details><summary>Prijsgeschiedenis (voor de 30-dagenregel bij acties)</summary><ul class="log">'; foreach (array_reverse($x['price_log']) as $e) echo '<li>' . h($e['d']) . ' · ' . money($e['p']) . '</li>'; echo '</ul></details>'; }
     echo '</section>';
@@ -318,6 +332,14 @@ case 'product':
     echo '<label>Functie (accessoires)<select name="func"><option value="">–</option>'; foreach (WP_FUNCS as $ff) echo '<option value="' . $ff . '"' . (($x['func'] ?? '') === $ff ? ' selected' : '') . '>' . h(t('func_' . $ff)) . '</option>'; echo '</select></label></div><div class="checks">';
     foreach (['plugin' => 'Stekkerbatterij (zelf aansluiten)', 'installer' => 'Installateur nodig', 'backup' => 'Noodstroom'] as $k => $l) echo '<label><input type="checkbox" name="' . $k . '" value="1"' . (!empty($x[$k]) ? ' checked' : '') . '> ' . $l . '</label>';
     echo '</div><label>Tekst NL<textarea name="intro_nl" rows="3">' . h($x['intro_nl']) . '</textarea></label><label>Tekst EN<textarea name="intro_en" rows="3">' . h($x['intro_en']) . '</textarea></label></section>';
+    $S = $x['stack'] ?? []; $sm = $S['mode'] ?? '';
+    echo '<section class="card"><h2>Stapelen (animatie op de productpagina)</h2><p class="mut">Basisunit: dit product is de basis en je stapelt er uitbreidingsmodules onder. Module: dit product is zelf de batterijmodule en heeft een omvormer of aansturing boven zich nodig.</p><div class="g3">';
+    echo '<label>Soort<select name="stack_mode"><option value="">Niet stapelbaar</option><option value="unit"' . ($sm === 'unit' ? ' selected' : '') . '>Basisunit + modules</option><option value="module"' . ($sm === 'module' ? ' selected' : '') . '>Module onder omvormer</option></select></label>';
+    echo '<label>Module (product-id, bij basisunit)<input name="stack_mod_id" value="' . h($S['mod_id'] ?? '') . '"></label>';
+    echo '<label>Max. aantal modules<input name="stack_max" type="number" min="1" max="12" value="' . h((string)($S['max'] ?? '')) . '"></label>';
+    echo '<label>Min. aantal modules<input name="stack_min" type="number" min="0" max="4" value="' . h((string)($S['min'] ?? '')) . '"></label>';
+    echo '<label>Omvormer/aansturing (tekst, bij module)<input name="stack_label" value="' . h($S['label'] ?? '') . '"></label>';
+    echo '<label>Omvormer (product-id, optioneel)<input name="stack_base_id" value="' . h($S['base_id'] ?? '') . '"></label></div></section>';
     echo '<div class="sticky"><button class="b b-amb">Product opslaan</button></div></form>';
 
     /* foto's */
@@ -354,7 +376,7 @@ case 'bestelling':
     $o = order((string)($_GET['code'] ?? '')); if (!$o) go('p=bestellingen');
     ahead($o['code']); $c = $o['customer']; $d = $o['delivery']; $S = suppliers();
     echo '<p class="crumb"><a href="?p=bestellingen">← Bestellingen</a></p><div class="hd"><h1>' . h($o['code']) . (!empty($o['test']) ? ' <small>testbestelling</small>' : '') . '</h1><span class="pay pay-' . h($o['pay_status']) . '">' . h($o['pay_status']) . '</span></div>';
-    echo '<div class="g2"><section class="card"><h2>Klant</h2><p><b>' . h($c['name']) . '</b><br>' . h($c['street']) . '<br>' . h($c['postcode']) . ' ' . h($c['city']) . '<br><a href="mailto:' . h($c['email']) . '">' . h($c['email']) . '</a><br>' . h($c['phone']) . '</p><p>Begane grond: <b>' . ($d['ground'] ? 'ja' : 'nee, verdieping ' . h($d['floor']) . ', lift ' . ($d['lift'] ? 'ja' : 'nee')) . '</b></p>' . ($o['note'] ? '<p class="note">' . nl2br(h($o['note'])) . '</p>' : '') . '</section>';
+    echo '<div class="g2"><section class="card"><h2>Klant</h2><p><b>' . h($c['name']) . '</b><br>' . h($c['street']) . '<br>' . h($c['postcode']) . ' ' . h($c['city']) . '<br><a href="mailto:' . h($c['email']) . '">' . h($c['email']) . '</a><br>' . h($c['phone']) . '</p><p>' . (!empty($o['pickup']) ? '<b class="hot">AFHALEN</b>: mail de klant het afhaaladres en spreek een moment af. Laat de groothandel naar jouw adres leveren.' : 'Begane grond: <b>' . ($d['ground'] ? 'ja' : 'nee, verdieping ' . h($d['floor']) . ', lift ' . ($d['lift'] ? 'ja' : 'nee')) . '</b>') . '</p>' . ($o['note'] ? '<p class="note">' . nl2br(h($o['note'])) . '</p>' : '') . '</section>';
     echo '<section class="card"><h2>Bestelling</h2><table class="t"><tbody>'; foreach ($o['items'] as $it) echo '<tr><td>' . (int)$it['qty'] . '×</td><td>' . h($it['name']) . '</td><td class="r">' . money($it['price'] * $it['qty']) . '</td></tr>';
     echo '<tr><td></td><td>Bezorging</td><td class="r">' . money($o['ship']) . '</td></tr><tr><td></td><td><b>Totaal</b>' . ($o['vat_mode'] === 'kor' ? ' (KOR, geen btw)' : ' (btw ' . money($o['vat']) . ')') . '</td><td class="r"><b>' . money($o['total']) . '</b></td></tr></tbody></table>';
     echo '<form method="post">' . $a('order_sync') . '<input type="hidden" name="code" value="' . h($o['code']) . '"><button class="b b-sm">Betaalstatus verversen</button> <small class="mut">Mollie ' . h($o['payment_id'] ?? '') . ' · ' . h($o['pay_method'] ?? '') . '</small></form></section></div>';
@@ -448,6 +470,21 @@ case 'leveranciers':
     }
     afoot(); break;
 
+case 'merken':
+    ahead('Merken'); $B = brands(); $cnt = [];
+    foreach ($P as $x) $cnt[$x['brand']] = ($cnt[$x['brand']] ?? 0) + 1;
+    echo '<h1>Merken</h1><p class="mut">Een nieuw logo staat direct overal op de site: productpagina\'s, de rollende merkband en de merkinformatie. Zonder logo toont de site de merknaam als tekst. Liefst een liggend logo als png of webp met transparante achtergrond.</p>';
+    foreach ($B as $k => $b) {
+        $lf = $b['logo'] ?? '';
+        echo '<form method="post" enctype="multipart/form-data" class="card brand" id="m-' . h(rawurlencode($k)) . '">' . $a('brand') . '<input type="hidden" name="key" value="' . h($k) . '">';
+        echo '<div class="brand-h"><div class="logo-prev">' . ($lf ? '<img src="/media/' . h($lf) . '?v=' . @filemtime(media_dir() . '/' . $lf) . '" alt="">' : '<span>' . h($b['name'] ?? $k) . '</span>') . '</div><div><h2>' . h($b['name'] ?? $k) . '</h2><p class="mut">' . (int)($cnt[$k] ?? 0) . ' producten' . (!empty($b['logo_license']) ? ' · logo: ' . h($b['logo_license']) : '') . '</p></div></div>';
+        echo '<div class="g3"><label>Naam op de site<input name="name" value="' . h($b['name'] ?? $k) . '"></label><label>Website fabrikant<input name="web" value="' . h($b['web'] ?? '') . '"></label><label>Fabrieksgarantie (tekst)<input name="warranty" value="' . h($b['warranty'] ?? '') . '"></label><label>Support (telefoon, mail of link)<input name="support" value="' . h($b['support'] ?? '') . '"></label>';
+        echo '<label>Logo vervangen<input type="file" name="logo" accept="image/png,image/webp,image/jpeg"></label><label>Bron/toestemming logo<input name="logo_license" placeholder="bijv. perskit fabrikant"></label></div>';
+        echo '<label>Over het merk (NL)<textarea name="about_nl" rows="2">' . h($b['about_nl'] ?? '') . '</textarea></label><label>Over het merk (EN)<textarea name="about_en" rows="2">' . h($b['about_en'] ?? '') . '</textarea></label>';
+        echo '<div class="row">' . ($lf ? '<label class="ck"><input type="checkbox" name="logo_del" value="1"> Logo verwijderen</label>' : '') . '<button class="b b-amb">Opslaan</button></div></form>';
+    }
+    echo '<form method="post" class="card">' . $a('brand') . '<input type="hidden" name="key" value=""><h2>Merk toevoegen</h2><div class="g3"><label>Merknaam (precies zoals bij de producten)<input name="name" required></label></div><button class="b">Toevoegen</button></form>';
+    break;
 case 'instellingen':
     ahead('Instellingen'); $s = settings(); $mask = fn($k) => $k ? substr($k, 0, 5) . '…' . substr($k, -4) : 'niet ingevuld';
     echo '<h1>Instellingen</h1><form method="post">' . $a('settings');
@@ -455,7 +492,7 @@ case 'instellingen':
     foreach (['company' => 'Bedrijfsnaam', 'owner' => 'Naam eigenaar', 'kvk' => 'KvK-nummer', 'btw_nr' => 'Btw-nummer (btw-id)', 'address' => 'Vestigingsadres (straat + nr)', 'postcode_city' => 'Postcode en plaats', 'phone' => 'Telefoon (optioneel)', 'email' => 'E-mail klantcontact', 'iban' => 'IBAN (optioneel, niet getoond)'] as $k => $l) echo '<label>' . $l . '<input name="' . $k . '" value="' . h($s[$k]) . '"></label>';
     echo '</div><p class="mut">Een webwinkel moet een bezoek- of vestigingsadres tonen (geen postbus). Zonder KvK en adres neemt de winkel geen echte bestellingen aan.</p></section>';
     echo '<section class="card"><h2>Btw</h2><div class="checks"><label><input type="radio" name="vat_mode" value="btw"' . ($s['vat_mode'] === 'btw' ? ' checked' : '') . '> 21% btw rekenen (prijzen in de winkel incl. btw)</label><label><input type="radio" name="vat_mode" value="kor"' . ($s['vat_mode'] === 'kor' ? ' checked' : '') . '> Kleineondernemersregeling: geen btw rekenen</label></div><p class="mut">Vraag bij twijfel je boekhouder. Thuisbatterijen vallen niet onder het 0%-tarief van zonnepanelen.</p></section>';
-    echo '<section class="card"><h2>Bezorging en retour</h2><div class="g3"><label>Bezorgkosten klant (€, 0 = gratis)<input name="ship_fee" value="' . h((string)$s['ship_fee']) . '"></label><label>Gratis vanaf (€, 0 = n.v.t.)<input name="free_from" value="' . h((string)$s['free_from']) . '"></label><label>Geschatte retourkosten batterij (€)<input name="return_cost" value="' . h((string)$s['return_cost']) . '"></label><label>Levertijd (tekst)<input name="delivery_days" value="' . h($s['delivery_days']) . '"></label></div></section>';
+    echo '<section class="card"><h2>Bezorging en retour</h2><div class="g3"><label>Bezorgkosten klant (€, 0 = gratis)<input name="ship_fee" value="' . h((string)$s['ship_fee']) . '"></label><label>Gratis vanaf (€, 0 = n.v.t.)<input name="free_from" value="' . h((string)$s['free_from']) . '"></label><label>Geschatte retourkosten batterij (€)<input name="return_cost" value="' . h((string)$s['return_cost']) . '"></label><label>Levertijd (tekst)<input name="delivery_days" value="' . h($s['delivery_days']) . '"></label><label class="ck"><input type="checkbox" name="pickup" value="1"' . (!empty($s['pickup']) ? ' checked' : '') . '> Afhalen aanbieden (op afspraak, vooraf online betalen)</label></div></section>';
     echo '<section class="card"><h2>Mollie</h2><div class="g3"><label>Testsleutel <small>' . h($mask($s['mollie_test_key'])) . '</small><input name="mollie_test_key" autocomplete="off" placeholder="test_… (leeg laten = niet wijzigen)"></label><label>Livesleutel <small>' . h($mask($s['mollie_live_key'])) . '</small><input name="mollie_live_key" autocomplete="off" placeholder="live_… (leeg laten = niet wijzigen)"></label><label>Modus<select name="mode"><option value="test"' . ($s['mode'] === 'test' ? ' selected' : '') . '>Test</option><option value="live"' . ($s['mode'] === 'live' ? ' selected' : '') . '>Live</option></select></label></div><p class="mut">De sleutels staan alleen op de server, buiten de website-map, en komen nooit in de pagina\'s. Je vindt ze in je Mollie-dashboard onder Ontwikkelaars → API-sleutels. Webhook: ' . h(shop_url()) . '/mollie-webhook (wordt automatisch meegestuurd).</p></section>';
     echo '<section class="card"><h2>E-mail en vindbaarheid</h2><div class="g3"><label>Afzender mails<input name="mail_from" value="' . h($s['mail_from']) . '"></label><label>Meldingen nieuwe bestellingen naar<input name="admin_email" value="' . h($s['admin_email']) . '"></label><label>Instagram (URL)<input name="instagram" value="' . h($s['instagram']) . '"></label><label>Facebook (URL)<input name="facebook" value="' . h($s['facebook']) . '"></label><label class="ck"><input type="checkbox" name="noindex" value="1"' . ($s['noindex'] ? ' checked' : '') . '> Verbergen voor Google (zolang je test)</label></div></section>';
     echo '<div class="sticky"><button class="b b-amb">Instellingen opslaan</button></div></form>';

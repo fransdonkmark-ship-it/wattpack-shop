@@ -23,10 +23,29 @@ function wp_dir(): string {
             if (!is_file("$c/.htaccess")) @file_put_contents("$c/.htaccess", "Require all denied\nDeny from all\n");
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
-            return $d = $c;
+            if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
+            $d = $c; seed_migrate(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
+}
+/* Nieuwe velden uit de meegeleverde productlijst toevoegen aan de lijst op de server,
+   zonder prijzen, zichtbaarheid, foto's of andere bestaande waarden te overschrijven. */
+const WP_SEED_V = 3;
+function seed_migrate(): void {
+    $vf = wp_dir() . '/seed_version.txt';
+    if ((int)@file_get_contents($vf) >= WP_SEED_V) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $seed = json_decode((string)file_get_contents(__DIR__ . '/seed/products.json'), true) ?: [];
+    $cur = []; foreach (wp_read('products.json') as $x) $cur[$x['id']] = $x;
+    foreach ($seed as $x) { $cur[$x['id']] = isset($cur[$x['id']]) ? $cur[$x['id']] + $x : $x; }
+    wp_write('products.json', array_values($cur));
+    $sb = json_decode((string)file_get_contents(__DIR__ . '/seed/brands.json'), true) ?: []; $b = wp_read('brands.json');
+    foreach ($sb as $k => $v) $b[$k] = isset($b[$k]) ? $b[$k] + $v : $v;
+    wp_write('brands.json', $b);
+    $st = wp_read('settings.json'); if (($st['delivery_days'] ?? '') === '5 tot 10 werkdagen') { $st['delivery_days'] = '5 tot 7 werkdagen'; wp_write('settings.json', $st); }
+    file_put_contents($vf, (string)WP_SEED_V); flock($fp, LOCK_UN); fclose($fp);
+    wp_log('seed migrated to v' . WP_SEED_V);
 }
 function wp_read(string $name, $def = []) { $f = wp_dir() . '/' . $name; if (!is_file($f)) return $def; $j = json_decode((string)file_get_contents($f), true); return is_array($j) ? $j : $def; }
 function wp_write(string $name, array $d): void {
@@ -45,7 +64,7 @@ function settings(): array {
         'address' => '', 'postcode_city' => '', 'phone' => '', 'email' => 'info@wattnexus.nl', 'iban' => '',
         'vat_mode' => 'btw',            // btw = 21% rekenen en tonen; kor = kleineondernemersregeling, geen btw
         'vat_rate' => 21, 'admin_show' => 'incl',
-        'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'delivery_days' => '5 tot 10 werkdagen',
+        'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'delivery_days' => '5 tot 7 werkdagen', 'pickup' => true,
         'mode' => 'test', 'mollie_test_key' => '', 'mollie_live_key' => '', 'mollie_methods' => [], 'mollie_methods_at' => 0,
         'mail_from' => 'info@wattnexus.nl', 'admin_email' => 'info@wattnexus.nl',
         'base_url' => '', 'pass_hash' => '', 'setup_token' => '', 'setup_until' => 0, 'devices' => [],
@@ -118,6 +137,10 @@ function margin(array $p): ?array {
 }
 function comp_low(array $p): ?array { $low = null; foreach ($p['comp'] ?? [] as $c) if ($c['price'] !== null && ($low === null || $c['price'] < $low['price'])) $low = $c; return $low; }
 function p_name(array $p): string { return $p['brand'] . ' ' . $p['name']; }
+/* levertijd in de taal van de bezoeker */
+function delivery_txt(): string { $d = settings()['delivery_days']; return lang() === 'en' ? preg_replace(['/\btot\b/', '/werkdagen/', '/dagen/'], ['to', 'working days', 'days'], $d) : $d; }
+function in_stock(array $p): bool { return ($p['in_stock'] ?? true) !== false; }
+function short_name(array $p): string { return trim(preg_replace('/\s*\([^)]*\)\s*$/', '', $p['name'])) ?: $p['name']; }
 function p_intro(array $p): string { return (lang() === 'en' && !empty($p['intro_en'])) ? $p['intro_en'] : ($p['intro_nl'] ?? ''); }
 function p_cover(array $p): ?string { $im = $p['images'] ?? []; if (!$im) return null; $i = (int)($p['cover'] ?? 0); return $im[$i]['file'] ?? $im[0]['file'] ?? null; }
 
@@ -176,7 +199,7 @@ function rate(string $key, int $n, int $sec): bool {
 /* ---------- winkelmand ---------- */
 function cart(): array { sess(); return $_SESSION['cart'] ?? []; }
 function cart_set(string $id, int $qty): void { sess(); $c = $_SESSION['cart'] ?? []; if ($qty <= 0) unset($c[$id]); else $c[$id] = min(20, $qty); $_SESSION['cart'] = $c; }
-function cart_lines(): array {
+function cart_lines(bool $pickup = false): array {
     $lines = []; $tot = 0.0;
     foreach (cart() as $id => $q) {
         $p = product((string)$id); if (!$p || !sellable($p)) continue;
@@ -184,7 +207,7 @@ function cart_lines(): array {
     }
     $s = settings(); $ship = (float)$s['ship_fee'];
     if ($s['free_from'] > 0 && $tot >= (float)$s['free_from']) $ship = 0.0;
-    if (!$lines) $ship = 0.0;
+    if (!$lines || $pickup) $ship = 0.0;
     $total = $tot + $ship;
     return ['lines' => $lines, 'sub' => $tot, 'ship' => $ship, 'total' => $total, 'vat' => vat_on() ? $total - $total / (1 + vat_rate() / 100) : 0.0];
 }
@@ -275,15 +298,16 @@ function send_mail(string $to, string $subject, string $text): bool {
 function order_text(array $o): string {
     $L = [];
     foreach ($o['items'] as $i) $L[] = sprintf("%d × %s  %s", $i['qty'], $i['name'], eur($i['price'] * $i['qty']));
-    $L[] = ''; $L[] = 'Bezorging: ' . eur($o['ship']); $L[] = 'Totaal: ' . eur($o['total']) . (vat_on() ? ' (incl. ' . eur($o['vat']) . ' btw)' : '');
+    $L[] = ''; $L[] = (!empty($o['pickup']) ? 'Afhalen (op afspraak)' : 'Bezorging') . ': ' . eur($o['ship']); $L[] = 'Totaal: ' . eur($o['total']) . (vat_on() ? ' (incl. ' . eur($o['vat']) . ' btw)' : '');
     $c = $o['customer'];
     $L[] = ''; $L[] = 'Afleveradres:'; $L[] = $c['name']; $L[] = $c['street']; $L[] = $c['postcode'] . ' ' . $c['city'];
     return implode("\n", $L);
 }
 function mail_order_confirm(array $o): void {
-    $s = settings(); $en = ($o['lang'] ?? 'nl') === 'en';
-    $txt = ($en ? "Thank you for your order {$o['code']}.\n\nWe have received your payment. We order your battery from our wholesaler right away; it is delivered over the threshold (inside your front door) within {$s['delivery_days']}. The carrier will contact you about the delivery moment.\n\n"
-                : "Bedankt voor je bestelling {$o['code']}.\n\nWe hebben je betaling ontvangen. We bestellen je batterij direct bij onze groothandel; hij wordt binnen {$s['delivery_days']} over de drempel bij je afgeleverd. De vervoerder neemt contact met je op over het moment van bezorgen.\n\n")
+    $s = settings(); $en = ($o['lang'] ?? 'nl') === 'en'; $pk = !empty($o['pickup']);
+    $dd = $en ? preg_replace(['/\btot\b/', '/werkdagen/'], ['to', 'working days'], $s['delivery_days']) : $s['delivery_days'];
+    $txt = ($en ? "Thank you for your order {$o['code']}.\n\nWe have received your payment. We order your battery from our wholesaler right away. " . ($pk ? "You chose to collect it: we will email you the pick-up address and agree a moment. It is usually ready within {$dd}. Card or cash payment on collection is not possible; you have already paid online.\n\n" : "It is delivered over the threshold (inside your front door) within {$dd}. The carrier will contact you about the delivery moment.\n\n")
+                : "Bedankt voor je bestelling {$o['code']}.\n\nWe hebben je betaling ontvangen. We bestellen je batterij direct bij onze groothandel. " . ($pk ? "Je kiest voor afhalen: we mailen je het afhaaladres en spreken een moment af. Meestal ligt hij binnen {$dd} klaar. Pinnen of contant betalen bij afhalen is niet mogelijk; je hebt al online betaald.\n\n" : "Hij wordt binnen {$dd} over de drempel bij je afgeleverd. De vervoerder neemt contact met je op over het moment van bezorgen.\n\n"))
         . order_text($o) . "\n\n"
         . ($en ? "You may withdraw from this purchase within 14 days after receipt. See " . shop_url() . "/en/herroeping\n" : "Je mag binnen 14 dagen na ontvangst zonder reden afzien van de koop. Zie " . shop_url() . "/nl/herroeping\n")
         . "\n{$s['brand']} · {$s['company']} · KvK {$s['kvk']}\n{$s['email']}";
@@ -323,4 +347,89 @@ function product_img(array $p, string $cls = '', int $w = 400): string {
     $c = p_cover($p);
     if ($c) return '<img class="' . h($cls) . '" src="/media/' . h($c) . '" alt="' . h(p_name($p)) . '" loading="lazy" width="' . $w . '">';
     return product_art($p, $w);
+}
+
+
+/* ---------- merken ---------- */
+function brands(bool $fresh = false): array { static $b = null; if ($b === null || $fresh) $b = wp_read('brands.json'); return $b; }
+function brands_save(array $b): void { ksort($b, SORT_NATURAL | SORT_FLAG_CASE); wp_write('brands.json', $b); brands(true); }
+function brand(string $name): array { return brands()[$name] ?? ['name' => $name, 'logo' => '']; }
+/* Logo van een merk; zonder logo een gezet woordmerk. Eén bron, dus een nieuw logo staat meteen overal. */
+function brand_logo(string $name, string $cls = 'blogo'): string {
+    $b = brand($name); $f = $b['logo'] ?? '';
+    if ($f && is_file(media_dir() . '/' . $f)) return '<img class="' . h($cls) . '" src="/media/' . h($f) . '?v=' . filemtime(media_dir() . '/' . $f) . '" alt="' . h($b['name'] ?? $name) . '" loading="lazy">';
+    return '<span class="' . h($cls) . ' bword">' . h($b['name'] ?? $name) . '</span>';
+}
+function brand_band(): string {
+    $names = array_keys(brands()); if (!$names) return '';
+    $one = ''; foreach ($names as $n) $one .= '<li>' . brand_logo($n, 'mq-logo') . '</li><li class="mq-txt" aria-hidden="true">' . h(t('mq_stock')) . '</li>';
+    return '<div class="mq" data-fullbleed><p class="sr">' . h(t('mq_stock')) . ': ' . h(implode(', ', $names)) . '</p><div class="mq-track" aria-hidden="true"><ul>' . $one . '</ul><ul>' . $one . '</ul></div></div>';
+}
+
+/* ---------- uitbreiden en stapelen ---------- */
+function expansions_of(array $p): array {
+    $out = [];
+    foreach (products() as $x) {
+        if (empty($x['visible']) || $x['id'] === $p['id']) continue;
+        if (($x['expansion_for'] ?? '') === $p['id'] || ($p['expansion_id'] ?? '') === $x['id'] || (($p['stack']['mod_id'] ?? '') === $x['id'])) $out[$x['id']] = $x;
+    }
+    return $out;
+}
+function expandable(array $p): bool {
+    if (!in_array($p['type'], ['stekker', 'thuis'], true)) return false;
+    return !empty($p['stack']) || !empty($p['expansion_id']) || ((float)($p['max_kwh'] ?? 0) > (float)($p['cap_kwh'] ?? 0) + 0.01 && !empty($p['cap_kwh']));
+}
+/* Opstelling voor de stapelanimatie, of null als het product niet stapelbaar is. */
+function stack_cfg(array $p): ?array {
+    $s = $p['stack'] ?? null; if (!$s || empty($s['mode'])) return null;
+    $cap = (float)($p['cap_kwh'] ?? 0);
+    if ($s['mode'] === 'unit') {
+        $m = product((string)($s['mod_id'] ?? '')); if (!$m) return null;
+        return ['mode' => 'unit', 'base' => $p, 'mod' => $m, 'min' => (int)($s['min'] ?? 0), 'max' => max(1, (int)($s['max'] ?? 3)),
+                'base_cap' => $cap, 'mod_cap' => (float)($m['cap_kwh'] ?? 0),
+                'base_price' => sellable($p) ? price_now($p) : null, 'mod_price' => sellable($m) ? price_now($m) : null];
+    }
+    $base = !empty($s['base_id']) ? product((string)$s['base_id']) : null;
+    return ['mode' => 'module', 'base' => $base, 'base_label' => (string)($s['label'] ?? ''), 'mod' => $p, 'min' => max(1, (int)($s['min'] ?? 1)), 'max' => max(1, (int)($s['max'] ?? 4)),
+            'base_cap' => 0.0, 'mod_cap' => $cap,
+            'base_price' => ($base && sellable($base)) ? price_now($base) : null, 'mod_price' => sellable($p) ? price_now($p) : null];
+}
+
+/* ---------- kleurlabels ---------- */
+function p_badges(array $p): string {
+    $b = [];
+    if (!empty($p['power_w'])) $b[] = ['kw', num($p['power_w'] / 1000, 1) . ' kW'];
+    if (!empty($p['plugin'])) $b[] = ['plug', t('plug_short')];
+    if (!empty($p['backup'])) $b[] = ['backup', mb_strtolower(t('sp_backup'))];
+    if (expandable($p)) $b[] = ['exp', t('expandable')];
+    if (!$b) return '';
+    return '<ul class="badges">' . implode('', array_map(fn($x) => '<li class="bd bd-' . $x[0] . '">' . h($x[1]) . '</li>', $b)) . '</ul>';
+}
+
+/* ---------- foto's opslaan (verkleind naar webp) en ophalen bij leverancier ---------- */
+function img_store(string $data, string $id, int $max = 1400): ?string {
+    $info = @getimagesizefromstring($data); if (!$info) return null;
+    $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$info['mime']] ?? null; if (!$ext) return null;
+    $base = preg_replace('/[^a-z0-9\-]/', '', strtolower($id)) . '-' . bin2hex(random_bytes(4));
+    if (function_exists('imagewebp') && function_exists('imagecreatefromstring') && $info[0] * $info[1] < 40e6) {
+        $im = @imagecreatefromstring($data);
+        if ($im) {
+            [$w, $hh] = [imagesx($im), imagesy($im)]; $k = min(1, $max / max($w, $hh));
+            if ($k < 1) { $nw = (int)round($w * $k); $nh = (int)round($hh * $k); $n = imagecreatetruecolor($nw, $nh); imagealphablending($n, false); imagesavealpha($n, true);
+                imagefill($n, 0, 0, imagecolorallocatealpha($n, 0, 0, 0, 127)); imagecopyresampled($n, $im, 0, 0, 0, 0, $nw, $nh, $w, $hh); imagedestroy($im); $im = $n; }
+            else { imagepalettetotruecolor($im); imagealphablending($im, false); imagesavealpha($im, true); }
+            $ok = imagewebp($im, media_dir() . '/' . $base . '.webp', 84); imagedestroy($im);
+            if ($ok) return $base . '.webp';
+        }
+    }
+    file_put_contents(media_dir() . '/' . $base . '.' . $ext, $data); return $base . '.' . $ext;
+}
+function img_fetch(string $url): ?string {
+    $pu = parse_url($url); $h = strtolower((string)($pu['host'] ?? ''));
+    if (($pu['scheme'] ?? '') !== 'https' || !preg_match('/(^|\.)(cdn\.shopify\.com|natec\.com|apexpowersupplies\.com)$/', $h)) return null;
+    $path = implode('/', array_map(fn($s) => preg_match('/[^\x21-\x7e]/', $s) ? rawurlencode($s) : $s, explode('/', $pu['path'] ?? '/')));
+    $url = 'https://' . $h . $path . (isset($pu['query']) ? '?' . $pu['query'] : '');
+    $ch = curl_init($url); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_MAXFILESIZE => 15 << 20, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'Mozilla/5.0 (wattpack beheer)']);
+    $d = curl_exec($ch); $st = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    return ($st === 200 && is_string($d) && strlen($d) < 15 << 20) ? $d : null;
 }

@@ -1,0 +1,92 @@
+{
+ "AEG": {
+  "name": "AEG",
+  "web": "https://www.aeg-industrialsolar.de",
+  "logo": "",
+  "logo_src": "https://apexpowersupplies.com/cdn/shop/t/2/assets/apex-menu-merk-merk-aeg.webp",
+  "about_nl": "",
+  "about_en": "",
+  "support": "",
+  "warranty": ""
+ },
+ "Anker SOLIX": {
+  "name": "Anker SOLIX",
+  "web": "https://www.ankersolix.com",
+  "logo": "",
+  "logo_src": "https://apexpowersupplies.com/cdn/shop/t/2/assets/apex-menu-merk-merk-anker-solix.webp",
+  "about_nl": "",
+  "about_en": "",
+  "support": "",
+  "warranty": ""
+ },
+ "Hoymiles": {
+  "name": "Hoymiles",
+  "web": "https://www.hoymiles.com",
+  "logo": "",
+  "logo_src": "https://apexpowersupplies.com/cdn/shop/t/2/assets/apex-menu-merk-hoymiles.webp",
+  "about_nl": "",
+  "about_en": "",
+  "support": "",
+  "warranty": ""
+ },
+ "HYXiPOWER": {
+  "name": "HYXiPOWER",
+  "web": "https://www.hyxipower.com",
+  "logo": "",
+  "logo_src": "https://apexpowersupplies.com/cdn/shop/t/2/assets/apex-menu-merk-merk-hyxipower.webp",
+  "about_nl": "",
+  "about_en": "",
+  "support": "",
+  "warranty": ""
+ },
+ "Jackery": {
+  "name": "Jackery",
+  "web": "https://www.jackery.com",
+  "logo": "",
+  "logo_src": "https://apexpowersupplies.com/cdn/shop/t/2/assets/apex-menu-merk-jackery.webp",
+  "about_nl": "",
+  "about_en": "",
+  "support": "",
+  "warranty": ""
+ },
+ "Marstek": {
+  "name": "Marstek",
+  "web": "https://www.marstekenergy.com",
+  "logo": "",
+  "logo_src": "https://apexpowersupplies.com/cdn/shop/t/2/assets/apex-menu-merk-merk-marstek.webp",
+  "about_nl": "",
+  "about_en": "",
+  "support": "",
+  "warranty": ""
+ },
+ "Sessy": {
+  "name": "Sessy",
+  "web": "https://www.sessy.nl",
+  "logo": "",
+  "logo_src": "https://apexpowersupplies.com/cdn/shop/t/2/assets/apex-menu-merk-merk-sessy.webp",
+  "about_nl": "",
+  "about_en": "",
+  "support": "",
+  "warranty": ""
+ },
+ "Sigenergy": {
+  "name": "Sigenergy",
+  "web": "https://www.sigenergy.com",
+  "logo": "",
+  "logo_src": "https://apexpowersupplies.com/cdn/shop/t/2/assets/apex-menu-merk-merk-sigenergy.webp",
+  "about_nl": "",
+  "about_en": "",
+  "support": "",
+  "warranty": ""
+ },
+ "Zendure": {
+  "name": "Zendure",
+  "web": "https://www.zendure.com",
+  "logo": "",
+  "logo_src": "https://apexpowersupplies.com/cdn/shop/t/2/assets/apex-menu-merk-merk-zendure.webp",
+  "about_nl": "",
+  "about_en": "",
+  "support": "",
+  "warranty": ""
+ }
+}

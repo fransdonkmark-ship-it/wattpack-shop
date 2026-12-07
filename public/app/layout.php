@@ -29,7 +29,7 @@ function page_head(string $title, string $desc = '', string $bodyClass = '', arr
 <?php if (!live()): ?><div class="testbar" role="note"><?= t('test_bar') ?></div><?php endif; ?>
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="<?= u() ?>" aria-label="wattpack home"><img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="150" height="41"></a>
+    <a class="logo" href="<?= u() ?>" aria-label="wattpack home"><img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="150" height="41"><span class="logo-cat" aria-hidden="true"></span></a>
     <nav class="nav" aria-label="<?= t('menu') ?>" id="nav">
       <a href="<?= u('shop') ?>"<?= str_starts_with($path, 'shop') || str_starts_with($path, 'product') ? ' aria-current="page"' : '' ?>><?= t('nav_shop') ?></a>
       <a href="<?= u('calculator') ?>"<?= $path === 'calculator' ? ' aria-current="page"' : '' ?>><?= t('nav_calc') ?></a>
@@ -96,16 +96,13 @@ function product_card(array $p): string {
   <a class="pimg" href="<?= u('product/' . $p['id']) ?>"><?= product_img($p, 'pimg-i', 400) ?><?php if (action_for($p['id'])): ?><span class="flag"><?= t('nav_actions') ?></span><?php endif; ?></a>
   <div class="pbody">
     <span class="pbrand"><?= h($p['brand']) ?> · <?= h(type_label($p['type'])) ?></span>
+    <?php if ($p['type'] === 'uitbreiding' && !empty($p['expansion_for']) && ($bp = product($p['expansion_for']))): ?><span class="pfor"><?= t('exp_for', h(p_name($bp))) ?></span><?php endif; ?>
     <h3><a href="<?= u('product/' . $p['id']) ?>"><?= h($p['name']) ?></a></h3>
     <?php if ($cap > 0): ?>
     <div class="capbar" aria-label="<?= num($cap, 2) ?> kWh"><span style="--f:<?= min(100, round($cap / 10 * 100)) ?>%"></span><em><?= num($cap, 2) ?> kWh<?= !empty($p['max_kwh']) ? ' <small>→ ' . num($p['max_kwh']) . '</small>' : '' ?></em></div>
     <?php endif; ?>
-    <ul class="pfacts">
-      <?php if (!empty($p['power_w'])): ?><li><?= num($p['power_w'] / 1000, 1) ?> kW</li><?php endif; ?>
-      <?php if (!empty($p['plugin'])): ?><li><?= t('plug_short') ?></li><?php endif; ?>
-      <?php if (!empty($p['installer'])): ?><li><?= t('needs_installer') ?></li><?php endif; ?>
-      <?php if (!empty($p['backup'])): ?><li><?= t('sp_backup') ?></li><?php endif; ?>
-    </ul>
+    <?= p_badges($p) ?>
+    <p class="pinst"><span class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?></span><?php if (!empty($p['installer'])): ?> · <?= t('needs_installer') ?><?php endif; ?></p>
     <div class="pbuy">
       <?php if ($now !== null): ?>
         <div class="price"><?php if ($ref): ?><s title="<?= t('from_price') ?>"><?= eur($ref) ?></s><?php endif; ?><b><?= eur($now) ?></b><?php if ($cap > 0): ?><small><?= eur($now / $cap, false) ?> <?= t('per_kwh') ?></small><?php endif; ?></div>
