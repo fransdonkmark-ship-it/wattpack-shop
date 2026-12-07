@@ -1,10 +1,10 @@
 <?php
-/* wattpack beheer. Alleen bereikbaar op het beheeradres (niet op wattpack.eu/.nl), met wachtwoord. */
+/* wattpack beheer op wattpack.nl/beheer, met wachtwoord en inlogrem. */
 declare(strict_types=1);
 require dirname(__DIR__) . '/app/lib.php';
 $GLOBALS['WP_LANG'] = 'nl';
 $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
-if (preg_match('/(^|\.)wattpack\.(eu|nl)$/', $host)) { http_response_code(404); exit; }
+
 
 header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff'); header('Referrer-Policy: no-referrer'); header('X-Robots-Tag: noindex, nofollow');
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'");

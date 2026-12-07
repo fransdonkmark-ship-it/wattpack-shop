@@ -14,9 +14,6 @@ RewriteCond %{HTTPS} off
 RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
 RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
-# beheer bestaat niet op de winkeldomeinen
-RewriteCond %{HTTP_HOST} wattpack\.(eu|nl)$ [NC]
-RewriteRule ^beheer(/|$) - [R=404,L]
 # interne mappen dicht
 RewriteRule ^(app|wattpack-data)(/|$) - [R=404,L]
 # beheer heeft een eigen voorkant
