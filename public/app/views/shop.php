@@ -70,10 +70,6 @@ page_head($title . ' · wattpack', t('shop_p'), 'p-shop');
         <label class="chk"><input type="radio" name="kw" value=""<?= $kw === '' ? ' checked' : '' ?>> <?= t('f_all') ?> <span class="fc"><?= $cnt('kw', '') ?></span></label>
         <?php foreach (array_keys($KW) as $k): $n = $cnt('kw', (string)$k); ?><label class="chk<?= $n ? '' : ' zero' ?>"><input type="radio" name="kw" value="<?= $k ?>"<?= $kw === (string)$k ? ' checked' : '' ?>> <?= t('kw2_' . $k) ?> <span class="fc"><?= $n ?></span></label><?php endforeach; ?>
       </fieldset>
-      <fieldset><legend><?= t('f_price2') ?></legend>
-        <label class="chk"><input type="radio" name="pr" value=""<?= $pr === '' ? ' checked' : '' ?>> <?= t('f_all') ?> <span class="fc"><?= $cnt('pr', '') ?></span></label>
-        <?php foreach (array_keys($PR) as $k): $n = $cnt('pr', (string)$k); ?><label class="chk<?= $n ? '' : ' zero' ?>"><input type="radio" name="pr" value="<?= $k ?>"<?= $pr === (string)$k ? ' checked' : '' ?>> <?= t('pr2_' . $k) ?> <span class="fc"><?= $n ?></span></label><?php endforeach; ?>
-      </fieldset>
       <?php else: ?>
       <fieldset><legend><?= t('f_func') ?></legend>
         <label class="chk"><input type="radio" name="func" value=""<?= $func === '' ? ' checked' : '' ?>> <?= t('f_all') ?></label>
@@ -99,9 +95,8 @@ page_head($title . ' · wattpack', t('shop_p'), 'p-shop');
           <?php endforeach;
       else: ?>
         <?php if ($type === 'uitbreiding'): ?><p class="note-exp"><?= t('exp_only_note') ?></p><?php endif; ?>
-        <?php $list = array_values($list); $cut = count($list) > 8 ? 6 : 0; ?>
-        <div class="grid3"><?php foreach ($cut ? array_slice($list, 0, $cut) : $list as $p) echo product_card($p); ?></div>
-        <?php if ($cut): ?><?= brand_band() ?><div class="grid3"><?php foreach (array_slice($list, $cut) as $p) echo product_card($p); ?></div><?php endif; ?>
+        <?php $list = array_values($list); ?>
+        <div class="grid3"><?php foreach ($list as $p) echo product_card($p); ?></div>
       <?php endif; ?>
     </div>
   </div>

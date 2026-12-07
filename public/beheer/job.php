@@ -38,6 +38,47 @@ if ($job === 'logos') {
     }
     unset($b); brands_save($B); echo json_encode($out, JSON_UNESCAPED_SLASHES); exit;
 }
+if ($job === 'gallery') {
+    header('Content-Type: text/html; charset=utf-8');
+    $only = $_GET['src'] ?? 'apex'; $out = '<!doctype html><meta charset="utf-8"><style>body{font:12px sans-serif;display:flex;flex-wrap:wrap;gap:8px;background:#ccc}figure{margin:0;background:#fff;width:300px}img{width:300px;height:300px;object-fit:contain;display:block}</style>';
+    foreach (products(true) as $id => $p) foreach ($p['images'] ?? [] as $i => $im) {
+        if ($only !== 'all' && stripos($im['source'] ?? '', $only === 'apex' ? 'apexpowersupplies' : $only) === false && !($only === 'apex' && stripos($im['source'] ?? '', 'cdn.shopify') !== false)) continue;
+        $out .= '<figure><img src="/media/' . h($im['file']) . '"><figcaption>' . h($id) . ' #' . $i . (!empty($im['edited']) ? ' (bewerkt)' : '') . '</figcaption></figure>';
+    }
+    echo $out; exit;
+}
+if ($job === 'edit') {
+    $id = (string)($_GET['id'] ?? ''); $i = (int)($_GET['i'] ?? -1); $P = products(true);
+    $im = $P[$id]['images'][$i] ?? null; if (!$im) { echo '{"err":"niet gevonden"}'; exit; }
+    $src = media_dir() . '/' . basename($im['file']); $g = @imagecreatefromstring((string)file_get_contents($src)); if (!$g) { echo '{"err":"kan niet lezen"}'; exit; }
+    $bk = wp_dir() . '/media-src/' . basename($im['file']); if (!is_file($bk)) copy($src, $bk);
+    imagepalettetotruecolor($g); imagealphablending($g, true); imagesavealpha($g, true);
+    $W = imagesx($g); $H = imagesy($g);
+    foreach (explode(';', (string)($_GET['ops'] ?? '')) as $op) {
+        $a = explode(',', $op); $k = array_shift($a); if (count($a) !== 4) continue;
+        [$x, $y, $w, $hh] = array_map(fn($v) => (float)$v, $a); $x = (int)round($x * $W); $y = (int)round($y * $H); $w = (int)round($w * $W); $hh = (int)round($hh * $H);
+        if ($k === 'fill') {
+            // kleur van de rand rondom het vlak (meest voorkomende)
+            $cnt = [];
+            for ($t = 0; $t < 80; $t++) { foreach ([[$x - 3, $y + $t * $hh / 80], [$x + $w + 3, $y + $t * $hh / 80], [$x + $t * $w / 80, $y - 3], [$x + $t * $w / 80, $y + $hh + 3]] as [$px, $py]) {
+                $px = (int)max(0, min($W - 1, $px)); $py = (int)max(0, min($H - 1, $py)); $c = imagecolorat($g, $px, $py); $cnt[$c] = ($cnt[$c] ?? 0) + 1; } }
+            arsort($cnt); $col = (int)array_key_first($cnt);
+            imagealphablending($g, false); imagefilledrectangle($g, $x, $y, $x + $w, $y + $hh, $col); imagealphablending($g, true);
+        } elseif ($k === 'crop') {
+            $n = imagecrop($g, ['x' => $x, 'y' => $y, 'width' => $w, 'height' => $hh]); if ($n) { imagedestroy($g); $g = $n; imagesavealpha($g, true); $W = imagesx($g); $H = imagesy($g); }
+        }
+    }
+    $name = preg_replace('/[^a-z0-9\-]/', '', $id) . '-' . bin2hex(random_bytes(4)) . '.webp';
+    imagewebp($g, media_dir() . '/' . $name, 86); imagedestroy($g);
+    @unlink($src); $P[$id]['images'][$i]['file'] = $name; $P[$id]['images'][$i]['edited'] = date('Y-m-d') . ' leverancierslogo verwijderd';
+    products_save($P); echo json_encode(['ok' => $name]); exit;
+}
+if ($job === 'drop') { // foto weghalen als bewerken niet netjes kan
+    $id = (string)($_GET['id'] ?? ''); $i = (int)($_GET['i'] ?? -1); $P = products(true);
+    if (!isset($P[$id]['images'][$i])) { echo '{"err":"niet gevonden"}'; exit; }
+    $f = basename($P[$id]['images'][$i]['file']); @rename(media_dir() . '/' . $f, wp_dir() . '/media-src/' . $f);
+    array_splice($P[$id]['images'], $i, 1); $P[$id]['cover'] = 0; products_save($P); echo '{"ok":1}'; exit;
+}
 if ($job === 'status') {
     $c = ['images' => 0, 'with' => 0, 'without' => []]; foreach (products(true) as $p) { $c['images'] += count($p['images'] ?? []); if (!empty($p['images'])) $c['with']++; elseif (!empty($p['visible'])) $c['without'][] = $p['id']; }
     $c['seed'] = @file_get_contents(wp_dir() . '/seed_version.txt'); $c['logos'] = array_map(fn($b) => $b['logo'] ?? '', brands(true));

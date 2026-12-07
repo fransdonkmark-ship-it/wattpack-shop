@@ -114,7 +114,6 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
   <div class="wrap"><div class="sec-head"><h2 class="h2"><?= t('exp_h') ?></h2><p class="muted"><?= t('exp_p') ?></p></div><div class="grid3"><?php foreach ($exps as $x) echo product_card($x); ?></div></div>
 </section>
 <?php endif; ?>
-<?= brand_band() ?>
 <section class="band prod-more">
   <div class="wrap prod-cols">
     <div>
