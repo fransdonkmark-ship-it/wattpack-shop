@@ -41,6 +41,7 @@ return [
  'kn_h' => 'Kennisbank', 'kn_p' => 'Korte, eerlijke uitleg over thuisbatterijen in Nederland. Met bronnen, zodat je het zelf kunt nalezen.',
  'kn_read' => 'Lees verder', 'kn_src' => 'Bronnen', 'kn_upd' => 'Bijgewerkt: december 2026', 'kn_all' => 'Alle artikelen', 'kn_calc' => 'Reken het uit voor jouw huis',
  'why_h' => 'Waarom wattpack',
+ 'specs_all' => 'Alle specificaties', 'datasheet' => 'Datasheet', 'specs_src' => 'Bron: %s',
 ],
 'en' => [
  'nav_know' => 'Knowledge', 'nav_why' => 'Why wattpack', 'photo_by' => 'Photo:',
@@ -79,5 +80,6 @@ return [
  'kn_h' => 'Knowledge base', 'kn_p' => 'Short, honest explanations about home batteries in the Netherlands. With sources, so you can check for yourself.',
  'kn_read' => 'Read more', 'kn_src' => 'Sources', 'kn_upd' => 'Updated: December 2026', 'kn_all' => 'All articles', 'kn_calc' => 'Work it out for your home',
  'why_h' => 'Why wattpack',
+ 'specs_all' => 'All specifications', 'datasheet' => 'Datasheet', 'specs_src' => 'Source: %s',
 ],
 ];

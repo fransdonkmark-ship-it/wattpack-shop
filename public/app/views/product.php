@@ -11,7 +11,7 @@ $sd = (bool)array_filter($p['offers'] ?? [], fn($o) => !empty($o['smart_delivery
 $yn = fn($v) => $v ? t('yes') : t('no');
 $specs = [];
 if ($cap) $specs[t('sp_cap')] = num($cap, 2) . ' kWh';
-if (!empty($p['max_kwh']) && $p['max_kwh'] > $cap) $specs[t('sp_max')] = num($p['max_kwh'], 1) . ' kWh';
+if (!empty($p['max_kwh']) && $p['max_kwh'] > $cap) $specs[t('sp_max')] = num($p['max_kwh'], kwh_dec((float)$p['max_kwh'])) . ' kWh';
 if (!empty($p['power_w'])) $specs[t('sp_pw')] = num($p['power_w']) . ' W';
 if (!empty($p['plugin'])) $specs[t('sp_sock')] = num($p['socket_w'] ?: 800) . ' W';
 if (in_array($p['type'], ['stekker', 'thuis'], true)) $specs[t('sp_install')] = $p['installer'] ? t('needs_installer') : t('inst_self');
@@ -123,6 +123,13 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
       <h2 class="h3"><?= t('specs') ?></h2>
       <?php $B = brand($p['brand']); $about = lang() === 'en' ? ($B['about_en'] ?? '') : ($B['about_nl'] ?? ''); ?>
       <dl class="specs"><?php foreach ($specs as $k => $v): ?><div><dt><?= h($k) ?></dt><dd><?= h($v) ?></dd></div><?php endforeach; ?></dl>
+      <?php if (!empty($p['specs_extra'])): ?>
+      <details class="specs-more" open><summary class="h3"><?= t('specs_all') ?></summary>
+        <dl class="specs"><?php foreach ($p['specs_extra'] as $r): ?><div><dt><?= h(lang() === 'en' ? ($r['en'] ?? $r['nl']) : $r['nl']) ?></dt><dd><?= h(lang() === 'en' ? ($r['v_en'] ?? $r['v']) : $r['v']) ?></dd></div><?php endforeach; ?></dl>
+        <?php if (!empty($p['specs_src'])): ?><p class="small muted"><?= h(t('specs_src', $p['specs_src'])) ?></p><?php endif; ?>
+      </details>
+      <?php endif; ?>
+      <?php if (!empty($p['datasheet_url'])): ?><p class="manual"><a class="btn btn-light btn-sm" href="<?= h($p['datasheet_url']) ?>" target="_blank" rel="noopener nofollow"><?= t('datasheet') ?> (EN) ↗</a></p><?php endif; ?>
       <?php if (!empty($p['manual_url'])): ?><p class="manual"><a class="btn btn-light btn-sm" href="<?= h($p['manual_url']) ?>" target="_blank" rel="noopener nofollow"><?= t('manual') ?><?= ($p['manual_lang'] ?? '') === 'nl' ? '' : ' (' . h(strtoupper($p['manual_lang'] ?: 'en')) . ')' ?> ↗</a> <small class="muted"><?= t('manual_note') ?></small></p><?php endif; ?>
       <?php if ($about || !empty($B['support']) || !empty($B['warranty'])): ?>
       <div class="brandbox"><?= brand_logo($p['brand']) ?><div><?php if ($about): ?><p><?= h($about) ?></p><?php endif; ?>

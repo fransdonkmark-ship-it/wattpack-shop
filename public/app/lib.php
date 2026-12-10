@@ -31,7 +31,7 @@ function wp_dir(): string {
 }
 /* Nieuwe velden uit de meegeleverde productlijst toevoegen aan de lijst op de server,
    zonder prijzen, zichtbaarheid, foto's of andere bestaande waarden te overschrijven. */
-const WP_SEED_V = 5;
+const WP_SEED_V = 6;
 function seed_migrate(): void {
     $vf = wp_dir() . '/seed_version.txt';
     if ((int)@file_get_contents($vf) >= WP_SEED_V) return;
@@ -48,6 +48,10 @@ function seed_migrate(): void {
     $sb = json_decode((string)file_get_contents(__DIR__ . '/seed/brands.json'), true) ?: []; $b = wp_read('brands.json');
     foreach ($sb as $k => $v) $b[$k] = isset($b[$k]) ? $b[$k] + $v : $v;
     wp_write('brands.json', $b);
+    /* nieuwe leveranciers erbij, bestaande gegevens (inkoopaccount, verzendkosten) blijven staan */
+    $ss = json_decode((string)file_get_contents(__DIR__ . '/seed/suppliers.json'), true) ?: []; $su = wp_read('suppliers.json');
+    foreach ($ss as $k => $v) if (!isset($su[$k])) $su[$k] = $v;
+    wp_write('suppliers.json', $su);
     $st = wp_read('settings.json'); if (($st['delivery_days'] ?? '') === '5 tot 10 werkdagen') { $st['delivery_days'] = '5 tot 7 werkdagen'; wp_write('settings.json', $st); }
     file_put_contents($vf, (string)WP_SEED_V); flock($fp, LOCK_UN); fclose($fp);
     wp_log('seed migrated to v' . WP_SEED_V);
@@ -179,6 +183,8 @@ function eur($x, bool $cents = true): string {
     $x = (float)$x; $dec = ($cents && abs($x - round($x)) > 0.004) ? 2 : 0;
     return lang() === 'en' ? '€' . number_format($x, $dec, '.', ',') : '€ ' . number_format($x, $dec, ',', '.') . ($dec ? '' : ',-');
 }
+/* 10,55 kWh blijft 10,55; 18,8 blijft 18,8 */
+function kwh_dec(float $x): int { return abs($x * 10 - round($x * 10)) > 0.001 ? 2 : 1; }
 function num($x, int $d = 1): string { if ($x === null || $x === '') return '–'; $x = (float)$x; $d = abs($x - round($x)) < 0.005 ? 0 : $d; return lang() === 'en' ? number_format($x, $d, '.', ',') : number_format($x, $d, ',', '.'); }
 function type_label(string $t): string { return t('type_' . $t); }
 
@@ -247,8 +253,10 @@ function supplier_plan(array $o): array {
             if ($inv > 0) $cost += $cfg['ship_inverter_ex'] ?? 10;
             $pl['ship_ex'] = $cost; $pl['method'] = 'Natec Smart Delivery (drempellevering)';
             $pl['all_sd'] = !array_filter($pl['items'], fn($i) => empty($i['sd']));
-        } else {
+        } elseif ($sup === 'apex') {
             $pl['ship_ex'] = (float)($cfg['ship_ex'] ?? 80); $pl['method'] = 'Apex dropship naar eindklant';
+        } else {
+            $pl['ship_ex'] = (float)($cfg['ship_ex'] ?? 0); $pl['method'] = ($cfg['name'] ?? $sup) . ': verzendkosten en levering volgens de aanbieding';
         }
         $pl['buy_ex'] = array_sum(array_map(fn($i) => ((float)($i['buy_ex'] ?? 0)) * $i['qty'], $pl['items']));
     }
@@ -357,7 +365,29 @@ function product_img(array $p, string $cls = '', int $w = 400): string {
 
 
 /* ---------- merken ---------- */
-function brands(bool $fresh = false): array { static $b = null; if ($b === null || $fresh) $b = wp_read('brands.json'); return $b; }
+function brands(bool $fresh = false): array {
+    static $b = null; if ($b === null || $fresh) $b = wp_read('brands.json');
+    /* merk zonder logo maar met bron (bijv. nieuw merk uit de productlijst): na afloop van dit verzoek één keer per uur proberen op te halen */
+    static $tried = false;
+    if (!$tried) { $tried = true; $mk = wp_dir() . '/brand_logos.try';
+        foreach ($b as $x) if (empty($x['logo']) && !empty($x['logo_src']) && (int)@filemtime($mk) < time() - 3600) { @touch($mk); register_shutdown_function('brand_logos_import'); break; } }
+    return $b;
+}
+function brand_logos_import(): void {
+    if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+    @set_time_limit(60);
+    $fp = fopen(wp_dir() . '/brands.json.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $B = wp_read('brands.json'); $ch = false;
+    foreach ($B as $k => &$x) {
+        if (!empty($x['logo']) || empty($x['logo_src'])) continue;
+        foreach (array_filter([$x['logo_src'], $x['logo_src_alt'] ?? '']) as $src) {
+            $d = img_fetch($src); $f = $d ? img_store($d, 'logo-' . $k, 600) : null;
+            if ($f) { $x['logo'] = $f; $x['logo_license'] = $x['logo_note'] ?? 'Merklogo, ter aanduiding van het merk'; $x['logo_from'] = $src; $ch = true; wp_log('brand logo ' . $k . ' opgehaald'); break; }
+        }
+    }
+    unset($x); if ($ch) brands_save($B);
+    flock($fp, LOCK_UN); fclose($fp);
+}
 function brands_save(array $b): void { ksort($b, SORT_NATURAL | SORT_FLAG_CASE); wp_write('brands.json', $b); brands(true); }
 function brand(string $name): array { return brands()[$name] ?? ['name' => $name, 'logo' => '']; }
 /* Logo van een merk; zonder logo een gezet woordmerk. Eén bron, dus een nieuw logo staat meteen overal. */
@@ -513,7 +543,7 @@ function img_store(string $data, string $id, int $max = 1400): ?string {
 }
 function img_fetch(string $url): ?string {
     $pu = parse_url($url); $h = strtolower((string)($pu['host'] ?? ''));
-    if (($pu['scheme'] ?? '') !== 'https' || !preg_match('/(^|\.)(cdn\.shopify\.com|natec\.com|apexpowersupplies\.com)$/', $h) && $h !== 'images.unsplash.com') return null;
+    if (($pu['scheme'] ?? '') !== 'https' || !preg_match('/(^|\.)(cdn\.shopify\.com|natec\.com|apexpowersupplies\.com|fox-ess\.com|asndokkum\.nl)$/', $h) && !in_array($h, ['images.unsplash.com', 'ik.imagekit.io'], true)) return null;
     $path = implode('/', array_map(fn($s) => preg_match('/[^\x21-\x7e]/', $s) ? rawurlencode($s) : $s, explode('/', $pu['path'] ?? '/')));
     $url = 'https://' . $h . $path . (isset($pu['query']) ? '?' . $pu['query'] : '');
     $ch = curl_init($url); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_MAXFILESIZE => 15 << 20, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'Mozilla/5.0 (wattpack beheer)']);

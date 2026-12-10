@@ -23,6 +23,20 @@
   "story_nl": "Anker SOLIX is het energiemerk van Anker Innovations, het bedrijf dat wereldwijd bekend werd met laders en powerbanks. Die ervaring met batterijen en slimme elektronica zit nu in thuisbatterijen.\n\nDe Solarbank-modellen zijn compact, stil en worden bediend via een overzichtelijke app. Met extra batterijmodules groeit het systeem mee, en de X1 is er voor wie een volledige thuisinstallatie wil.\n\nWe verkopen Anker SOLIX omdat het een bewezen merk is met een breed aanbod, van stekkerbatterij tot thuisbatterij met installateur.",
   "story_en": "Anker SOLIX is the energy brand of Anker Innovations, the company that became known worldwide for chargers and power banks. That experience with batteries and smart electronics now goes into home batteries.\n\nThe Solarbank models are compact, quiet and run from a clear app. Extra modules let the system grow, and the X1 is there for a full installer-fitted setup."
  },
+ "FoxESS": {
+  "name": "FoxESS",
+  "web": "https://www.fox-ess.com",
+  "logo": "",
+  "logo_src": "https://ik.imagekit.io/sunstoreprod/brands/foxess-logo.svg?tr=h-240,f-webp",
+  "logo_src_alt": "https://www.fox-ess.com/Public/Uploads/uploadfile/images/20260707/201-118.png",
+  "logo_note": "Merklogo FoxESS, alleen ter aanduiding van het merk (bron: brandpagina sun.store / fox-ess.com)",
+  "about_nl": "FoxESS maakt omvormers en batterijen, van stekkerbatterij tot thuisbatterij, met de FoxCloud 2.0-app.",
+  "about_en": "FoxESS makes inverters and batteries, from plug-in to home batteries, run from the FoxCloud 2.0 app.",
+  "support": "",
+  "warranty": "10 jaar op de S22 (volgens fabrikant)",
+  "story_nl": "FoxESS werd in 2019 opgericht en groeide snel uit tot een bekende naam in omvormers en energieopslag. Het bedrijf heeft onderzoekscentra in Wuxi, Shanghai en Wuhan en is in meer dan 90 landen actief, ook in Nederland.\n\nDe S22 (in Duitsland bekend als Avocado 22 Pro) is hun stekkerbatterij: een strak blok van 2,11 kWh dat je zelf neerzet, binnen of buiten, en dat meegroeit tot 10,55 kWh. Er is een hybride uitvoering waar je zonnepanelen direct op aansluit, en een AC-uitvoering voor achter je bestaande omvormer. Beide hebben een noodstroomstopcontact.\n\nWij verkopen FoxESS omdat het een serieuze fabrikant is met een stekkerbatterij die netjes is afgewerkt en makkelijk uit te breiden is.",
+  "story_en": "FoxESS was founded in 2019 and quickly grew into a well-known name in inverters and energy storage. It runs R&D centres in Wuxi, Shanghai and Wuhan and is active in more than 90 countries, including the Netherlands.\n\nThe S22 (known in Germany as the Avocado 22 Pro) is its plug-in battery: a sleek 2.11 kWh unit you set up yourself, indoors or outdoors, that grows to 10.55 kWh. There is a hybrid version for connecting solar panels directly and an AC version for behind your existing inverter. Both have a backup outlet."
+ },
  "Hoymiles": {
   "name": "Hoymiles",
   "web": "https://www.hoymiles.com",
