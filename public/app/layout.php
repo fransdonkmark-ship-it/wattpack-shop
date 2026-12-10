@@ -111,7 +111,7 @@ function product_card(array $p): string {
       $rows = [
         [t('cs_cap'), $cap > 0 ? num($cap, 2) . ' kWh' : '–'],
         [t('cs_pw'), $pwt],
-        [t('cs_exp'), $mx > $cap + 0.01 ? num($mx, 1) . ' kWh' : t('cs_no')],
+        [t('cs_exp'), $mx > $cap + 0.01 ? num($mx, kwh_dec($mx)) . ' kWh' : t('cs_no')],
         [t('cs_war'), $w !== '' ? $w : t('cs_unknown')],
         [t('cs_ppk'), $now !== null && $cap > 0 ? eur($now / $cap, false) : '–'],
       ];

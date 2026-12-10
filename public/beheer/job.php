@@ -17,7 +17,7 @@ if ($job === 'photos') {
     foreach ($P as $id => &$p) {
         foreach ($p['image_sources'] ?? [] as $i => $src) {
             if ($done >= $n || time() - $t0 > 80) break 2;
-            if (in_array($src['status'] ?? '', ['geimporteerd', 'mislukt'], true)) continue;
+            if (in_array($src['status'] ?? '', ['geimporteerd', 'mislukt'], true) || !in_array($src['supplier'] ?? '', ['apex', 'natec'], true)) continue; // toestemming geldt alleen voor Apex en Natec
             $d = img_fetch($src['url']); $f = $d ? img_store($d, $id) : null;
             if ($f) { $p['images'][] = ['file' => $f, 'source' => $src['url'], 'license' => $lic, 'added' => date('Y-m-d')]; $p['image_sources'][$i]['status'] = 'geimporteerd'; }
             else { $p['image_sources'][$i]['status'] = 'mislukt'; $fail[] = $src['url']; }
@@ -25,7 +25,7 @@ if ($job === 'photos') {
         }
     }
     unset($p); products_save($P);
-    $left = 0; foreach ($P as $p) foreach ($p['image_sources'] ?? [] as $src) if (!in_array($src['status'] ?? '', ['geimporteerd', 'mislukt'], true)) $left++;
+    $left = 0; foreach ($P as $p) foreach ($p['image_sources'] ?? [] as $src) if (!in_array($src['status'] ?? '', ['geimporteerd', 'mislukt'], true) && in_array($src['supplier'] ?? '', ['apex', 'natec'], true)) $left++;
     echo json_encode(['done' => $done, 'failed' => $fail, 'left' => $left, 'gd' => function_exists('imagewebp')], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); exit;
 }
 if ($job === 'sitephotos') {
@@ -45,7 +45,7 @@ if ($job === 'logos') {
     foreach ($B as $k => &$b) {
         if (!empty($b['logo']) || empty($b['logo_src'])) continue;
         $d = img_fetch($b['logo_src']); $f = $d ? img_store($d, 'logo-' . $k, 600) : null;
-        if ($f) { $b['logo'] = $f; $b['logo_license'] = $lic; } $out[$k] = $f ? ['file' => $f, 'size' => @getimagesize(media_dir() . '/' . $f)[0] . 'x' . @getimagesize(media_dir() . '/' . $f)[1]] : 'mislukt';
+        if ($f) { $b['logo'] = $f; $b['logo_license'] = $b['logo_note'] ?? $lic; } $out[$k] = $f ? ['file' => $f, 'size' => @getimagesize(media_dir() . '/' . $f)[0] . 'x' . @getimagesize(media_dir() . '/' . $f)[1]] : 'mislukt';
     }
     unset($b); brands_save($B); echo json_encode($out, JSON_UNESCAPED_SLASHES); exit;
 }
