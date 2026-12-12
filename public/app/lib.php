@@ -24,7 +24,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -137,9 +137,36 @@ function price_research_apply(): void {
     file_put_contents($vf, $ver); flock($fp, LOCK_UN); fclose($fp);
     wp_log('price research ' . $ver . ': ' . $nc . ' concurrentprijzen, ' . $np . ' voorgestelde verkoopprijzen');
 }
+/* Prijsregel van 12-12-2026 (eenmalig): met inkoopprijs en op voorraad -> verkoopprijs = inkoop + 20% marge
+   (marge als deel van de verkoopprijs excl. btw, afgerond naar boven op hele euro's incl. btw);
+   zonder inkoopprijs -> niet zichtbaar in de winkel. */
+const WP_MARGIN_RULE = '2026-12-12-20pct';
+function margin_rule_apply(): void {
+    $vf = wp_dir() . '/margin_rule_version.txt';
+    if (trim((string)@file_get_contents($vf)) === WP_MARGIN_RULE) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $cur = wp_read('products.json'); $vat = vat_rate(); $np = 0; $nh = 0;
+    foreach ($cur as &$x) {
+        $o = best_offer($x); $buy = ($o && $o['buy_ex'] !== null && $o['buy_ex'] !== '') ? (float)$o['buy_ex'] : null;
+        if ($buy === null) { if (!empty($x['visible'])) { $x['visible'] = false; $x['hidden_reason'] = 'geen inkoopprijs (prijsregel 12-12-2026)'; $nh++; } continue; }
+        if (!in_stock($x)) continue;
+        $new = (float)ceil(round($buy / 0.8 * (1 + $vat / 100), 4));
+        $old = base_price($x);
+        if ($old === null || abs($old - $new) > 0.004) {
+            if (empty($x['price_log']) && $old !== null) $x['price_log'][] = ['d' => $x['updated'] ?? date('Y-m-d', strtotime('-31 days')), 'p' => $old];
+            $x['price'] = $new; $x['price_log'][] = ['d' => date('Y-m-d H:i'), 'p' => $new]; $x['price_log'] = array_slice($x['price_log'], -60); $np++;
+        }
+        $x['price_note'] = 'prijsregel 12-12-2026: inkoop € ' . number_format($buy, 2, ',', '.') . ' (' . supplier_name($o['supplier']) . ') + 20% marge';
+        $x['updated'] = date('Y-m-d');
+    }
+    unset($x);
+    wp_write('products.json', $cur);
+    file_put_contents($vf, WP_MARGIN_RULE); flock($fp, LOCK_UN); fclose($fp);
+    wp_log('prijsregel 20% marge: ' . $np . ' verkoopprijzen aangepast, ' . $nh . ' producten zonder inkoop verborgen');
+}
 /* Waarom is een product wel of niet te koop in de winkel? */
 function visibility_reason(array $p): string {
-    if (empty($p['visible'])) return 'verborgen: met de hand uitgezet';
+    if (empty($p['visible'])) return 'verborgen: ' . ($p['hidden_reason'] ?? 'met de hand uitgezet');
     if (base_price($p) === null) return 'zichtbaar, maar zonder verkoopprijs: klant ziet "prijs op aanvraag"';
     if (!in_stock($p)) return 'zichtbaar, niet op voorraad';
     return 'zichtbaar en te koop';
