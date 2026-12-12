@@ -14,6 +14,29 @@
     }
   });
 
+
+  /* marktprijzen: product voor product opnieuw onderzoeken */
+  var mkb = $('#mk-go');
+  if (mkb) mkb.addEventListener('click', function () {
+    var D = JSON.parse($('#mk-data').textContent), ai = $('#mk-ai') && $('#mk-ai').checked ? '1' : '', res = [], i = 0, stop = false;
+    var bar = $('#mk-prog .mk-bar span'), now = $('#mk-now'), log = $('#mk-log');
+    mkb.disabled = true; mkb.textContent = 'Bezig…'; $('#mk-prog').hidden = false; log.textContent = '';
+    window.addEventListener('beforeunload', function (e) { if (!stop) { e.preventDefault(); e.returnValue = ''; } });
+    function line(t, cls) { var li = document.createElement('li'); li.textContent = t; if (cls) li.className = cls; log.insertBefore(li, log.firstChild); }
+    function next() {
+      if (i >= D.ids.length) { stop = true; now.textContent = 'Klaar, resultaat opslaan…'; var f = $('#mk-done'); f.res.value = JSON.stringify(res); f.ai.value = ai; f.submit(); return; }
+      var it = D.ids[i]; now.textContent = (i + 1) + ' van ' + D.ids.length + ': ' + it.name + (ai ? ' (zoeken kan een minuut duren)' : '');
+      var fd = new FormData(); fd.append('c', D.c); fd.append('a', 'mk_step'); fd.append('id', it.id); fd.append('ai', ai);
+      fetch('/beheer/?p=markt', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
+        res.push(r);
+        var ch = (r.changes || []).length;
+        line(it.name + ': ' + (ch ? r.changes.join(' · ') : 'geen wijziging') + (r.ai_error ? ' · ' + r.ai_error : ''), ch ? 'chg' : (r.ai_error ? 'err' : ''));
+      }).catch(function () { res.push({ id: it.id, name: it.name, changes: [], failed: ['product kon niet worden onderzocht'] }); line(it.name + ': niet gelukt', 'err'); })
+        .then(function () { i++; bar.style.width = (i / D.ids.length * 100) + '%'; next(); });
+    }
+    next();
+  });
+
   /* postermaker */
   var cv = $('#pc'); if (!cv) return;
   var D = JSON.parse($('#pdata').textContent), f = $('#pform'), x = cv.getContext('2d');

@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-12",
+  "note": "Marktonderzoek 12-12-2026: prijzen incl. btw van Nederlandse webwinkels. 'via' = gevonden via een prijsvergelijker of marktplaats; de link gaat naar die pagina.",
+  "items": {
+    "marstek-venus-e-3": [
+      {"shop": "nkon.nl", "price": 999.95, "url": "https://www.nkon.nl/en/marstek-venus-e-51-2v-5-12kwh-thuisbatterij-v3-0-ct003-energiemeter.html", "note": "incl. CT003-energiemeter"},
+      {"shop": "ThuisbatterijPower", "price": 1050, "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-3-0-2", "via": "knibble.nl"},
+      {"shop": "Batterijenhuis", "price": 1099, "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-3-0-2", "via": "knibble.nl"},
+      {"shop": "bol.com", "price": 1139.99, "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-3-0-2", "via": "knibble.nl"}
+    ],
+    "marstek-venus-e-mini": [
+      {"shop": "ThuisbatterijPower", "price": 619, "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-mini", "via": "knibble.nl"},
+      {"shop": "Batterijenhuis", "price": 619, "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-mini", "via": "knibble.nl"},
+      {"shop": "123accu.nl (set 4 kWh)", "bundle": true}
+    ],
+    "jackery-solarvault-3-pro-max-ac": [
+      {"shop": "ThuisbatterijPower", "price": 759, "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-8", "via": "knibble.nl"},
+      {"shop": "Jackery", "price": 789, "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-8", "via": "knibble.nl", "note": "webwinkel van het merk"},
+      {"shop": "bol.com", "price": 789, "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-7", "via": "knibble.nl"},
+      {"shop": "ROBBshop", "price": 789, "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-7", "via": "knibble.nl"},
+      {"shop": "Batterijenhuis", "price": 789, "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-7", "via": "knibble.nl"}
+    ],
+    "anker-solarbank-4-e5000-pro": [
+      {"shop": "ThuisbatterijPower", "price": 1649, "url": "https://knibble.nl/thuisbatterij-met-stekker/anker-solix/solarbank-4-e5000-pro-powerbank", "via": "knibble.nl"},
+      {"shop": "BoXXer", "price": 1799, "url": "https://knibble.nl/thuisbatterij-met-stekker/anker-solix/solarbank-4-e5000-pro-powerbank", "via": "knibble.nl"},
+      {"shop": "MediaMarkt", "price": 1999, "url": "https://knibble.nl/thuisbatterij-met-stekker/anker-solix/solarbank-4-e5000-pro-powerbank", "via": "knibble.nl"}
+    ],
+    "aeg-solarcube-pro-6": [
+      {"shop": "bol.com", "price": 1599, "url": "https://knibble.nl/thuisbatterij-met-stekker/aeg/solarcube-pro-plug-and-play-thuisbatterij", "via": "knibble.nl", "stock": "uitverkocht"}
+    ],
+    "zendure-solarflow-2400-ac-plus": [
+      {"shop": "R2B Store", "price": 819, "url": "https://www.anwb.nl/webwinkel/p/252181/zendure-solarflow-2400-ac-thuisbatterij", "via": "anwb.nl"},
+      {"shop": "TechPunt", "price": 824, "url": "https://www.anwb.nl/webwinkel/p/252181/zendure-solarflow-2400-ac-thuisbatterij", "via": "anwb.nl"}
+    ],
+    "zendure-solarflow-2400-pro": [
+      {"shop": "anwb.nl", "price": 899, "url": "https://www.anwb.nl/webwinkel/p/257163/zendure-solarflow-2400-pro-thuisbatterij"}
+    ],
+    "hoymiles-hibattery-4020-ac": [
+      {"shop": "shop.hoymiles.com", "price": 1390.29, "url": "https://shop.hoymiles.com/products/hibattery-4020-ac-solar-battery", "stock": "uitverkocht", "note": "webwinkel van het merk"}
+    ]
+  }
+}
