@@ -257,7 +257,7 @@ case 'dash':
     $O = orders(); $paid = array_filter($O, fn($o) => ($o['pay_status'] ?? '') === 'paid');
     $todo = array_filter($paid, fn($o) => $o['status'] === 'betaald');
     $noPrice = array_filter($P, fn($x) => !empty($x['visible']) && base_price($x) === null && in_array($x['type'], ['stekker', 'thuis'], true));
-    $noBuy = array_filter($P, fn($x) => base_price($x) !== null && !margin($x));
+    $noBuy = array_filter($P, fn($x) => !empty($x['visible']) && base_price($x) !== null && !margin($x));
     $imgs = array_filter($P, fn($x) => !empty($x['visible']) && empty($x['images']));
     echo '<h1>Overzicht</h1><div class="tiles">';
     echo '<a class="tile' . ($todo ? ' hot' : '') . '" href="?p=bestellingen"><b>' . count($todo) . '</b>betaalde bestellingen nog inkopen</a>';
@@ -279,7 +279,7 @@ case 'producten':
         if ($t && $x['type'] !== $t) return false; if ($b && $x['brand'] !== $b) return false;
         if ($q !== '' && mb_stripos(p_name($x), $q) === false) return false;
         if ($f === 'noprice' && !(!empty($x['visible']) && base_price($x) === null)) return false;
-        if ($f === 'nobuy' && !(base_price($x) !== null && !margin($x))) return false;
+        if ($f === 'nobuy' && !(!empty($x['visible']) && base_price($x) !== null && !margin($x))) return false;
         if ($f === 'noimg' && !(!empty($x['visible']) && empty($x['images']))) return false;
         if ($f === 'multi' && count($x['offers'] ?? []) < 2) return false;
         if ($f === 'hidden' && !empty($x['visible'])) return false;
@@ -295,7 +295,7 @@ case 'producten':
     foreach (WP_TYPES as $x) echo '<option value="' . $x . '"' . ($t === $x ? ' selected' : '') . '>' . h(t('types_' . $x)) . '</option>';
     echo '</select><select name="b" data-auto><option value="">Alle merken</option>'; foreach ($brands as $x) echo '<option' . ($b === $x ? ' selected' : '') . '>' . h($x) . '</option>';
     echo '</select><select name="f" data-auto><option value="">Alles</option>';
-    foreach (['noprice' => 'Zichtbaar zonder prijs', 'nobuy' => 'Zonder inkoopprijs', 'noimg' => 'Zonder foto', 'multi' => 'Bij beide leveranciers', 'hidden' => 'Verborgen', 'natec' => 'Prijs van Natec', 'apex' => 'Prijs van Apex', 'cheap_apex' => 'Goedkoopst bij Apex', 'cheap_natec' => 'Goedkoopst bij Natec'] as $k => $l) echo '<option value="' . $k . '"' . ($f === $k ? ' selected' : '') . '>' . $l . '</option>';
+    foreach (['noprice' => 'Zichtbaar zonder prijs', 'nobuy' => 'Zichtbaar zonder inkoopprijs', 'noimg' => 'Zonder foto', 'multi' => 'Bij beide leveranciers', 'hidden' => 'Verborgen', 'natec' => 'Prijs van Natec', 'apex' => 'Prijs van Apex', 'cheap_apex' => 'Goedkoopst bij Apex', 'cheap_natec' => 'Goedkoopst bij Natec'] as $k => $l) echo '<option value="' . $k . '"' . ($f === $k ? ' selected' : '') . '>' . $l . '</option>';
     echo '</select><button class="b">Filter</button></form>';
     $mode = settings()['admin_show'];
     echo '<form method="post">' . $a('quick') . '<input type="hidden" name="mode" value="' . $mode . '"><input type="hidden" name="back" value="' . h($back) . '"><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Verkoopprijs (' . $mode . ')</th><th>Inkoop excl.</th><th>Marge</th><th>Laagste concurrent</th><th title="Zichtbaar op de website">Site</th><th title="In de rekenhulp">Calc</th><th title="Uitgelicht op home">Home</th><th title="Op voorraad">Vrd</th></tr></thead><tbody>';
