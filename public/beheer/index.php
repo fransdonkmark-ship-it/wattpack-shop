@@ -67,8 +67,23 @@ $_SESSION['t'] = time();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!acsrf_ok()) go('p=' . urlencode($p), 'Sessie verlopen, probeer opnieuw.');
     $act = $_POST['a'] ?? '';
+    if ($act === 'mk_step') { // marktprijzen: één product opnieuw onderzoeken (aangeroepen vanuit beheer.js)
+        header('Content-Type: application/json'); header('Cache-Control: no-store'); @set_time_limit(150); session_write_close();
+        echo json_encode(mk_update_one((string)($_POST['id'] ?? ''), !empty($_POST['ai'])), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit;
+    }
     $P = products();
     switch ($act) {
+    case 'mk_done':
+        $R = json_decode((string)($_POST['res'] ?? ''), true) ?: [];
+        $ch = 0; $cost = 0.0; $fl = 0; foreach ($R as $r) { $ch += count($r['changes'] ?? []); $cost += (float)($r['cost'] ?? 0); $fl += count($r['failed'] ?? []) + (empty($r['ai_error']) ? 0 : 1); }
+        $back = preg_replace('/[^a-z0-9=&_]/i', '', (string)($_POST['back'] ?? ''));
+        mk_log_write(['at' => date('Y-m-d H:i'), 'n' => count($R), 'changes' => $ch, 'cost' => round($cost, 2), 'ai' => !empty($_POST['ai']), 'res' => array_slice($R, 0, 150)]);
+        go('p=markt&run=1' . ($back ? '&' . $back : ''), count($R) . ' producten onderzocht: ' . ($ch ? $ch . ' prijs' . ($ch === 1 ? '' : 'zen') . ' nieuw of gewijzigd.' : 'geen nieuwe of gewijzigde prijzen gevonden.') . ($fl ? ' ' . $fl . ' keer lukte controleren niet, zie hieronder.' : ''));
+    case 'mk_key':
+        $k = trim((string)($_POST['key'] ?? ''));
+        if (!empty($_POST['del'])) { ssave(['anthropic_key' => '']); go('p=markt', 'Sleutel verwijderd. De knop controleert nu alleen de bekende winkelpagina\'s.'); }
+        if (!preg_match('/^sk-ant-[A-Za-z0-9_\-]{20,}$/', $k)) go('p=markt', 'Dit lijkt geen Anthropic API-sleutel. Hij begint met sk-ant-.');
+        ssave(['anthropic_key' => $k]); go('p=markt', 'Sleutel opgeslagen. De knop zoekt nu ook naar nieuwe winkels.');
     case 'quick': // snelle bewerking in de productlijst
         foreach ((array)($_POST['r'] ?? []) as $id => $r) {
             if (!isset($P[$id])) continue; $x = &$P[$id];
@@ -90,7 +105,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_price($x, $np);
         foreach ($x['offers'] as $i => &$o) { $o['buy_ex'] = fnum($_POST['buy'][$i] ?? ''); $o['sku'] = trim((string)($_POST['sku'][$i] ?? $o['sku'])); $o['smart_delivery'] = !empty($_POST['sd'][$i]); } unset($o);
         $comp = [];
-        foreach ((array)($_POST['comp'] ?? []) as $c) { $pr = fnum($c['price'] ?? ''); if (trim((string)($c['shop'] ?? '')) === '' || $pr === null) continue; $comp[] = ['shop' => trim($c['shop']), 'price' => $pr, 'url' => filter_var($c['url'] ?? '', FILTER_VALIDATE_URL) ?: '', 'date' => $c['date'] ?: date('Y-m-d'), 'note' => trim((string)($c['note'] ?? ''))]; }
+        foreach ((array)($_POST['comp'] ?? []) as $c) { $pr = fnum($c['price'] ?? ''); if (trim((string)($c['shop'] ?? '')) === '' || $pr === null) continue; $old = []; foreach ($x['comp'] ?? [] as $oc) if (mk_key((string)$oc['shop']) === mk_key(trim($c['shop']))) $old = $oc;
+            $row = ['shop' => trim($c['shop']), 'price' => $pr, 'url' => filter_var($c['url'] ?? '', FILTER_VALIDATE_URL) ?: '', 'date' => $c['date'] ?: date('Y-m-d'), 'note' => trim((string)($c['note'] ?? ''))] + $old;
+            if ($old && abs((float)($old['price'] ?? 0) - $pr) > 0.009) { $row['src'] = 'handmatig'; unset($row['stock']); }
+            $comp[] = $row; }
         $x['comp'] = $comp; $x['updated'] = date('Y-m-d');
         $sm = (string)($_POST['stack_mode'] ?? '');
         if (in_array($sm, ['unit', 'module'], true)) {
@@ -215,7 +233,7 @@ function ahead(string $title): void {
 <body class="<?= $in ? 'in' : 'out' ?>">
 <?php if ($in): ?>
 <header class="bar"><a class="lg" href="/beheer/"><img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="120"><span>beheer</span></a>
-<nav><?php foreach (['dash' => 'Overzicht', 'producten' => 'Producten', 'bestellingen' => 'Bestellingen', 'acties' => 'Acties', 'merken' => 'Merken', 'posters' => 'Posters', 'nieuwsbrief' => 'Nieuwsbrief', 'leveranciers' => 'Leveranciers', 'instellingen' => 'Instellingen'] as $k => $l): ?>
+<nav><?php foreach (['dash' => 'Overzicht', 'producten' => 'Producten', 'markt' => 'Marktprijzen', 'bestellingen' => 'Bestellingen', 'acties' => 'Acties', 'merken' => 'Merken', 'posters' => 'Posters', 'nieuwsbrief' => 'Nieuwsbrief', 'leveranciers' => 'Leveranciers', 'instellingen' => 'Instellingen'] as $k => $l): ?>
 <a href="/beheer/?p=<?= $k ?>"<?= ($p === $k || ($k === 'producten' && $p === 'product') || ($k === 'bestellingen' && $p === 'bestelling')) ? ' class="on"' : '' ?>><?= $l ?></a><?php endforeach; ?>
 <a href="<?= h(shop_url()) ?>/nl/" target="_blank" rel="noopener">Winkel ↗</a><a href="/beheer/?p=uit">Uitloggen</a></nav></header>
 <?php if (!live()): ?><div class="tb">Testmodus: betalingen zijn testbetalingen<?= settings()['mollie_test_key'] ? '' : ', en er is nog geen Mollie-testsleutel' ?>.<?= legal_ready() ? '' : ' KvK en adres ontbreken nog.' ?></div><?php endif; ?>
@@ -328,7 +346,7 @@ case 'product':
     if (count($x['offers'] ?? []) > 1) { echo '<label class="inl">Bestel bij <select name="supplier_pref"><option value="">goedkoopste inkoop</option>'; foreach ($x['offers'] as $o) echo '<option value="' . h($o['supplier']) . '"' . (($x['supplier_pref'] ?? '') === $o['supplier'] ? ' selected' : '') . '>' . h(supplier_name($o['supplier'])) . '</option>'; echo '</select></label>'; }
     echo '</section>';
 
-    echo '<section class="card"><h2>Concurrenten</h2><p class="mut">Prijzen incl. btw zoals op de site van de concurrent. Datum = wanneer je hem hebt gecontroleerd.</p><table class="t"><thead><tr><th>Winkel</th><th>Prijs</th><th>Link</th><th>Datum</th><th>Notitie</th></tr></thead><tbody>';
+    echo '<section class="card" id="concurrenten"><h2>Concurrenten</h2><p class="mut">Prijzen incl. btw zoals op de site van de concurrent. Datum = wanneer je hem hebt gecontroleerd.</p><table class="t"><thead><tr><th>Winkel</th><th>Prijs</th><th>Link</th><th>Datum</th><th>Notitie</th></tr></thead><tbody>';
     $comp = $x['comp'] ?? []; $comp[] = ['shop' => '', 'price' => null, 'url' => '', 'date' => '', 'note' => ''];
     foreach ($comp as $i => $c) echo '<tr><td><input name="comp[' . $i . '][shop]" value="' . h($c['shop']) . '"></td><td><input name="comp[' . $i . '][price]" value="' . ($c['price'] === null ? '' : number_format((float)$c['price'], 2, ',', '')) . '" inputmode="decimal"></td><td><input name="comp[' . $i . '][url]" value="' . h($c['url']) . '">' . ($c['url'] ? ' <a href="' . h($c['url']) . '" target="_blank" rel="noopener noreferrer">↗</a>' : '') . '</td><td><input type="date" name="comp[' . $i . '][date]" value="' . h($c['date']) . '"></td><td><input name="comp[' . $i . '][note]" value="' . h($c['note']) . '"></td></tr>';
     echo '</tbody></table><p class="mut">Rij leegmaken = verwijderen.</p></section>';
@@ -469,6 +487,65 @@ case 'nieuwsbrief':
     echo '<table class="t"><thead><tr><th>E-mail</th><th>Status</th><th>Aangemeld</th><th>Afmeldlink</th></tr></thead><tbody>';
     foreach (array_reverse($L) as $r) echo '<tr' . ($r['status'] !== 'on' ? ' class="dim"' : '') . '><td>' . h($r['email']) . '</td><td>' . h($r['status']) . '</td><td>' . h(substr($r['confirmed'] ?: $r['created'], 0, 10)) . '</td><td><small>' . h(shop_url() . '/' . $r['lang'] . '/nieuwsbrief/af?t=' . $r['token']) . '</small></td></tr>';
     echo '</tbody></table>'; afoot(); break;
+
+case 'markt':
+    ahead('Marktprijzen');
+    $t = (string)($_GET['t'] ?? 'bat'); $f = (string)($_GET['f'] ?? ''); $key = mk_ai_key() !== '';
+    $list = array_filter($P, function ($x) use ($t, $f) {
+        if ($t === 'bat' && !in_array($x['type'], MK_TYPES, true)) return false; if ($t !== 'bat' && $t !== '' && $x['type'] !== $t) return false;
+        if ($f === 'none' && mk_stats($x)) return false; if ($f === 'some' && !mk_stats($x)) return false; if ($f === 'dear' && !(($st = mk_stats($x)) && base_price($x) !== null && base_price($x) > $st['low']['price'] + 0.009)) return false;
+        return true; });
+    uasort($list, fn($a, $b) => [array_search($a['type'], WP_TYPES), $a['brand'], $a['name']] <=> [array_search($b['type'], WP_TYPES), $b['brand'], $b['name']]);
+    $withM = count(array_filter($list, 'mk_stats'));
+    $eur = fn($v) => $v === null ? '–' : '€ ' . number_format((float)$v, 2, ',', '.');
+    $shopLink = fn($c) => ($c['url'] ?? '') !== '' ? '<a href="' . h($c['url']) . '" target="_blank" rel="noopener noreferrer">' . h($c['shop']) . ' ↗</a>' : h($c['shop']);
+    echo '<div class="hd"><h1>Marktprijzen <small>' . $withM . ' van ' . count($list) . ' producten met marktprijs</small></h1></div>';
+    echo '<p class="mut">Wat andere webwinkels voor dezelfde producten vragen, incl. btw. Sets, uitverkochte en verdwenen aanbiedingen tellen niet mee voor laagste, gemiddelde en hoogste prijs. Zelf een winkel toevoegen of aanpassen doe je op de productpagina onder Concurrenten.</p>';
+    /* knop opnieuw onderzoeken */
+    $ids = array_values(array_map(fn($x) => ['id' => $x['id'], 'name' => p_name($x)], $list));
+    echo '<section class="card mk-run"><div class="mk-top"><div><h2>Prijzen opnieuw onderzoeken</h2><p class="mut small">' . ($key
+        ? 'Bekijkt de pagina\'s van alle bekende winkels opnieuw en zoekt met Claude op internet naar nieuwe winkels en prijzen. Kosten: ongeveer € 0,10 tot € 0,25 per product, betaald via je Anthropic-account.'
+        : 'Bekijkt de pagina\'s van alle bekende winkels opnieuw en neemt gewijzigde prijzen over. Dit is gratis. Om ook nieuwe winkels te vinden is een Anthropic API-sleutel nodig (zie onderaan).') . '</p></div>';
+    echo '<div class="mk-act">' . ($key ? '<label class="ck"><input type="checkbox" id="mk-ai" checked> ook nieuwe winkels zoeken</label>' : '') . '<button type="button" class="b b-amb" id="mk-go">Onderzoek ' . count($ids) . ' producten opnieuw</button></div></div>';
+    echo '<div id="mk-prog" hidden><div class="mk-bar"><span></span></div><p class="small" id="mk-now"></p><ol class="mk-log" id="mk-log"></ol></div>';
+    echo '<form method="post" id="mk-done" hidden>' . $a('mk_done') . '<input type="hidden" name="res"><input type="hidden" name="ai"><input type="hidden" name="back" value="' . h(http_build_query(array_filter(['t' => $t, 'f' => $f]))) . '"></form>';
+    echo '<script type="application/json" id="mk-data">' . json_encode(['ids' => $ids, 'c' => acsrf()], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . '</script></section>';
+    /* laatste run */
+    if (!empty($_GET['run']) && ($last = mk_log_read()[0] ?? null)) {
+        echo '<section class="card"><h2>Resultaat van ' . h(date('d-m-Y H:i', strtotime($last['at']))) . '</h2>' . (!empty($last['ai']) ? '<p class="mut small">Kosten zoeken: ongeveer € ' . number_format((float)$last['cost'], 2, ',', '.') . '</p>' : '') . '<ul class="mk-res">';
+        foreach ($last['res'] as $r) { if (empty($r['changes']) && empty($r['failed']) && empty($r['ai_error'])) continue;
+            echo '<li><b>' . h($r['name'] ?? $r['id'] ?? '') . '</b>' . ($r['changes'] ? '<br>' . implode('<br>', array_map('h', $r['changes'])) : '') . (!empty($r['failed']) ? '<br><span class="mut">Niet gelukt: ' . h(implode(', ', $r['failed'])) . '</span>' : '') . (!empty($r['ai_error']) ? '<br><span class="err">' . h($r['ai_error']) . '</span>' : '') . '</li>'; }
+        echo '</ul><p class="mut small">Producten zonder wijziging staan hier niet bij.</p></section>';
+    }
+    echo '<form class="fl" method="get"><input type="hidden" name="p" value="markt"><select name="t" data-auto><option value="bat"' . ($t === 'bat' ? ' selected' : '') . '>Batterijen en uitbreidingen</option><option value=""' . ($t === '' ? ' selected' : '') . '>Alle soorten</option>';
+    foreach (WP_TYPES as $x) echo '<option value="' . $x . '"' . ($t === $x ? ' selected' : '') . '>' . h(t('types_' . $x)) . '</option>';
+    echo '</select><select name="f" data-auto>'; foreach (['' => 'Alles', 'some' => 'Met marktprijs', 'none' => 'Nog zonder marktprijs', 'dear' => 'Wij zijn duurder dan de laagste'] as $k => $l) echo '<option value="' . $k . '"' . ($f === $k ? ' selected' : '') . '>' . $l . '</option>';
+    echo '</select></form>';
+    echo '<div class="tw"><table class="t mk"><thead><tr><th>Product</th><th>Onze prijs</th><th>Laagste</th><th>Gemiddeld</th><th>Hoogste</th><th>Wij t.o.v. laagste</th><th>Gecontroleerd</th></tr></thead><tbody>';
+    foreach ($list as $x) {
+        $st = mk_stats($x); $our = base_price($x);
+        echo '<tr' . (empty($x['visible']) ? ' class="dim"' : '') . '><td><a href="?p=product&id=' . urlencode($x['id']) . '#concurrenten"><b>' . h(p_name($x)) . '</b></a><br><small>' . h(t('type_' . $x['type'])) . '</small></td><td class="nw">' . $eur($our) . '</td>';
+        if (!$st) { echo '<td colspan="4" class="mut">Nog geen marktprijs gevonden' . (count($x['comp'] ?? []) ? ' (alleen sets of uitverkocht)' : '') . '</td><td class="nw small">' . h(isset($x['mk_checked']) ? date('d-m-Y', strtotime($x['mk_checked'])) : '–') . '</td></tr>'; continue; }
+        $pos = '–';
+        if ($our !== null) { $d = $our - (float)$st['low']['price']; $pc = $d / (float)$st['low']['price'] * 100;
+            $pos = abs($d) < 0.01 ? '<span class="mk-eq">gelijk aan laagste</span>' : ($d < 0 ? '<span class="mk-lo">€ ' . number_format(-$d, 2, ',', '.') . ' goedkoper</span>' : '<span class="' . ($our > $st['high']['price'] + 0.009 ? 'mk-hi' : 'mk-mid') . '">€ ' . number_format($d, 2, ',', '.') . ' duurder (' . number_format($pc, 1, ',', '') . '%)</span>'); }
+        echo '<td class="nw"><b>' . $eur($st['low']['price']) . '</b><br><small>' . $shopLink($st['low']) . '</small></td><td class="nw">' . $eur($st['avg']) . '<br><small class="mut">' . $st['n'] . ' winkel' . ($st['n'] === 1 ? '' : 's') . '</small></td><td class="nw"><b>' . $eur($st['high']['price']) . '</b><br><small>' . $shopLink($st['high']) . '</small></td><td class="nw">' . $pos . '</td>';
+        echo '<td class="nw small">' . h(date('d-m-Y', strtotime(($x['mk_checked'] ?? '') ?: $st['last']))) . '</td></tr>';
+        $all = $x['comp']; usort($all, fn($a, $b) => (float)($a['price'] ?? 1e9) <=> (float)($b['price'] ?? 1e9));
+        echo '<tr class="mk-sub"><td colspan="7"><details><summary>Alle ' . count($all) . ' aanbiedingen</summary><table class="mk-all"><tbody>';
+        foreach ($all as $c) {
+            $tags = []; if (!empty($c['bundle'])) $tags[] = 'set, telt niet mee'; if (($c['stock'] ?? '') === 'uitverkocht') $tags[] = 'uitverkocht'; if (!empty($c['via'])) $tags[] = 'via ' . $c['via']; if (!empty($c['check_fail'])) $tags[] = 'pagina niet leesbaar bij laatste controle';
+            echo '<tr' . (mk_counts($c) ? '' : ' class="dim"') . '><td>' . $shopLink($c) . '</td><td class="nw">' . $eur($c['price'] ?? null) . (isset($c['prev']) && $c['prev'] !== null ? ' <small class="mut">was ' . $eur($c['prev']) . '</small>' : '') . '</td><td class="small mut">' . h(implode(' · ', $tags)) . ($c['note'] ?? '' ? ' · ' . h($c['note']) : '') . '</td><td class="small mut nw">' . h(date('d-m-Y', strtotime(($c['checked'] ?? '') ?: ($c['date'] ?? 'today')))) . ' · ' . h(['onderzoek' => 'onderzoek', 'pagina' => 'pagina gecontroleerd', 'zoeken' => 'gevonden met zoeken', 'handmatig' => 'handmatig'][$c['src'] ?? 'handmatig'] ?? 'handmatig') . '</td></tr>';
+        }
+        echo '</tbody></table></details></td></tr>';
+    }
+    echo '</tbody></table></div>';
+    /* sleutel voor zoeken */
+    echo '<section class="card" id="sleutel"><h2>Nieuwe winkels zoeken met Claude</h2>';
+    if ($key) { $k = mk_ai_key(); echo '<p>Er is een Anthropic API-sleutel ingesteld (' . h(substr($k, 0, 10) . '…' . substr($k, -4)) . '). De knop hierboven zoekt dan per product op internet naar Nederlandse winkels en hun prijs.</p><form method="post">' . $a('mk_key') . '<button class="b b-sm" name="del" value="1" data-confirm="Sleutel verwijderen?">Sleutel verwijderen</button></form>'; }
+    else echo '<p class="mut">Met een eigen Anthropic API-sleutel zoekt de knop per product op internet naar winkels die we nog niet kennen. Maak een account op console.anthropic.com, zet er tegoed op (bijvoorbeeld € 10) en maak onder API Keys een sleutel aan. Eén keer alle batterijen onderzoeken kost ongeveer € 3 tot € 8. De sleutel staat alleen op de server, buiten de website-map.</p><form method="post" class="fl">' . $a('mk_key') . '<input name="key" autocomplete="off" placeholder="sk-ant-…" style="min-width:320px"><button class="b">Opslaan</button></form>';
+    echo '</section>';
+    afoot(); break;
 
 case 'leveranciers':
     ahead('Leveranciers');

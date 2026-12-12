@@ -11,6 +11,7 @@ mb_internal_encoding('UTF-8');
 const WP_VERSION = '1.0.0';
 const WP_TYPES = ['stekker', 'thuis', 'uitbreiding', 'omvormer', 'accessoire'];
 const WP_FUNCS = ['meter', 'montage', 'kabel', 'noodstroom', 'communicatie', 'overig'];
+require_once __DIR__ . '/market.php';
 
 /* ---------- opslag ---------- */
 function wp_dir(): string {
@@ -24,7 +25,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -112,6 +113,20 @@ function apex_prices_apply(): void {
     wp_write('products.json', array_values($cur));
     file_put_contents($vf, $ver); flock($fp, LOCK_UN); fclose($fp);
     wp_log('apex prices ' . $ver . ' applied to ' . $n . ' products');
+}
+/* Marktprijzen (seed/market_prices.json) eenmalig toevoegen aan de concurrentenlijst per product.
+   Bestaande winkels krijgen de nieuwe prijs, nieuwe winkels komen erbij; handmatig ingevulde winkels blijven staan. */
+function market_prices_apply(): void {
+    $src = __DIR__ . '/seed/market_prices.json'; if (!is_file($src)) return;
+    $L = json_decode((string)file_get_contents($src), true); if (!$L || empty($L['items'])) return;
+    $vf = wp_dir() . '/market_prices_version.txt'; $ver = (string)$L['date'];
+    if (trim((string)@file_get_contents($vf)) === $ver) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $cur = []; foreach (wp_read('products.json') as $x) $cur[$x['id']] = $x; $n = 0;
+    foreach ($L['items'] as $id => $offers) { if (!isset($cur[$id])) continue; mk_merge($cur[$id], $offers, 'onderzoek'); $n++; }
+    wp_write('products.json', array_values($cur));
+    file_put_contents($vf, $ver); flock($fp, LOCK_UN); fclose($fp);
+    wp_log('market prices ' . $ver . ' applied to ' . $n . ' products');
 }
 /* Prijsonderzoek (seed/price_research.json) eenmalig toepassen: concurrentprijzen toevoegen (bestaande winkels blijven staan)
    en een voorgestelde verkoopprijs zetten, alleen bij producten die nog geen verkoopprijs hebben. */
