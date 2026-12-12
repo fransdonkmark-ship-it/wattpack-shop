@@ -1,42 +1,280 @@
 {
-  "date": "2026-12-12",
-  "note": "Marktonderzoek 12-12-2026: prijzen incl. btw van Nederlandse webwinkels. 'via' = gevonden via een prijsvergelijker of marktplaats; de link gaat naar die pagina.",
+  "date": "2026-12-12b",
+  "note": "Marktonderzoek 12-12-2026: prijzen incl. btw van Nederlandse webwinkels. 'via' = gevonden via een prijsvergelijker of marktplaats; de link gaat naar die pagina. Aangevuld met green-wave.nl (12-12-2026, avond).",
   "items": {
     "marstek-venus-e-3": [
-      {"shop": "nkon.nl", "price": 999.95, "url": "https://www.nkon.nl/en/marstek-venus-e-51-2v-5-12kwh-thuisbatterij-v3-0-ct003-energiemeter.html", "note": "incl. CT003-energiemeter"},
-      {"shop": "ThuisbatterijPower", "price": 1050, "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-3-0-2", "via": "knibble.nl"},
-      {"shop": "Batterijenhuis", "price": 1099, "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-3-0-2", "via": "knibble.nl"},
-      {"shop": "bol.com", "price": 1139.99, "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-3-0-2", "via": "knibble.nl"}
+      {
+        "shop": "nkon.nl",
+        "price": 999.95,
+        "url": "https://www.nkon.nl/en/marstek-venus-e-51-2v-5-12kwh-thuisbatterij-v3-0-ct003-energiemeter.html",
+        "note": "incl. CT003-energiemeter"
+      },
+      {
+        "shop": "ThuisbatterijPower",
+        "price": 1050,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-3-0-2",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "Batterijenhuis",
+        "price": 1099,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-3-0-2",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "bol.com",
+        "price": 1139.99,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-3-0-2",
+        "via": "knibble.nl"
+      }
     ],
     "marstek-venus-e-mini": [
-      {"shop": "ThuisbatterijPower", "price": 619, "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-mini", "via": "knibble.nl"},
-      {"shop": "Batterijenhuis", "price": 619, "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-mini", "via": "knibble.nl"},
-      {"shop": "123accu.nl (set 4 kWh)", "bundle": true}
+      {
+        "shop": "ThuisbatterijPower",
+        "price": 619,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-mini",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "Batterijenhuis",
+        "price": 619,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/marstek/venus-e-mini",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "123accu.nl (set 4 kWh)",
+        "bundle": true
+      }
     ],
     "jackery-solarvault-3-pro-max-ac": [
-      {"shop": "ThuisbatterijPower", "price": 759, "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-8", "via": "knibble.nl"},
-      {"shop": "Jackery", "price": 789, "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-8", "via": "knibble.nl", "note": "webwinkel van het merk"},
-      {"shop": "bol.com", "price": 789, "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-7", "via": "knibble.nl"},
-      {"shop": "ROBBshop", "price": 789, "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-7", "via": "knibble.nl"},
-      {"shop": "Batterijenhuis", "price": 789, "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-7", "via": "knibble.nl"}
+      {
+        "shop": "ThuisbatterijPower",
+        "price": 759,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-8",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "Jackery",
+        "price": 789,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-8",
+        "via": "knibble.nl",
+        "note": "webwinkel van het merk"
+      },
+      {
+        "shop": "bol.com",
+        "price": 789,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-7",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "ROBBshop",
+        "price": 789,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-7",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "Batterijenhuis",
+        "price": 789,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/jackery/solarvault-3-pro-max-ac-7",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "green-wave.nl",
+        "price": 789,
+        "url": "https://www.green-wave.nl/product/jackery-solarvault-3-pro-max-ac"
+      }
     ],
     "anker-solarbank-4-e5000-pro": [
-      {"shop": "ThuisbatterijPower", "price": 1649, "url": "https://knibble.nl/thuisbatterij-met-stekker/anker-solix/solarbank-4-e5000-pro-powerbank", "via": "knibble.nl"},
-      {"shop": "BoXXer", "price": 1799, "url": "https://knibble.nl/thuisbatterij-met-stekker/anker-solix/solarbank-4-e5000-pro-powerbank", "via": "knibble.nl"},
-      {"shop": "MediaMarkt", "price": 1999, "url": "https://knibble.nl/thuisbatterij-met-stekker/anker-solix/solarbank-4-e5000-pro-powerbank", "via": "knibble.nl"}
+      {
+        "shop": "ThuisbatterijPower",
+        "price": 1649,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/anker-solix/solarbank-4-e5000-pro-powerbank",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "BoXXer",
+        "price": 1799,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/anker-solix/solarbank-4-e5000-pro-powerbank",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "MediaMarkt",
+        "price": 1999,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/anker-solix/solarbank-4-e5000-pro-powerbank",
+        "via": "knibble.nl"
+      },
+      {
+        "shop": "green-wave.nl",
+        "price": 1489,
+        "url": "https://www.green-wave.nl/product/anker-solix-solarbank-4-e5000-pro",
+        "note": "incl. gratis P1-meter"
+      }
     ],
     "aeg-solarcube-pro-6": [
-      {"shop": "bol.com", "price": 1599, "url": "https://knibble.nl/thuisbatterij-met-stekker/aeg/solarcube-pro-plug-and-play-thuisbatterij", "via": "knibble.nl", "stock": "uitverkocht"}
+      {
+        "shop": "bol.com",
+        "price": 1599,
+        "url": "https://knibble.nl/thuisbatterij-met-stekker/aeg/solarcube-pro-plug-and-play-thuisbatterij",
+        "via": "knibble.nl",
+        "stock": "uitverkocht"
+      }
     ],
     "zendure-solarflow-2400-ac-plus": [
-      {"shop": "R2B Store", "price": 819, "url": "https://www.anwb.nl/webwinkel/p/252181/zendure-solarflow-2400-ac-thuisbatterij", "via": "anwb.nl"},
-      {"shop": "TechPunt", "price": 824, "url": "https://www.anwb.nl/webwinkel/p/252181/zendure-solarflow-2400-ac-thuisbatterij", "via": "anwb.nl"}
+      {
+        "shop": "R2B Store",
+        "price": 819,
+        "url": "https://www.anwb.nl/webwinkel/p/252181/zendure-solarflow-2400-ac-thuisbatterij",
+        "via": "anwb.nl"
+      },
+      {
+        "shop": "TechPunt",
+        "price": 824,
+        "url": "https://www.anwb.nl/webwinkel/p/252181/zendure-solarflow-2400-ac-thuisbatterij",
+        "via": "anwb.nl"
+      }
     ],
     "zendure-solarflow-2400-pro": [
-      {"shop": "anwb.nl", "price": 899, "url": "https://www.anwb.nl/webwinkel/p/257163/zendure-solarflow-2400-pro-thuisbatterij"}
+      {
+        "shop": "anwb.nl",
+        "price": 899,
+        "url": "https://www.anwb.nl/webwinkel/p/257163/zendure-solarflow-2400-pro-thuisbatterij"
+      }
     ],
     "hoymiles-hibattery-4020-ac": [
-      {"shop": "shop.hoymiles.com", "price": 1390.29, "url": "https://shop.hoymiles.com/products/hibattery-4020-ac-solar-battery", "stock": "uitverkocht", "note": "webwinkel van het merk"}
+      {
+        "shop": "shop.hoymiles.com",
+        "price": 1390.29,
+        "url": "https://shop.hoymiles.com/products/hibattery-4020-ac-solar-battery",
+        "stock": "uitverkocht",
+        "note": "webwinkel van het merk"
+      }
+    ],
+    "anker-solarbank-max-ac": [
+      {
+        "shop": "green-wave.nl",
+        "price": 1999,
+        "url": "https://www.green-wave.nl/product/anker-solix-solarbank-max-ac"
+      }
+    ],
+    "anker-solarbank-max": [
+      {
+        "shop": "green-wave.nl",
+        "price": 2495,
+        "url": "https://www.green-wave.nl/product/anker-solix-solarbank-max"
+      }
+    ],
+    "anker-bp7000": [
+      {
+        "shop": "green-wave.nl",
+        "price": 1645,
+        "url": "https://www.green-wave.nl/product/anker-solix-bp7000-uitbreidingsbatterij"
+      }
+    ],
+    "anker-bp5000": [
+      {
+        "shop": "green-wave.nl",
+        "price": 1189,
+        "url": "https://www.green-wave.nl/product/anker-solix-bp5000-uitbreidingsbatterij"
+      }
+    ],
+    "jackery-bp2500": [
+      {
+        "shop": "green-wave.nl",
+        "price": 609,
+        "url": "https://www.green-wave.nl/product/jackery-solarvault-3-bp2500-uitbreidingsbatterij"
+      }
+    ],
+    "anker-mounting-base-max": [
+      {
+        "shop": "green-wave.nl",
+        "price": 149,
+        "url": "https://www.green-wave.nl/product/anker-solix-solarbank-max-ac-montagebasis"
+      }
+    ],
+    "jackery-sv3-base": [
+      {
+        "shop": "green-wave.nl",
+        "price": 129,
+        "url": "https://www.green-wave.nl/product/jackery-solarvault-3-base"
+      }
+    ],
+    "anker-smart-meter-1f": [
+      {
+        "shop": "green-wave.nl",
+        "price": 89,
+        "url": "https://www.green-wave.nl/product/anker-solix-smart-meter-gen-2-1-fase"
+      }
+    ],
+    "anker-smart-meter-3f": [
+      {
+        "shop": "green-wave.nl",
+        "price": 129,
+        "url": "https://www.green-wave.nl/product/anker-solix-smart-meter-gen-2-3-fase"
+      }
+    ],
+    "anker-ct-3-63": [
+      {
+        "shop": "green-wave.nl",
+        "price": 19,
+        "url": "https://www.green-wave.nl/product/anker-solix-triple-ct-kabelassemblage-63a"
+      }
+    ],
+    "anker-ct-1-63": [
+      {
+        "shop": "green-wave.nl",
+        "price": 14,
+        "url": "https://www.green-wave.nl/product/anker-solix-single-ct-kabelassemblage-63a"
+      }
+    ],
+    "anker-smart-plug": [
+      {
+        "shop": "green-wave.nl",
+        "price": 36,
+        "url": "https://www.green-wave.nl/product/anker-solix-smart-plug-gen-2",
+        "note": "vanaf-prijs"
+      }
+    ],
+    "anker-com-kit": [
+      {
+        "shop": "green-wave.nl",
+        "price": 13,
+        "url": "https://www.green-wave.nl/product/anker-solix-communicatieconnectorset"
+      }
+    ],
+    "anker-schuko-15": [
+      {
+        "shop": "green-wave.nl",
+        "price": 89,
+        "url": "https://www.green-wave.nl/product/ac-kabel-met-schuko-stekker-15m"
+      }
+    ],
+    "anker-ac-connector": [
+      {
+        "shop": "green-wave.nl",
+        "price": 13,
+        "url": "https://www.green-wave.nl/product/anker-solix-ac-aansluiting-vaste-bekabeling"
+      }
+    ],
+    "anker-backup-switch": [
+      {
+        "shop": "green-wave.nl",
+        "price": 249,
+        "url": "https://www.green-wave.nl/product/anker-solix-backup-auto-switch-63a-single-phase"
+      }
+    ],
+    "anker-p1-dongle": [
+      {
+        "shop": "green-wave.nl",
+        "price": 49,
+        "url": "https://www.green-wave.nl/product/anker-solix-p1-meter"
+      }
+    ],
+    "jackery-p1-reader": [
+      {
+        "shop": "green-wave.nl",
+        "price": 49,
+        "url": "https://www.green-wave.nl/product/jackery-p1-meter"
+      }
     ]
   }
 }
