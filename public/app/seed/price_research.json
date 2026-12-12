@@ -1,0 +1,181 @@
+{
+"date": "2026-12-12",
+"source": "Prijsonderzoek batterijen 12-12-2026 (Nederlandse webwinkels, prijzen incl. btw)",
+"items": [
+{
+"id": "zendure-ab3000l",
+"comp": [
+{
+"shop": "anwb.nl",
+"price": 668,
+"url": "https://www.anwb.nl/webwinkel/p/257164/zendure-ab3000l-uitbreidingsbatterij",
+"date": "2026-12-12",
+"note": ""
+}
+]
+},
+{
+"id": "zendure-ab3000x",
+"comp": [
+{
+"shop": "wattuneed.com",
+"price": 820,
+"url": "https://www.wattuneed.com/nl/batterij-plug-and-play/27388-lithiumbatterij-zendure-ab3000x-60-ah-48-v-lifepo-29-kwh-solarflow-2400-ac-0768563823688.html",
+"date": "2026-12-12",
+"note": ""
+}
+],
+"price": 820.0,
+"price_note": "voorstel 2026-12-12: laagste marktprijs (wattuneed.com)"
+},
+{
+"id": "jackery-solarvault-3-pro-max",
+"comp": [
+{
+"shop": "praxis.nl",
+"price": 1089,
+"url": "https://www.praxis.nl/duurzame-energie/zonnepanelen-thuisbatterijen/thuisbatterijen/jackery-thuisbatterij-solarvault-3-pro-max-slimme-opslag/10658048",
+"date": "2026-12-12",
+"note": ""
+}
+]
+},
+{
+"id": "anker-solarbank-max",
+"comp": [
+{
+"shop": "ankersolix.com",
+"price": 2699,
+"url": "https://www.ankersolix.com/nl/products/ae111",
+"date": "2026-12-12",
+"note": "webwinkel van het merk; € 2.599 met kortingscode"
+}
+],
+"price": 2699.0,
+"price_note": "voorstel 2026-12-12: laagste marktprijs (ankersolix.com)"
+},
+{
+"id": "anker-solarbank-4-e5000-pro",
+"comp": [
+{
+"shop": "ThuisbatterijPower",
+"price": 1649,
+"url": "",
+"date": "2026-12-12",
+"note": "uit het marktonderzoek van de marktprijzen-pagina"
+},
+{
+"shop": "BoXXer",
+"price": 1799,
+"url": "",
+"date": "2026-12-12",
+"note": ""
+},
+{
+"shop": "MediaMarkt",
+"price": 1999,
+"url": "",
+"date": "2026-12-12",
+"note": ""
+}
+],
+"price": 1649.0,
+"price_note": "voorstel 2026-12-12: laagste marktprijs (ThuisbatterijPower) (let op: marge 1.1%)"
+},
+{
+"id": "anker-bp5000",
+"comp": [
+{
+"shop": "gamma.nl",
+"price": 1499,
+"url": "https://www.gamma.nl/assortiment/anker-solix-bp5000-uitbreidingsbatterij-voor-thuisbatterij-solix-solarbank-4/p/B407831",
+"date": "2026-12-12",
+"note": "bijna uitverkocht"
+},
+{
+"shop": "ankersolix.com",
+"price": 1449,
+"url": "https://www.ankersolix.com/nl/products/ae1033z1-85",
+"date": "2026-12-12",
+"note": "webwinkel van het merk; € 1.349 met kortingscode"
+}
+],
+"price": 1449.0,
+"price_note": "voorstel 2026-12-12: laagste marktprijs (ankersolix.com)"
+},
+{
+"id": "hyxi-halo-3",
+"comp": [
+{
+"shop": "solarin.nl",
+"price": 749,
+"url": "https://solarin.nl/products/hyxi-halo-3-kwh-stekkerbatterij",
+"date": "2026-12-12",
+"note": "incl. P1-meter"
+},
+{
+"shop": "solarkopen.nl",
+"price": 749,
+"url": "https://solarkopen.nl/products/hyxi-halo-3kwh-thuisbatterij-incl-p1-meter",
+"date": "2026-12-12",
+"note": "incl. P1-meter, uitverkocht"
+}
+],
+"price": 749.0,
+"price_note": "voorstel 2026-12-12: laagste marktprijs (solarin.nl) (let op: marge 2.3%)"
+},
+{
+"id": "sessy-5",
+"price": 3550.0,
+"price_note": "voorstel 2026-12-12: laagste marktprijs (slimster.nl)"
+},
+{
+"id": "sessy-10",
+"price": 5679.0,
+"price_note": "voorstel 2026-12-12: geen marktprijs gevonden, inkoop + ca. 20% marge"
+},
+{
+"id": "sigenstor-neo-bat-6",
+"price": 2389.0,
+"price_note": "voorstel 2026-12-12: geen marktprijs gevonden, inkoop + ca. 20% marge"
+},
+{
+"id": "hoymiles-hione-8",
+"comp": [
+{
+"shop": "elektramat.nl",
+"price": 2543.7,
+"url": "https://www.elektramat.nl/hoymiles-hione-thuisbatterij-8kwh-hione-8b-g3/",
+"date": "2026-12-12",
+"note": ""
+}
+],
+"price": 2543.7,
+"price_note": "voorstel 2026-12-12: laagste marktprijs (elektramat.nl)"
+},
+{
+"id": "anker-x1-b5",
+"price": 1729.0,
+"price_note": "voorstel 2026-12-12: geen marktprijs gevonden, inkoop + ca. 20% marge"
+},
+{
+"id": "anker-xe",
+"price": 3219.0,
+"price_note": "voorstel 2026-12-12: geen marktprijs gevonden, inkoop + ca. 20% marge"
+},
+{
+"id": "hyxi-e50b-h2",
+"comp": [
+{
+"shop": "elektramat.nl",
+"price": 1794.67,
+"url": "https://www.elektramat.nl/hyxipower-all-in-one-high-voltage-thuisbatterij-5kwh-lifepo4-lfp-hyx-e50b-h2",
+"date": "2026-12-12",
+"note": ""
+}
+],
+"price": 1794.67,
+"price_note": "voorstel 2026-12-12: laagste marktprijs (elektramat.nl)"
+}
+]
+}
