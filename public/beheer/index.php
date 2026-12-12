@@ -265,6 +265,7 @@ case 'producten':
         if ($f === 'noimg' && !(!empty($x['visible']) && empty($x['images']))) return false;
         if ($f === 'multi' && count($x['offers'] ?? []) < 2) return false;
         if ($f === 'hidden' && !empty($x['visible'])) return false;
+        if ($f === 'natec' && !natec_price($x)) return false;
         return true; });
     uasort($list, fn($a, $b) => [array_search($a['type'], WP_TYPES), $a['brand'], $a['name']] <=> [array_search($b['type'], WP_TYPES), $b['brand'], $b['name']]);
     $brands = array_unique(array_map(fn($x) => $x['brand'], $P)); sort($brands);
@@ -274,7 +275,7 @@ case 'producten':
     foreach (WP_TYPES as $x) echo '<option value="' . $x . '"' . ($t === $x ? ' selected' : '') . '>' . h(t('types_' . $x)) . '</option>';
     echo '</select><select name="b" data-auto><option value="">Alle merken</option>'; foreach ($brands as $x) echo '<option' . ($b === $x ? ' selected' : '') . '>' . h($x) . '</option>';
     echo '</select><select name="f" data-auto><option value="">Alles</option>';
-    foreach (['noprice' => 'Zichtbaar zonder prijs', 'nobuy' => 'Zonder inkoopprijs', 'noimg' => 'Zonder foto', 'multi' => 'Bij beide leveranciers', 'hidden' => 'Verborgen'] as $k => $l) echo '<option value="' . $k . '"' . ($f === $k ? ' selected' : '') . '>' . $l . '</option>';
+    foreach (['noprice' => 'Zichtbaar zonder prijs', 'nobuy' => 'Zonder inkoopprijs', 'noimg' => 'Zonder foto', 'multi' => 'Bij beide leveranciers', 'hidden' => 'Verborgen', 'natec' => 'Prijs van Natec'] as $k => $l) echo '<option value="' . $k . '"' . ($f === $k ? ' selected' : '') . '>' . $l . '</option>';
     echo '</select><button class="b">Filter</button></form>';
     $mode = settings()['admin_show'];
     echo '<form method="post">' . $a('quick') . '<input type="hidden" name="mode" value="' . $mode . '"><input type="hidden" name="back" value="' . h($back) . '"><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Verkoopprijs (' . $mode . ')</th><th>Inkoop excl.</th><th>Marge</th><th>Laagste concurrent</th><th title="Zichtbaar op de website">Site</th><th title="In de rekenhulp">Calc</th><th title="Uitgelicht op home">Home</th><th title="Op voorraad">Vrd</th></tr></thead><tbody>';
@@ -283,7 +284,7 @@ case 'producten':
         $offers = implode('<br>', array_map(fn($o) => '<span class="sup sup-' . h($o['supplier']) . '">' . h(supplier_name($o['supplier'])) . '</span> ' . ($o['buy_ex'] !== null ? money($o['buy_ex']) : '<i>?</i>'), $x['offers'] ?? []));
         $pv = $bp === null ? '' : number_format($mode === 'excl' ? ex_vat($bp) : $bp, 2, ',', '');
         echo '<tr' . (empty($x['visible']) ? ' class="dim"' : '') . '><td><a href="?p=product&id=' . urlencode($x['id']) . '"><b>' . h(p_name($x)) . '</b></a><br><small>' . h($x['sku_own'] ?? '') . ' · ' . h(t('type_' . $x['type'])) . (count($x['images'] ?? []) ? ' · ' . count($x['images']) . ' foto' : ' · geen foto') . (action_for($x['id']) ? ' · <em>actie</em>' : '') . '</small></td>'
-            . '<td><input class="pr" name="r[' . $id . '][price]" value="' . $pv . '" inputmode="decimal" placeholder="geen"></td><td class="nw">' . $offers . '</td>'
+            . '<td><input class="pr" name="r[' . $id . '][price]" value="' . $pv . '" inputmode="decimal" placeholder="geen">' . (($ns = natec_price($x)) ? '<br><span class="sup sup-natec" title="Verkoopprijs uit de Natec-prijslijst: originele prijs excl. btw, de korting is je marge">Natec-prijs</span> <small>' . h(date('d-m-Y', strtotime($ns['date']))) . '</small>' : '') . '</td><td class="nw">' . $offers . '</td>'
             . '<td class="nw ' . ($m ? ($m['pct'] < 10 ? 'lo' : 'okm') : '') . '">' . ($m ? money($m['eur']) . '<br><small>' . number_format($m['pct'], 1, ',', '') . '%</small>' : '–') . '</td>'
             . '<td class="nw">' . ($cl ? showp((float)$cl['price']) . '<br><small>' . h($cl['shop']) . '</small>' : '–') . '</td>';
         foreach (['visible', 'in_calc', 'featured', 'in_stock'] as $k) echo '<td class="c"><input type="checkbox" name="r[' . $id . '][' . $k . ']" value="1"' . (($k === 'in_stock' ? in_stock($x) : !empty($x[$k])) ? ' checked' : '') . '></td>';
@@ -303,6 +304,8 @@ case 'product':
     echo '<label>Verkoopprijs (' . $mode . ' btw)<input name="price" value="' . ($bp === null ? '' : number_format($mode === 'excl' ? ex_vat($bp) : $bp, 2, ',', '')) . '" inputmode="decimal" placeholder="leeg = op aanvraag"></label>';
     echo '<div class="kv"><span>Klant betaalt</span><b>' . money(price_now($x)) . '</b><span>Excl. btw</span><b>' . money($bp === null ? null : ex_vat($bp)) . '</b></div>';
     echo '<div class="kv"><span>Marge</span><b class="' . ($m && $m['pct'] < 10 ? 'lo' : '') . '">' . ($m ? money($m['eur']) . ' (' . number_format($m['pct'], 1, ',', '') . '%)' : 'vul inkoop in') . '</b><span>via</span><b>' . ($m ? h(supplier_name($m['supplier'])) : '–') . '</b></div></div>';
+    if ($ns = natec_price($x)) echo '<p class="natec-src"><span class="sup sup-natec">Natec-prijs</span> Uit de Natec-prijslijst van ' . h(date('d-m-Y', strtotime($ns['date']))) . ' (art.nr. ' . h($ns['sku']) . '): originele prijs <b>' . money($ns['list_ex']) . '</b> excl. btw, korting ' . h(rtrim(rtrim(number_format($ns['disc_pct'], 1, ',', ''), '0'), ',')) . '% = inkoop <b>' . money($ns['buy_ex']) . '</b>. De korting is je marge. Pas je de verkoopprijs aan, dan vervalt dit label.</p>';
+    elseif (!empty($x['price_src']) && ($x['price_src']['supplier'] ?? '') === 'natec') echo '<p class="mut small">Eerder een Natec-prijs (' . h(date('d-m-Y', strtotime($x['price_src']['date']))) . ', ' . money($x['price_src']['price']) . ' incl. btw), daarna met de hand aangepast.</p>';
     echo '<p class="mut">' . h($x['price_note'] ?? '') . '</p><div class="checks">';
     foreach (['visible' => 'Zichtbaar op de website', 'in_calc' => 'Tonen in de rekenhulp', 'featured' => 'Uitlichten op de homepage', 'in_stock' => 'Op voorraad'] as $k => $l) echo '<label><input type="checkbox" name="' . $k . '" value="1"' . (($k === 'in_stock' ? in_stock($x) : !empty($x[$k])) ? ' checked' : '') . '> ' . $l . '</label>';
     echo '</div>';

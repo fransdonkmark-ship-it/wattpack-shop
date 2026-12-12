@@ -24,7 +24,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -51,6 +51,42 @@ function seed_migrate(): void {
     $st = wp_read('settings.json'); if (($st['delivery_days'] ?? '') === '5 tot 10 werkdagen') { $st['delivery_days'] = '5 tot 7 werkdagen'; wp_write('settings.json', $st); }
     file_put_contents($vf, (string)WP_SEED_V); flock($fp, LOCK_UN); fclose($fp);
     wp_log('seed migrated to v' . WP_SEED_V);
+}
+/* Natec-prijslijst (seed/natec_prices.json) eenmalig toepassen op de batterijen in de winkel.
+   Verkoopprijs excl. btw = originele prijs van Natec, inkoop = originele prijs min de Natec-korting (= marge).
+   De prijs krijgt een bron mee ("price_src"), zodat hij in beheer herkenbaar is als Natec-prijs. */
+function natec_prices_apply(): void {
+    $src = __DIR__ . '/seed/natec_prices.json'; if (!is_file($src)) return;
+    $L = json_decode((string)file_get_contents($src), true); if (!$L || empty($L['items'])) return;
+    $vf = wp_dir() . '/natec_prices_version.txt'; $ver = (string)$L['date'];
+    if (trim((string)@file_get_contents($vf)) === $ver) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $cur = []; foreach (wp_read('products.json') as $x) $cur[$x['id']] = $x;
+    $vat = vat_rate(); $dt = date('d-m-Y', strtotime($ver)); $n = 0;
+    foreach ($L['items'] as $it) {
+        if (!isset($cur[$it['id']])) continue; $x = &$cur[$it['id']];
+        $found = false;
+        foreach ($x['offers'] as &$o) if ($o['supplier'] === 'natec') { $found = true; break; }
+        if (!$found) { $x['offers'][] = ['supplier' => 'natec', 'sku' => '', 'ref' => '', 'url' => '', 'buy_ex' => null, 'smart_delivery' => true]; $o = &$x['offers'][count($x['offers']) - 1]; }
+        $o['sku'] = $it['sku']; $o['buy_ex'] = (float)$it['buy_ex'];
+        if (empty($o['url'])) $o['url'] = 'https://natec.com/nl/?s=' . rawurlencode($it['sku']);
+        $o['buy_note'] = 'Natec-prijslijst ' . $dt . ': € ' . number_format((float)$it['list_ex'], 2, ',', '.') . ' − ' . rtrim(rtrim(number_format((float)$it['disc_pct'], 1, ',', ''), '0'), ',') . '% korting';
+        unset($o);
+        $np = round((float)$it['list_ex'] * (1 + $vat / 100), 2); $old = isset($x['price']) && $x['price'] !== null && $x['price'] !== '' ? (float)$x['price'] : null;
+        if (empty($x['price_log']) && $old !== null) $x['price_log'][] = ['d' => $x['updated'] ?? date('Y-m-d', strtotime('-31 days')), 'p' => $old];
+        if ($old === null || abs($old - $np) > 0.004) { $x['price'] = $np; $x['price_log'][] = ['d' => date('Y-m-d H:i'), 'p' => $np]; $x['price_log'] = array_slice($x['price_log'], -60); }
+        $x['price_src'] = ['supplier' => 'natec', 'date' => $ver, 'list_ex' => (float)$it['list_ex'], 'disc_pct' => (float)$it['disc_pct'], 'buy_ex' => (float)$it['buy_ex'], 'sku' => $it['sku'], 'price' => $np];
+        $x['price_note'] = '';
+        $x['updated'] = date('Y-m-d'); unset($x); $n++;
+    }
+    wp_write('products.json', array_values($cur));
+    file_put_contents($vf, $ver); flock($fp, LOCK_UN); fclose($fp);
+    wp_log('natec prices ' . $ver . ' applied to ' . $n . ' products');
+}
+/* Is de huidige verkoopprijs nog de prijs uit de Natec-prijslijst? */
+function natec_price(array $p): ?array {
+    $s = $p['price_src'] ?? null; if (!$s || ($s['supplier'] ?? '') !== 'natec') return null;
+    return (base_price($p) !== null && abs(base_price($p) - (float)$s['price']) < 0.01) ? $s : null;
 }
 function wp_read(string $name, $def = []) { $f = wp_dir() . '/' . $name; if (!is_file($f)) return $def; $j = json_decode((string)file_get_contents($f), true); return is_array($j) ? $j : $def; }
 function wp_write(string $name, array $d): void {

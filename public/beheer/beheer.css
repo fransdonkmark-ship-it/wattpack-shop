@@ -53,3 +53,4 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pet);box
 .brand-h{display:flex;gap:16px;align-items:center;margin-bottom:12px}.brand-h h2{margin:0}
 .logo-prev{width:170px;height:64px;display:grid;place-items:center;background:#15191D;border-radius:10px;padding:8px}.logo-prev img{max-width:100%;max-height:100%;object-fit:contain}.logo-prev span{color:#F4F6F7;font-weight:800}
 .brand .row{display:flex;gap:16px;align-items:center;justify-content:flex-end}
+.natec-src{background:#FFFAEB;border:1px solid #F2DB9B;border-radius:8px;padding:8px 10px;font-size:.88rem;margin:10px 0}

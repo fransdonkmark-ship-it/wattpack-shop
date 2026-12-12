@@ -1,0 +1,160 @@
+{
+ "supplier": "natec",
+ "date": "2026-12-12",
+ "source": "Natec prijslijst (prijzen.xlsx, 12-12-2026)",
+ "items": [
+  {
+   "id": "marstek-venus-e-3",
+   "sku": "6069-0010",
+   "desc": "Marstek Venus E 3.0 | 5.12 kWh",
+   "unit": "ST",
+   "list_ex": 1050.0,
+   "disc_pct": 30.0,
+   "buy_ex": 735.0
+  },
+  {
+   "id": "marstek-venus-e-mini",
+   "sku": "6069-0016",
+   "desc": "Marstek Venus E Mini | 2.09 kWh",
+   "unit": "ST",
+   "list_ex": 571.43,
+   "disc_pct": 30.0,
+   "buy_ex": 400.0
+  },
+  {
+   "id": "marstek-venus-e-max",
+   "sku": "6069-0012",
+   "desc": "Marstek Venus E Max | 10 kWh",
+   "unit": "ST",
+   "list_ex": 2140.0,
+   "disc_pct": 30.0,
+   "buy_ex": 1498.0
+  },
+  {
+   "id": "marstek-venus-c",
+   "sku": "6069-0002",
+   "desc": "Marstek Venus C 2.56 kWh",
+   "unit": "ST",
+   "list_ex": 1011.33,
+   "disc_pct": 30.0,
+   "buy_ex": 707.93
+  },
+  {
+   "id": "zendure-solarflow-2400-ac-plus",
+   "sku": "2607-0001",
+   "desc": "Zendure SolarFlow 2400AC+ | Inverter 2.4 kW | battery 2.4 kWh",
+   "unit": "ST",
+   "list_ex": 626.92,
+   "disc_pct": 13.0,
+   "buy_ex": 545.42
+  },
+  {
+   "id": "zendure-ab3000l",
+   "sku": "6709-0030",
+   "desc": "Zendure AB3000L | Battery 2.88 kWh",
+   "unit": "ST",
+   "list_ex": 479.49,
+   "disc_pct": 13.0,
+   "buy_ex": 417.16
+  },
+  {
+   "id": "zendure-solarflow-2400-pro",
+   "sku": "2607-0002",
+   "desc": "Zendure SolarFlow 2400 PRO | Inverter 2.4 kW | battery 2.4 kWh",
+   "unit": "ST",
+   "list_ex": 716.67,
+   "disc_pct": 13.0,
+   "buy_ex": 623.5
+  },
+  {
+   "id": "zendure-solarflow-3000-mix-ac",
+   "sku": "2607-0003",
+   "desc": "Zendure SolarFlow 3000 MixAC+ | 8 kWh",
+   "unit": "ST",
+   "list_ex": 1400.0,
+   "disc_pct": 13.0,
+   "buy_ex": 1218.0
+  },
+  {
+   "id": "jackery-solarvault-3-pro-max-ac",
+   "sku": "6112-0012",
+   "desc": "Jackery SolarVault 3 Pro Max AC",
+   "unit": "ST",
+   "list_ex": 685.89,
+   "disc_pct": 8.0,
+   "buy_ex": 631.02
+  },
+  {
+   "id": "jackery-bp2500",
+   "sku": "6111-0001",
+   "desc": "Jackery SolarVault 3 BP2500",
+   "unit": "ST",
+   "list_ex": 428.2,
+   "disc_pct": 8.0,
+   "buy_ex": 393.94
+  },
+  {
+   "id": "jackery-solarvault-3-pro-max",
+   "sku": "6112-0013",
+   "desc": "Jackery SolarVault 3 Pro Max",
+   "unit": "ST",
+   "list_ex": 771.79,
+   "disc_pct": 8.0,
+   "buy_ex": 710.05
+  },
+  {
+   "id": "jackery-solarvault-3-pro",
+   "sku": "6112-0014",
+   "desc": "Jackery SolarVault 3 Pro",
+   "unit": "ST",
+   "list_ex": 600.0,
+   "disc_pct": 8.0,
+   "buy_ex": 552.0
+  },
+  {
+   "id": "sigenmate-2700-ultra",
+   "sku": "6091-0100",
+   "desc": "Sigenergy SigenMate 2700 Ultra",
+   "unit": "ST",
+   "list_ex": 996.0,
+   "disc_pct": 15.0,
+   "buy_ex": 846.6
+  },
+  {
+   "id": "sigenmate-bat-2700",
+   "sku": "6091-0110",
+   "desc": "Sigenergy SigenMate BAT 2700",
+   "unit": "ST",
+   "list_ex": 692.0,
+   "disc_pct": 15.0,
+   "buy_ex": 588.2
+  },
+  {
+   "id": "sigenstor-bat-6",
+   "sku": "6091-0010",
+   "desc": "Sigenergy SigenStor BAT 6.0 | Battery Module",
+   "unit": "ST",
+   "list_ex": 2264.0,
+   "disc_pct": 15.0,
+   "buy_ex": 1924.4
+  },
+  {
+   "id": "sigenstor-bat-10",
+   "sku": "6091-0015",
+   "desc": "Sigenergy SigenStor BAT 10.0 | Battery Module",
+   "unit": "ST",
+   "list_ex": 2650.0,
+   "disc_pct": 15.0,
+   "buy_ex": 2252.5
+  },
+  {
+   "id": "sigenstor-neo-bat-8",
+   "sku": "2510-0002",
+   "desc": "Sigenergy SigenStor Neo BAT 8.0 | Battery Module",
+   "unit": "ST",
+   "list_ex": 2074.36,
+   "disc_pct": 15.0,
+   "buy_ex": 1763.21
+  }
+ ]
+}
