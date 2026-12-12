@@ -24,7 +24,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -112,6 +112,37 @@ function apex_prices_apply(): void {
     wp_write('products.json', array_values($cur));
     file_put_contents($vf, $ver); flock($fp, LOCK_UN); fclose($fp);
     wp_log('apex prices ' . $ver . ' applied to ' . $n . ' products');
+}
+/* Prijsonderzoek (seed/price_research.json) eenmalig toepassen: concurrentprijzen toevoegen (bestaande winkels blijven staan)
+   en een voorgestelde verkoopprijs zetten, alleen bij producten die nog geen verkoopprijs hebben. */
+function price_research_apply(): void {
+    $src = __DIR__ . '/seed/price_research.json'; if (!is_file($src)) return;
+    $L = json_decode((string)file_get_contents($src), true); if (!$L || empty($L['items'])) return;
+    $vf = wp_dir() . '/price_research_version.txt'; $ver = (string)$L['date'];
+    if (trim((string)@file_get_contents($vf)) === $ver) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $cur = []; foreach (wp_read('products.json') as $x) $cur[$x['id']] = $x;
+    $nc = 0; $np = 0;
+    foreach ($L['items'] as $it) {
+        if (!isset($cur[$it['id']])) continue; $x = &$cur[$it['id']];
+        $have = array_map(fn($c) => mb_strtolower(trim((string)$c['shop'])), $x['comp'] ?? []);
+        foreach ($it['comp'] ?? [] as $c) if (!in_array(mb_strtolower(trim($c['shop'])), $have, true)) { $x['comp'][] = $c; $nc++; }
+        if (isset($it['price']) && (!isset($x['price']) || $x['price'] === null || $x['price'] === '')) {
+            $x['price'] = (float)$it['price']; $x['price_note'] = (string)($it['price_note'] ?? '');
+            $x['price_log'][] = ['d' => date('Y-m-d H:i'), 'p' => (float)$it['price']]; $np++;
+        }
+        $x['updated'] = date('Y-m-d'); unset($x);
+    }
+    wp_write('products.json', array_values($cur));
+    file_put_contents($vf, $ver); flock($fp, LOCK_UN); fclose($fp);
+    wp_log('price research ' . $ver . ': ' . $nc . ' concurrentprijzen, ' . $np . ' voorgestelde verkoopprijzen');
+}
+/* Waarom is een product wel of niet te koop in de winkel? */
+function visibility_reason(array $p): string {
+    if (empty($p['visible'])) return 'verborgen: met de hand uitgezet';
+    if (base_price($p) === null) return 'zichtbaar, maar zonder verkoopprijs: klant ziet "prijs op aanvraag"';
+    if (!in_stock($p)) return 'zichtbaar, niet op voorraad';
+    return 'zichtbaar en te koop';
 }
 /* Is de inkoop bij deze leverancier nog de prijs uit de prijslijst (Apex of Natec)? */
 function offer_src(array $o): ?array {
