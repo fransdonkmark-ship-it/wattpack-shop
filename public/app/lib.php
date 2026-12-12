@@ -24,7 +24,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -87,6 +87,46 @@ function natec_prices_apply(): void {
 function natec_price(array $p): ?array {
     $s = $p['price_src'] ?? null; if (!$s || ($s['supplier'] ?? '') !== 'natec') return null;
     return (base_price($p) !== null && abs(base_price($p) - (float)$s['price']) < 0.01) ? $s : null;
+}
+/* Apex-prijzen (seed/apex_prices.json) eenmalig toepassen. Apex toont ingelogd één nettoprijs per stuk: dat is de inkoop.
+   De verkoopprijs blijft staan; de inkoop krijgt een bron mee, zodat hij in beheer herkenbaar is als Apex-prijs. */
+function apex_prices_apply(): void {
+    $src = __DIR__ . '/seed/apex_prices.json'; if (!is_file($src)) return;
+    $L = json_decode((string)file_get_contents($src), true); if (!$L || empty($L['items'])) return;
+    $vf = wp_dir() . '/apex_prices_version.txt'; $ver = (string)$L['date'];
+    if (trim((string)@file_get_contents($vf)) === $ver) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $cur = []; foreach (wp_read('products.json') as $x) $cur[$x['id']] = $x;
+    $dt = date('d-m-Y', strtotime($ver)); $n = 0;
+    foreach ($L['items'] as $it) {
+        if (!isset($cur[$it['id']])) continue; $x = &$cur[$it['id']];
+        $found = false;
+        foreach ($x['offers'] as &$o) if ($o['supplier'] === 'apex') { $found = true; break; }
+        if (!$found) { $x['offers'][] = ['supplier' => 'apex', 'sku' => '', 'ref' => '', 'url' => '', 'buy_ex' => null, 'smart_delivery' => false]; $o = &$x['offers'][count($x['offers']) - 1]; }
+        $o['sku'] = $it['sku']; $o['buy_ex'] = (float)$it['buy_ex'];
+        if (empty($o['url'])) $o['url'] = 'https://apexpowersupplies.com/products/' . rawurlencode($it['handle']);
+        $o['buy_note'] = 'Apex-prijs ' . $dt . ' (nettoprijs partneraccount)';
+        $o['price_src'] = ['supplier' => 'apex', 'date' => $ver, 'buy_ex' => (float)$it['buy_ex']];
+        unset($o); $x['updated'] = date('Y-m-d'); unset($x); $n++;
+    }
+    wp_write('products.json', array_values($cur));
+    file_put_contents($vf, $ver); flock($fp, LOCK_UN); fclose($fp);
+    wp_log('apex prices ' . $ver . ' applied to ' . $n . ' products');
+}
+/* Is de inkoop bij deze leverancier nog de prijs uit de prijslijst (Apex of Natec)? */
+function offer_src(array $o): ?array {
+    $s = $o['price_src'] ?? null;
+    if (!$s && $o['supplier'] === 'natec' && !empty($o['buy_note']) && str_starts_with($o['buy_note'], 'Natec-prijslijst')) return ['supplier' => 'natec'];
+    if (!$s || $o['buy_ex'] === null) return null;
+    return abs((float)$o['buy_ex'] - (float)$s['buy_ex']) < 0.01 ? $s : null;
+}
+function apex_price(array $p): ?array { foreach ($p['offers'] ?? [] as $o) if ($o['supplier'] === 'apex' && ($s = offer_src($o))) return $s; return null; }
+/* Goedkoopste leverancier (laagste inkoop), alleen als minstens twee leveranciers een inkoopprijs hebben. */
+function cheapest_supplier(array $p): ?string {
+    $c = array_filter($p['offers'] ?? [], fn($o) => $o['buy_ex'] !== null && $o['buy_ex'] !== '');
+    if (count($c) < 2) return null;
+    usort($c, fn($a, $b) => (float)$a['buy_ex'] <=> (float)$b['buy_ex']);
+    return (float)$c[0]['buy_ex'] < (float)$c[1]['buy_ex'] - 0.004 ? $c[0]['supplier'] : 'gelijk';
 }
 function wp_read(string $name, $def = []) { $f = wp_dir() . '/' . $name; if (!is_file($f)) return $def; $j = json_decode((string)file_get_contents($f), true); return is_array($j) ? $j : $def; }
 function wp_write(string $name, array $d): void {
