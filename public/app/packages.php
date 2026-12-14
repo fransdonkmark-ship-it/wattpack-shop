@@ -14,6 +14,8 @@ function pkg_parts(array $p, ?array $map = null): array {
     foreach ($p['bundle'] ?? [] as $b) { $x = $map[$b['id'] ?? ''] ?? null; if ($x && !is_pkg($x)) $out[] = ['p' => $x, 'qty' => max(1, (int)($b['qty'] ?? 1))]; }
     return $out;
 }
+/* Soort batterij van het pakket: die van het eerste batterij-onderdeel (stekker of thuis). */
+function pkg_kind(array $p): string { foreach (pkg_parts($p) as $pt) if (in_array($pt['p']['type'] ?? '', ['stekker', 'thuis'], true)) return $pt['p']['type']; return ''; }
 function pkg_complete(array $p): bool { return $p['bundle'] && count(pkg_parts($p)) === count($p['bundle']); }
 
 /* Velden die een pakket van zijn onderdelen overneemt. Alleen wat in het pakket zelf leeg is, wordt ingevuld,
