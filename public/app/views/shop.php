@@ -14,7 +14,7 @@ $PR = ['0' => [0, 1000], '1' => [1000, 2000], '2' => [2000, 3000], '3' => [3000,
 $KW = ['0' => [0, 3], '1' => [3, 6], '2' => [6, 7.5], '3' => [7.5, 10], '4' => [10, INF]];
 $match = function ($p, $skip = '') use ($type, $brandSel, &$pr, &$kw, $func, $q, &$stk, $PR, $KW) {
     if ($type === 'bat' && !in_array($p['type'], ['pakket', 'stekker', 'thuis'], true)) return false;
-    if (in_array($type, WP_TYPES, true) && $p['type'] !== $type) return false;
+    if (in_array($type, WP_TYPES, true) && $p['type'] !== $type && !(is_pkg($p) && in_array($type, ['stekker', 'thuis'], true) && pkg_kind($p) === $type)) return false;   // pakketten ook bij stekker- of thuisbatterijen
     if ($brandSel && !in_array($p['brand'], $brandSel, true)) return false;
     if ($func && $p['func'] !== $func) return false;
     $now = price_now($p); $cap = (float)($p['cap_kwh'] ?? 0);
@@ -51,7 +51,7 @@ page_head($title . ' · wattpack', t('shop_p'), 'p-shop');
     <div class="shop-title"><h1><?= h($title) ?></h1><?php if (in_array($type, ['bat', 'stekker', 'thuis', 'pakket'], true)): ?><nav class="hlogos" aria-label="<?= t('f_brand') ?>"><?php foreach (array_keys(brands()) as $bn): ?><a href="<?= brand_url($bn) ?>" title="<?= h($bn) ?>"><?= brand_logo($bn, 'hlogo') ?></a><?php endforeach; ?></nav><?php endif; ?></div>
     <p class="muted"><?= $type === 'pakket' ? t('pkg_p') : (vat_on() ? t('shop_p') : t('shop_p_kor')) ?></p>
     <nav class="seg" aria-label="<?= t('f_type') ?>">
-      <?php foreach (['bat' => (lang() === 'en' ? 'All batteries' : 'Alle batterijen'), 'pakket' => t('types_pakket'), 'stekker' => t('types_stekker'), 'thuis' => t('types_thuis'), 'uitbreiding' => t('types_uitbreiding'), 'omvormer' => t('types_omvormer'), 'accessoire' => t('types_accessoire')] as $k => $lab): ?>
+      <?php foreach (['bat' => (lang() === 'en' ? 'All batteries' : 'Alle batterijen'), 'stekker' => t('types_stekker'), 'thuis' => t('types_thuis'), 'uitbreiding' => t('types_uitbreiding'), 'pakket' => t('types_pakket'), 'omvormer' => t('types_omvormer'), 'accessoire' => t('types_accessoire')] as $k => $lab): ?>
         <a href="<?= $qs(['type' => $k, 'func' => $k === 'accessoire' ? $func : '']) ?>"<?= $type === $k ? ' aria-current="true"' : '' ?>><?= h($lab) ?></a>
       <?php endforeach; ?>
     </nav>

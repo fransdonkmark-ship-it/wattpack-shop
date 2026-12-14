@@ -31,8 +31,7 @@ function page_head(string $title, string $desc = '', string $bodyClass = '', arr
   <div class="wrap top-in">
     <a class="logo" href="<?= u() ?>" aria-label="wattpack home"><img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="150" height="41"><span class="logo-cat" aria-hidden="true"></span></a>
     <nav class="nav" aria-label="<?= t('menu') ?>" id="nav">
-      <a href="<?= u('shop') ?>"<?= (str_starts_with($path, 'shop') && ($_GET['type'] ?? '') !== 'pakket') || str_starts_with($path, 'product') ? ' aria-current="page"' : '' ?>><?= t('nav_shop') ?></a>
-      <a href="<?= u('pakketten') ?>"<?= $path === 'pakketten' || ($_GET['type'] ?? '') === 'pakket' ? ' aria-current="page"' : '' ?>><?= t('nav_pkg') ?></a>
+      <a href="<?= u('shop') ?>"<?= str_starts_with($path, 'shop') || $path === 'pakketten' || str_starts_with($path, 'product') ? ' aria-current="page"' : '' ?>><?= t('nav_shop') ?></a>
       <a href="<?= u('calculator') ?>"<?= $path === 'calculator' ? ' aria-current="page"' : '' ?>><?= t('nav_calc') ?></a>
       <a href="<?= u('tips') ?>"<?= $path === 'tips' ? ' aria-current="page"' : '' ?>><?= t('nav_tips') ?></a>
       <a href="<?= u('acties') ?>"<?= $path === 'acties' ? ' aria-current="page"' : '' ?>><?= t('nav_actions') ?></a>
