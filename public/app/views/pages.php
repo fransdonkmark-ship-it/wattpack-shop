@@ -76,6 +76,7 @@ function legal_page(string $page): void {
         $T = $en ? ['Privacy', "<p class=\"lead\">We only collect what we need to deliver your order, and we never sell it.</p>$id
 <h2>What and why</h2><ul><li><b>Order:</b> name, address, email, phone, delivery details and order. Needed to perform the contract.</li>
 <li><b>Payment:</b> handled by Mollie B.V. We receive the payment status, not your bank details.</li>
+<li><b>Visitor statistics:</b> we count visits without cookies. We do not store IP addresses; we only keep totals per day, such as which pages are viewed and from which country.</li>
 <li><b>Delivery:</b> we use your name, address, phone and email only to agree the delivery moment and deliver your order. If a carrier brings it, we share only what they need for that.</li>
 <li><b>Offers newsletter:</b> only your email address, only with your consent (double opt-in). Unsubscribe via the link in every email.</li></ul>
 <h2>How long</h2><p>Order data: 7 years (tax obligation). Newsletter: until you unsubscribe.</p>
@@ -84,6 +85,7 @@ function legal_page(string $page): void {
         : ['Privacy', "<p class=\"lead\">We verzamelen alleen wat nodig is om je bestelling te leveren, en we verkopen niets door.</p>$id
 <h2>Wat en waarom</h2><ul><li><b>Bestelling:</b> naam, adres, e-mail, telefoon, bezorggegevens en bestelling. Nodig om de koop uit te voeren.</li>
 <li><b>Betaling:</b> loopt via Mollie B.V. Wij krijgen de status van de betaling, niet je bankgegevens.</li>
+<li><b>Bezoekersstatistieken:</b> we tellen bezoeken zonder cookies. We bewaren geen IP-adressen, alleen totalen per dag, zoals welke pagina's bekeken worden en uit welk land.</li>
 <li><b>Bezorging:</b> we gebruiken naam, adres, telefoon en e-mail alleen om een aflevermoment af te spreken en je bestelling af te leveren. Brengt een vervoerder hem, dan delen we alleen wat die daarvoor nodig heeft.</li>
 <li><b>Nieuwsbrief over acties:</b> alleen je e-mailadres, alleen met je toestemming (dubbele bevestiging). Afmelden via de link in elke mail.</li></ul>
 <h2>Hoe lang</h2><p>Bestelgegevens: 7 jaar (fiscale bewaarplicht). Nieuwsbrief: tot je je afmeldt.</p>

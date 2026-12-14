@@ -1,0 +1,5 @@
+ip4.bin en ip6.bin zijn een compacte omzetting van geo-whois-asn-country
+(https://github.com/sapics/ip-location-db), licentie CC0 1.0.
+Bron van de gegevens: de regionale internetregisters (RIR) en NRO.
+Opbouw: per regel het begin van een adresblok (IPv4: 4 bytes, IPv6: eerste 8 bytes, big-endian)
+gevolgd door de landcode (2 tekens, "--" = niet toegewezen). Opnieuw maken: tools/geo/build.py.

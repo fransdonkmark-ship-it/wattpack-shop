@@ -66,6 +66,14 @@ if ($page === 'nieuwsbrief') {
 
 /* ---------- pagina's ---------- */
 $views = __DIR__ . '/app/views/';
+/* bezoek tellen (zonder cookies) nadat de pagina naar de bezoeker is gestuurd */
+register_shutdown_function(function () use ($page, $arg) {
+    try {
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+        require_once __DIR__ . '/app/stats.php'; stats_track((string)$page, (string)$arg);
+    } catch (Throwable $e) { }
+});
 switch ($page) {
     case '': require $views . 'home.php'; break;
     case 'shop': require $views . 'shop.php'; break;
