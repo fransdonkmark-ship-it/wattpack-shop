@@ -233,7 +233,7 @@ function ahead(string $title): void {
 <body class="<?= $in ? 'in' : 'out' ?>">
 <?php if ($in): ?>
 <header class="bar"><a class="lg" href="/beheer/"><img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="120"><span>beheer</span></a>
-<nav><?php foreach (['dash' => 'Overzicht', 'producten' => 'Producten', 'markt' => 'Marktprijzen', 'bestellingen' => 'Bestellingen', 'acties' => 'Acties', 'merken' => 'Merken', 'posters' => 'Posters', 'nieuwsbrief' => 'Nieuwsbrief', 'leveranciers' => 'Leveranciers', 'instellingen' => 'Instellingen'] as $k => $l): ?>
+<nav><?php foreach (['dash' => 'Overzicht', 'producten' => 'Producten', 'markt' => 'Marktprijzen', 'bestellingen' => 'Bestellingen', 'acties' => 'Acties', 'merken' => 'Merken', 'bezoekers' => 'Bezoekers', 'posters' => 'Posters', 'nieuwsbrief' => 'Nieuwsbrief', 'leveranciers' => 'Leveranciers', 'instellingen' => 'Instellingen'] as $k => $l): ?>
 <a href="/beheer/?p=<?= $k ?>"<?= ($p === $k || ($k === 'producten' && $p === 'product') || ($k === 'bestellingen' && $p === 'bestelling')) ? ' class="on"' : '' ?>><?= $l ?></a><?php endforeach; ?>
 <a href="<?= h(shop_url()) ?>/nl/" target="_blank" rel="noopener">Winkel ↗</a><a href="/beheer/?p=uit">Uitloggen</a></nav></header>
 <?php if (!live()): ?><div class="tb">Testmodus: betalingen zijn testbetalingen<?= settings()['mollie_test_key'] ? '' : ', en er is nog geen Mollie-testsleutel' ?>.<?= legal_ready() ? '' : ' KvK en adres ontbreken nog.' ?></div><?php endif; ?>
@@ -557,6 +557,37 @@ case 'leveranciers':
         foreach (['ship_ex' => 'Verzending per order / 1e batterij (excl.)', 'ship_extra_ex' => 'Per extra batterij', 'ship_heavy_ex' => 'Batterij > 65 kg', 'ship_heavy_extra_ex' => 'Per extra zware batterij', 'ship_inverter_ex' => 'Omvormer toeslag'] as $f => $l) if (array_key_exists($f, $x)) echo '<label>' . $l . '<input name="' . $f . '" value="' . h((string)$x[$f]) . '" inputmode="decimal"></label>';
         echo '</div><label>Voorwaarden drempellevering / dropship<textarea name="dropship" rows="5">' . h($x['dropship'] ?? '') . '</textarea></label><label>Eigen notities<textarea name="notes" rows="2">' . h($x['notes'] ?? '') . '</textarea></label>' . (!empty($x['kvk']) ? '<p class="mut">KvK ' . h($x['kvk']) . '</p>' : '') . (!empty($x['form']) ? '<p><a href="' . h($x['form']) . '" target="_blank" rel="noopener noreferrer">Formulier drempellevering ↗</a></p>' : '') . '<button class="b b-amb">Opslaan</button></form>';
     }
+    afoot(); break;
+
+case 'bezoekers':
+    require_once dirname(__DIR__) . '/app/stats.php';
+    ahead('Bezoekers'); $days = in_array((int)($_GET['d'] ?? 30), [1, 7, 30, 90, 365], true) ? (int)($_GET['d'] ?? 30) : 30; $S = stats_range($days);
+    echo '<h1>Bezoekers</h1><p class="mut">Geteld zonder cookies en zonder IP-adressen op te slaan. Zoekmachines, bots en jijzelf (ingelogd in beheer) tellen niet mee. Een bezoeker telt één keer per dag.</p>';
+    echo '<p class="per">'; foreach ([1 => 'Vandaag', 7 => '7 dagen', 30 => '30 dagen', 90 => '90 dagen', 365 => 'Jaar'] as $k => $l) echo '<a class="b b-sm' . ($k === $days ? ' b-amb' : '') . '" href="?p=bezoekers&d=' . $k . '">' . $l . '</a> '; echo '</p>';
+    echo '<div class="tiles"><div class="tile"><b>' . number_format($S['visitors'], 0, ',', '.') . '</b>bezoekers</div><div class="tile"><b>' . number_format($S['views'], 0, ',', '.') . '</b>paginaweergaven</div><div class="tile"><b>' . ($S['visitors'] ? number_format($S['views'] / $S['visitors'], 1, ',', '.') : '0') . '</b>pagina\'s per bezoeker</div></div>';
+    if ($days > 1) {
+        $mx = max(1, max(array_map(fn($x) => $x[0], $S['daily'])));
+        echo '<section class="card"><h2>Bezoekers per dag</h2><div class="sbars">';
+        foreach ($S['daily'] as $day => [$v, $pv]) echo '<div class="sbar" title="' . date('j-n', strtotime($day)) . ': ' . $v . ' bezoekers, ' . $pv . ' weergaven"><i style="height:' . round($v / $mx * 100) . '%"></i></div>';
+        echo '</div><div class="sbar-x mut"><span>' . date('j-n', strtotime(array_key_first($S['daily']))) . '</span><span>vandaag</span></div></section>';
+    }
+    $tbl = function (string $title, array $rows, callable $label, int $n = 15, string $unit = 'weergaven') {
+        $tot = array_sum($rows) ?: 1;
+        echo '<section class="card"><h2>' . h($title) . '</h2>';
+        if (!$rows) { echo '<p class="mut">Nog geen gegevens.</p></section>'; return; }
+        echo '<table class="t"><tbody>';
+        foreach (array_slice($rows, 0, $n, true) as $k => $c) echo '<tr><td>' . $label((string)$k) . '</td><td class="r nw">' . $c . '</td><td class="r mut nw">' . round($c / $tot * 100) . '%</td></tr>';
+        echo '</tbody></table><p class="mut small">Aantal ' . $unit . '.</p></section>';
+    };
+    $PP = products();
+    echo '<div class="g2">';
+    $tbl('Populairste pagina\'s', $S['pages'], fn($k) => '<a href="' . h(shop_url()) . '/nl' . h($k === '/' ? '/' : $k) . '" target="_blank" rel="noopener">' . h($k) . '</a>');
+    $tbl('Merken', $S['brands'], fn($k) => h(brands()[$k]['name'] ?? $k), 15, 'weergaven van merk- en productpagina\'s');
+    $tbl('Populairste producten', $S['products'], fn($k) => isset($PP[$k]) ? '<a href="?p=product&id=' . h(rawurlencode($k)) . '">' . h(p_name($PP[$k])) . '</a>' : h($k));
+    $tbl('Landen', $S['countries'], fn($k) => h(country_name($k)), 15, 'bezoekers');
+    $tbl('Waar komen ze vandaan', $S['refs'], fn($k) => h($k === '(direct)' ? 'Direct of onbekend' : $k), 15, 'bezoekers');
+    $tbl('Apparaat', $S['devices'], fn($k) => h(ucfirst($k)), 5, 'bezoekers');
+    echo '</div><p class="mut small">Landen worden bepaald met de vrije IP-landentabel geo-whois-asn-country (CC0). Bij mobiel internet of een VPN kan het land soms afwijken.</p>';
     afoot(); break;
 
 case 'merken':
