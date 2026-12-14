@@ -30,6 +30,9 @@ function retour_handle(): array {
     if (!csrf_ok()) $err[] = t('rt_err_sess');
     if (($_POST['website'] ?? '') !== '') $err[] = t('rt_err_sess');
     foreach (['name', 'address', 'items'] as $k) if ($v[$k] === '') $err[] = t('rt_err_' . $k);
+    $v['order'] = strtoupper(preg_replace('/\s+/', '', $v['order']));
+    if ($v['order'] === '') $err[] = t('rt_err_order');
+    elseif (!order_ok($v['order']) || !order($v['order'])) $err[] = t('rt_err_order_nf');
     if (!filter_var($v['email'], FILTER_VALIDATE_EMAIL)) $err[] = t('rt_err_email');
     foreach (retour_q() as $k => [, $opts]) if ($v[$k] !== '' && !isset($opts[$v[$k]])) $v[$k] = '';
     if (!$err && !rate('retour_' . ip(), 5, 3600)) $err[] = t('rt_err_rate');
@@ -60,9 +63,9 @@ function retour_form(): string {
     $o = '<form class="rtform" id="retour" method="post" action="' . h(u('herroeping')) . '#retour" novalidate>';
     if ($err) $o .= '<div class="note note-err"><ul>' . implode('', array_map(fn($e) => '<li>' . h($e) . '</li>', array_unique($err))) . '</ul></div>';
     $o .= '<input type="hidden" name="csrf" value="' . h(csrf()) . '"><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">';
-    $in = fn($k, $type = 'text', $req = true, $ac = '') => '<label class="fld"><span>' . h(t('rt_' . $k)) . ($req ? '' : ' <em class="muted">' . h(t('rt_opt')) . '</em>') . '</span><input type="' . $type . '" name="' . $k . '" value="' . h($v[$k]) . '"' . ($req ? ' required' : '') . ($ac ? ' autocomplete="' . $ac . '"' : '') . '></label>';
+    $in = fn($k, $type = 'text', $req = true, $ac = '') => '<label class="fld"><span>' . h(t('rt_' . $k)) . ($req ? '' : ' <em class="muted">' . h(t('rt_opt')) . '</em>') . '</span><input type="' . $type . '" name="' . $k . '" value="' . h($v[$k]) . '"' . ($req ? ' required' : '') . ($ac ? ' autocomplete="' . $ac . '"' : '') . ($k === 'order' ? ' placeholder="WP-…"' : '') . '></label>';
     $o .= '<fieldset><legend>' . h(t('rt_who')) . '</legend><div class="rt-2">' . $in('name', 'text', true, 'name') . $in('email', 'email', true, 'email') . '</div>' . $in('address', 'text', true, 'street-address') . '</fieldset>';
-    $o .= '<fieldset><legend>' . h(t('rt_what')) . '</legend><div class="rt-3">' . $in('order', 'text', false) . $in('ordered', 'date', false) . $in('received', 'date', false) . '</div>';
+    $o .= '<fieldset><legend>' . h(t('rt_what')) . '</legend><div class="rt-3">' . $in('order', 'text', true) . $in('ordered', 'date', false) . $in('received', 'date', false) . '</div>';
     $o .= '<label class="fld"><span>' . h(t('rt_items')) . '</span><textarea name="items" rows="2" required>' . h($v['items']) . '</textarea></label></fieldset>';
     $o .= '<fieldset><legend>' . h(t('rt_state')) . ' <em class="muted">' . h(t('rt_opt')) . '</em></legend><p class="small muted">' . h(t('rt_state_p')) . '</p>';
     foreach (retour_q() as $k => [$q, $opts]) {

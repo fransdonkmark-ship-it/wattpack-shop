@@ -25,6 +25,7 @@ page_head(t('th_h') . ' · wattpack', '', 'p-thanks');
       <h1><?= t('th_h') ?></h1><p class="lead"><?= t('th_open') ?></p>
     <?php endif; ?>
     <dl class="specs small"><div><dt><?= t('th_code') ?></dt><dd><?= h($o['code']) ?></dd></div><div><dt><?= t('total') ?></dt><dd><?= eur($o['total']) ?></dd></div></dl>
+    <?php if ($st === 'paid'): ?><p><a class="btn btn-ghost" href="/factuur?o=<?= h(rawurlencode($o['code'])) ?>&amp;t=<?= h(rawurlencode($o['token'])) ?>" target="_blank" rel="noopener"><?= lang() === 'en' ? 'Download invoice (PDF)' : 'Download je factuur (PDF)' ?></a> <span class="muted small"><?= lang() === 'en' ? 'Also attached to your confirmation email.' : 'Je krijgt hem ook in je bevestigingsmail.' ?></span></p><?php endif; ?>
     <?php if ($st === 'paid'): ?>
     <div class="th-next"><img src="/assets/img/kat-rond.webp" alt="<?= t('mascot_alt') ?>" width="110" height="110"><div><h2 class="h3"><?= t('th_next') ?></h2><p><?= t('th_next_p', h(settings()['delivery_days'])) ?></p></div></div>
     <?php endif; ?>
