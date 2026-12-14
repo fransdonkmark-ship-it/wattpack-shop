@@ -331,9 +331,8 @@ case 'dash':
     echo '<a class="tile" href="?p=producten&f=noprice"><b>' . count($noPrice) . '</b>batterijen zichtbaar zonder prijs</a>';
     echo '<a class="tile" href="?p=producten&f=nobuy"><b>' . count($noBuy) . '</b>met prijs maar zonder inkoopprijs</a>';
     echo '<a class="tile" href="?p=producten&f=noimg"><b>' . count($imgs) . '</b>zichtbaar zonder foto</a>';
-    echo '</div><h2>Nog te doen voor livegang</h2><ul class="todo">';
-    $chk = [[legal_ready(), 'KvK-nummer en vestigingsadres invullen', 'instellingen'], [settings()['mollie_test_key'] !== '', 'Mollie-testsleutel invullen en testbetaling doen', 'instellingen'],
-        [settings()['mollie_live_key'] !== '', 'Mollie-livesleutel invullen', 'instellingen'], [!$noBuy, 'Inkoopprijzen invullen (dan zie je je marge)', 'producten'],
+    echo '</div><h2>' . (live() ? 'Livegang: de winkel is live en neemt echte bestellingen aan' : 'Nog te doen voor livegang') . '</h2><ul class="todo">';
+    $chk = [[legal_ready(), 'KvK-nummer en vestigingsadres invullen', 'instellingen'], [settings()['mollie_live_key'] !== '', 'Mollie-livesleutel invullen', 'instellingen'], [!$noBuy, 'Inkoopprijzen invullen (dan zie je je marge)', 'producten'],
         [count($imgs) < 10, 'Toestemming voor productfoto\'s vragen en foto\'s toevoegen', 'producten'], [settings()['mode'] === 'live', 'Winkel op live zetten', 'instellingen']];
     foreach ($chk as [$ok, $t, $l]) echo '<li class="' . ($ok ? 'done' : '') . '"><a href="?p=' . $l . '">' . h($t) . '</a></li>';
     echo '</ul>'; afoot(); break;
