@@ -1,6 +1,6 @@
 <?php
 $c = cart_lines();
-if (!$c['lines']) { header('Location: ' . u('winkelmand'), true, 303); exit; }
+if (!$c['lines'] || !empty($c['acc_only'])) { header('Location: ' . u('winkelmand'), true, 303); exit; }
 $s = settings();
 /* testbestellingen alleen voor jou (ingelogd geweest in beheer op dit apparaat), zodat bezoekers geen nepbestelling plaatsen */
 $open = live() || ($s['mode'] !== 'live' && $s['mollie_test_key'] !== '' && tester());

@@ -25,7 +25,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -179,6 +179,29 @@ function margin_rule_apply(): void {
     file_put_contents($vf, WP_MARGIN_RULE); flock($fp, LOCK_UN); fclose($fp);
     wp_log('prijsregel 20% marge: ' . $np . ' verkoopprijzen aangepast, ' . $nh . ' producten zonder inkoop verborgen');
 }
+/* Prijsregel van 14-12-2026 (eenmalig, wens Mark): elk product minimaal 15% marge NA verzendkosten.
+   Ligt de prijs al hoger, dan blijft hij staan. Twee producten die bij de concurrent veel goedkoper zijn, gaan uit de winkel. */
+const WP_MARGIN_RULE2 = '2026-12-14-15pct-netto';
+function margin_rule2_apply(): void {
+    $vf = wp_dir() . '/margin_rule2_version.txt';
+    if (trim((string)@file_get_contents($vf)) === WP_MARGIN_RULE2) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $cur = wp_read('products.json'); $np = 0; $nh = 0; $log = [];
+    foreach ($cur as &$x) {
+        if (in_array($x['id'], ['anker-solarbank-4-e5000-pro', 'hyxi-halo-3'], true) && !empty($x['visible'])) {
+            $x['visible'] = false; $x['hidden_reason'] = 'concurrent veel goedkoper dan inkoop + verzending (14-12-2026)'; $nh++; continue;
+        }
+        $min = min_price($x); $old = base_price($x);
+        if ($min === null || $old === null || $old >= $min) continue;
+        $x['price'] = $min; $x['price_log'][] = ['d' => date('Y-m-d H:i'), 'p' => $min]; $x['price_log'] = array_slice($x['price_log'], -60);
+        $x['price_note'] = 'prijsregel 14-12-2026: minimaal 15% marge na verzending (was € ' . number_format($old, 0, ',', '.') . ')';
+        $x['updated'] = date('Y-m-d'); $np++; $log[] = $x['id'] . ' ' . $old . '->' . $min;
+    }
+    unset($x);
+    wp_write('products.json', $cur); products(true);
+    file_put_contents($vf, WP_MARGIN_RULE2); flock($fp, LOCK_UN); fclose($fp);
+    wp_log('prijsregel 15% netto: ' . $np . ' prijzen verhoogd, ' . $nh . ' verborgen. ' . implode(', ', $log));
+}
 /* Waarom is een product wel of niet te koop in de winkel? */
 function visibility_reason(array $p): string {
     if (empty($p['visible'])) return 'verborgen: ' . ($p['hidden_reason'] ?? 'met de hand uitgezet');
@@ -289,12 +312,32 @@ function best_offer(array $p): ?array {
     }
     return $best;
 }
+/* Verzendkosten (excl. btw) als dit product los bij de leverancier wordt besteld en naar de klant gaat.
+   Accessoires gaan mee met de batterij en kosten dan niets extra. */
+function ship_cost_ex(array $p, ?array $o = null): float {
+    $o = $o ?? best_offer($p); if (!$o || ($p['type'] ?? '') === 'accessoire') return 0.0;
+    $cfg = suppliers()[$o['supplier']] ?? [];
+    if ($o['supplier'] === 'natec') {
+        if (($p['type'] ?? '') === 'omvormer') return (float)($cfg['ship_ex'] ?? 70) + (float)($cfg['ship_inverter_ex'] ?? 10);
+        $heavy = ($p['type'] ?? '') === 'thuis' || (float)($p['weight_kg'] ?? 0) > 65;
+        return (float)($heavy ? ($cfg['ship_heavy_ex'] ?? 90) : ($cfg['ship_ex'] ?? 70));
+    }
+    return (float)($cfg['ship_ex'] ?? 80);
+}
+/* Marge per product: eur en pct zijn NA verzendkosten (wat je echt overhoudt); gross_* is zonder verzending. */
 function margin(array $p): ?array {
     $o = best_offer($p); $pr = base_price($p);
     if (!$o || $o['buy_ex'] === null || $o['buy_ex'] === '' || $pr === null) return null;
-    $sale_ex = ex_vat($pr); $buy = (float)$o['buy_ex'];
-    $m = $sale_ex - $buy;
-    return ['sale_ex' => $sale_ex, 'buy' => $buy, 'eur' => $m, 'pct' => $sale_ex > 0 ? $m / $sale_ex * 100 : 0, 'supplier' => $o['supplier']];
+    $sale_ex = ex_vat($pr); $buy = (float)$o['buy_ex']; $ship = ship_cost_ex($p, $o);
+    $g = $sale_ex - $buy; $m = $g - $ship;
+    return ['sale_ex' => $sale_ex, 'buy' => $buy, 'ship' => $ship, 'eur' => $m, 'pct' => $sale_ex > 0 ? $m / $sale_ex * 100 : 0,
+        'gross_eur' => $g, 'gross_pct' => $sale_ex > 0 ? $g / $sale_ex * 100 : 0, 'supplier' => $o['supplier']];
+}
+/* Laagste verkoopprijs (incl. btw) waarbij je na inkoop en verzending minstens WP_MIN_MARGIN % overhoudt. */
+const WP_MIN_MARGIN = 15;
+function min_price(array $p): ?float {
+    $o = best_offer($p); if (!$o || $o['buy_ex'] === null || $o['buy_ex'] === '') return null;
+    return (float)ceil(round(((float)$o['buy_ex'] + ship_cost_ex($p, $o)) / (1 - WP_MIN_MARGIN / 100) * (1 + vat_rate() / 100), 4));
 }
 function comp_low(array $p): ?array { $low = null; foreach ($p['comp'] ?? [] as $c) if ($c['price'] !== null && ($low === null || $c['price'] < $low['price'])) $low = $c; return $low; }
 function p_name(array $p): string { return $p['brand'] . ' ' . $p['name']; }
@@ -370,7 +413,9 @@ function cart_lines(bool $pickup = false): array {
     if ($s['free_from'] > 0 && $tot >= (float)$s['free_from']) $ship = 0.0;
     if (!$lines || $pickup) $ship = 0.0;
     $total = $tot + $ship;
-    return ['lines' => $lines, 'sub' => $tot, 'ship' => $ship, 'total' => $total, 'vat' => vat_on() ? $total - $total / (1 + vat_rate() / 100) : 0.0];
+    /* alleen accessoires: de levering kost meer dan het oplevert, dus alleen samen met een batterij of omvormer */
+    $acc_only = $lines && !array_filter($lines, fn($l) => ($l['p']['type'] ?? '') !== 'accessoire');
+    return ['lines' => $lines, 'sub' => $tot, 'ship' => $ship, 'total' => $total, 'vat' => vat_on() ? $total - $total / (1 + vat_rate() / 100) : 0.0, 'acc_only' => $acc_only];
 }
 function cart_count(): int { return array_sum(cart()); }
 
