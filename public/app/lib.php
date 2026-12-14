@@ -301,6 +301,8 @@ function tester_token(): string { return hash_hmac('sha256', 'wattpack-tester', 
 /* link uit beheer die op het winkeladres zelf de testcookie zet (geldig 1 tot 2 uur) */
 function tester_link_token(int $hoursAgo = 0): string { return substr(hash_hmac('sha256', 'testlink|' . (intdiv(time(), 3600) - $hoursAgo), (string)settings()['pass_hash']), 0, 32); }
 function tester(): bool { return settings()['pass_hash'] !== '' && hash_equals(tester_token(), (string)($_COOKIE['wp_tester'] ?? '')); }
+/* Winkel staat open voor bezoekers en Google (modus live, KvK en adres ingevuld), ook als betalen nog op test staat. */
+function site_open(): bool { return settings()['mode'] === 'live' && legal_ready(); }
 function live(): bool { return settings()['mode'] === 'live' && legal_ready() && settings()['mollie_live_key'] !== ''; }
 function base_url(): string {
     $b = settings()['base_url']; if ($b) return rtrim($b, '/');
