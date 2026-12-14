@@ -597,3 +597,11 @@ dl.m-num dd:not(:has(b)){font-weight:700}
 .kn-table th,.kn-table td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .kn-table th{font-family:var(--fh);background:var(--a);color:var(--m)}.kn-table tr:nth-child(even) td{background:rgba(0,0,0,.025)}
 @media (max-width:560px){.kn-table{font-size:.85rem}.kn-table th,.kn-table td{padding:7px 6px}}
+/* ronde 7: retourformulier */
+.rtform{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:22px 22px 26px;margin:10px 0 24px}
+.rtform fieldset{border:0;padding:0;margin:0 0 18px}.rtform legend{font:700 1.15rem var(--fh);margin-bottom:10px;padding:0}
+.rtform input[type=text],.rtform input[type=email],.rtform input[type=date],.rtform textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid #C7CED3;border-radius:10px;background:#fff}
+.rtform textarea{resize:vertical}.rtform .hp{position:absolute;left:-9999px;width:1px;height:1px}
+.rt-2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.rt-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px}
+.rt-done{margin:10px 0 24px}
+@media (max-width:640px){.rt-2,.rt-3{grid-template-columns:1fr}.rtform{padding:16px}}
