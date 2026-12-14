@@ -68,7 +68,7 @@ page_head(t('co_h') . ' · wattpack', '', 'p-checkout');
         <fieldset><legend><?= t('co_you') ?></legend>
           <label class="fld"><span><?= t('co_name') ?></span><input name="name" value="<?= h($v['name']) ?>" autocomplete="name" required<?= $f('name') ?>></label>
           <div class="fld2">
-            <label class="fld"><span><?= t('co_email') ?></span><input type="email" name="email" value="<?= h($v['email']) ?>" autocomplete="email" required<?= $f('email') ?>></label>
+            <label class="fld"><span><?= t('co_email') ?></span><input type="email" name="email" value="<?= h($v['email']) ?>" autocomplete="email" required<?= $f('email') ?>><small class="muted"><?= t('co_email_h', h(settings()['email'])) ?></small></label>
             <label class="fld"><span><?= t('co_phone') ?></span><input type="tel" name="phone" value="<?= h($v['phone']) ?>" autocomplete="tel" required<?= $f('phone') ?>><small class="muted"><?= t('co_phone_h') ?></small></label>
           </div>
         </fieldset>

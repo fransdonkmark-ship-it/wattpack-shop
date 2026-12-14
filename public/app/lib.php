@@ -243,7 +243,7 @@ function settings(): array {
         'vat_rate' => 21, 'admin_show' => 'incl',
         'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'delivery_days' => '5 tot 7 werkdagen', 'pickup' => true,
         'mode' => 'test', 'mollie_test_key' => '', 'mollie_live_key' => '', 'mollie_methods' => [], 'mollie_methods_at' => 0,
-        'mail_from' => 'info@wattpack.nl', 'admin_email' => 'info@wattnexus.nl',
+        'mail_from' => 'info@wattpack.nl', 'admin_email' => 'info@wattnexus.nl', 'smtp_pass' => '', 'smtp_host' => '',
         'base_url' => '', 'pass_hash' => '', 'setup_token' => '', 'setup_until' => 0, 'devices' => [],
         'instagram' => '', 'facebook' => '', 'noindex' => true,
         'review_name' => '', 'review_url' => '', 'review_score' => '', 'review_count' => '',
@@ -499,24 +499,53 @@ function sync_payment(array &$o): void {
 }
 
 /* ---------- mail ---------- */
-/* $att: lijst van [bestandsnaam, inhoud, mime-type] die als bijlage meegaan. */
+/* Mail versturen. Met een mailboxwachtwoord in de instellingen gaat de mail via de echte mailbox
+   (smtp.hostinger.com, met DKIM-handtekening en SPF van wattpack.nl), zodat hij veel minder snel in de spam
+   belandt. Zonder wachtwoord, of als dat mislukt, valt de site terug op PHP mail().
+   $att: lijst van [bestandsnaam, inhoud, mime-type] die als bijlage meegaan. */
 function send_mail(string $to, string $subject, string $text, array $att = []): bool {
     $s = settings(); $from = $s['mail_from'] ?: 'info@wattpack.nl';
-    $headers = "From: Wattpack <{$from}>\r\nReply-To: {$s['email']}\r\nMIME-Version: 1.0\r\n";
+    $dom = substr(strrchr($from, '@'), 1) ?: 'wattpack.nl';
+    $subj = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+    $H = ['From' => 'Wattpack <' . $from . '>', 'Reply-To' => $s['email'] ?: $from, 'Date' => date('r'),
+        'Message-ID' => '<' . bin2hex(random_bytes(12)) . '@' . $dom . '>', 'MIME-Version' => '1.0', 'X-Mailer' => 'wattpack'];
     if ($att) {
         $b = 'wp' . bin2hex(random_bytes(12));
-        $headers .= "Content-Type: multipart/mixed; boundary=\"$b\"\r\n";
+        $H['Content-Type'] = 'multipart/mixed; boundary="' . $b . '"';
         $body = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text));
         foreach ($att as [$fn, $data, $mime]) {
             $fn = preg_replace('/[^A-Za-z0-9._\-]/', '', (string)$fn);
             $body .= "--$b\r\nContent-Type: $mime; name=\"$fn\"\r\nContent-Disposition: attachment; filename=\"$fn\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode((string)$data));
         }
-        $text = $body . "--$b--\r\n";
+        $body .= "--$b--\r\n";
     } else {
-        $headers .= "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+        $H['Content-Type'] = 'text/plain; charset=UTF-8'; $H['Content-Transfer-Encoding'] = 'base64';
+        $body = chunk_split(base64_encode($text));
     }
-    $ok = @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $text, $headers, '-f' . $from);
-    wp_log("mail to $to: $subject " . ($ok ? 'ok' : 'FAILED')); return $ok;
+    $ok = false; $via = 'mail()';
+    if (!empty($s['smtp_pass'])) {
+        $hdr = 'To: ' . $to . "\r\nSubject: " . $subj . "\r\n"; foreach ($H as $k => $v) $hdr .= "$k: $v\r\n";
+        $err = smtp_send($from, (string)$s['smtp_pass'], $to, $hdr . "\r\n" . $body);
+        if ($err === '') { $ok = true; $via = 'smtp'; } else wp_log("smtp mislukt ($err), terugval op mail()");
+    }
+    if (!$ok) { $hs = ''; foreach ($H as $k => $v) $hs .= "$k: $v\r\n"; $ok = @mail($to, $subj, $body, $hs, '-f' . $from); }
+    wp_log("mail to $to via $via: $subject " . ($ok ? 'ok' : 'FAILED')); return $ok;
+}
+/* Kleine SMTP-client (SSL op poort 465). Geeft '' bij succes, anders de foutmelding. */
+function smtp_send(string $user, string $pass, string $to, string $data): string {
+    $host = (settings()['smtp_host'] ?? '') ?: 'smtp.hostinger.com';
+    $fp = @stream_socket_client('ssl://' . $host . ':465', $en, $es, 15);
+    if (!$fp) return "verbinding: $es";
+    stream_set_timeout($fp, 20);
+    $rd = function () use ($fp) { $r = ''; while (($l = fgets($fp, 1024)) !== false) { $r .= $l; if (strlen($l) < 4 || $l[3] === ' ') break; } return $r; };
+    $cmd = function (string $c, string $want) use ($fp, $rd) { if ($c !== '') fwrite($fp, $c . "\r\n"); $r = $rd(); return str_starts_with($r, $want) ? '' : (trim(preg_replace('/\s+/', ' ', $r)) ?: 'geen antwoord'); };
+    $steps = [['', '220'], ['EHLO wattpack.nl', '250'], ['AUTH LOGIN', '334'], [base64_encode($user), '334'], [base64_encode($pass), '235'],
+        ['MAIL FROM:<' . $user . '>', '250'], ['RCPT TO:<' . $to . '>', '25'], ['DATA', '354']];
+    foreach ($steps as $i => [$c, $w]) { $e = $cmd($c, $w); if ($e !== '') { fclose($fp); return ($i === 4 ? 'inloggen: ' : '') . $e; } }
+    $data = str_replace(["\r\n", "\r"], "\n", $data); $data = str_replace("\n", "\r\n", $data);
+    $data = preg_replace('/^\./m', '..', $data);
+    $e = $cmd($data . "\r\n.", '250'); $cmd('QUIT', '221'); fclose($fp);
+    return $e;
 }
 function order_text(array $o): string {
     $L = [];
@@ -534,6 +563,7 @@ function mail_order_confirm(array $o): void {
                 : "Bedankt voor je bestelling {$o['code']}.\n\nWe hebben je betaling ontvangen. " . ($pk ? "Je kiest voor afhalen: we mailen je het afhaaladres en spreken een moment af. Meestal ligt hij binnen {$dd} klaar. Pinnen of contant betalen bij afhalen is niet mogelijk; je hebt al online betaald.\n\n" : "We nemen contact met je op om een aflevermoment af te spreken en leveren je bestelling binnen {$dd} bij je thuis af (binnen achter de voordeur). Toch liever zelf afhalen? Beantwoord dan gewoon deze mail.\n\n"))
         . order_text($o) . "\n\n"
         . (!empty($o['invoice']['nr']) ? ($en ? "Your invoice {$o['invoice']['nr']} is attached as a PDF. You can also download it here: " : "Je factuur {$o['invoice']['nr']} zit als PDF in de bijlage. Je kunt hem ook hier downloaden: ") . invoice_url($o) . "\n\n" : '')
+        . ($en ? "Tip: add {$s['email']} to your contacts, so our emails about delivery do not end up in your spam folder.\n\n" : "Tip: zet {$s['email']} in je contacten, dan komen onze mails over de levering niet in je spammap terecht.\n\n")
         . ($en ? "You may withdraw from this purchase within 14 days after receipt. See " . shop_url() . "/en/herroeping\n" : "Je mag binnen 14 dagen na ontvangst zonder reden afzien van de koop. Zie " . shop_url() . "/nl/herroeping\n")
         . "\nWattpack · KvK {$s['kvk']}\n{$s['email']}";
     send_mail($o['customer']['email'], ($en ? 'Order confirmation ' : 'Bevestiging bestelling ') . $o['code'], $txt, invoice_att($o));
