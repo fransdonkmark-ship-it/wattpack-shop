@@ -331,11 +331,30 @@ case 'dash':
     echo '<a class="tile" href="?p=producten&f=noprice"><b>' . count($noPrice) . '</b>batterijen zichtbaar zonder prijs</a>';
     echo '<a class="tile" href="?p=producten&f=nobuy"><b>' . count($noBuy) . '</b>met prijs maar zonder inkoopprijs</a>';
     echo '<a class="tile" href="?p=producten&f=noimg"><b>' . count($imgs) . '</b>zichtbaar zonder foto</a>';
-    echo '</div><h2>' . (live() ? 'Livegang: de winkel is live en neemt echte bestellingen aan' : 'Nog te doen voor livegang') . '</h2><ul class="todo">';
-    $chk = [[legal_ready(), 'KvK-nummer en vestigingsadres invullen', 'instellingen'], [settings()['mollie_live_key'] !== '', 'Mollie-livesleutel invullen', 'instellingen'], [!$noBuy, 'Inkoopprijzen invullen (dan zie je je marge)', 'producten'],
-        [count($imgs) < 10, 'Toestemming voor productfoto\'s vragen en foto\'s toevoegen', 'producten'], [settings()['mode'] === 'live', 'Winkel op live zetten', 'instellingen']];
-    foreach ($chk as [$ok, $t, $l]) echo '<li class="' . ($ok ? 'done' : '') . '"><a href="?p=' . $l . '">' . h($t) . '</a></li>';
-    echo '</ul>'; afoot(); break;
+    echo '</div>';
+    /* omzetteller en marge: alleen echte (niet-test) betaalde bestellingen; marge wordt per bestelling vastgelegd */
+    $real = array_filter($paid, fn($o) => empty($o['test'])); $tot = ['n' => 0, 'inc' => 0.0, 'rev' => 0.0, 'm' => 0.0]; $mon = []; $thisM = date('Y-m'); $inc = 0;
+    foreach ($real as $o) {
+        if (!isset($o['margin']['eur'])) { order_margin($o); order_save($o); }
+        $mg = $o['margin']; $k = date('Y-m', strtotime((string)($o['paid_at'] ?? $o['created'])));
+        $mon[$k] ??= ['n' => 0, 'inc' => 0.0, 'rev' => 0.0, 'm' => 0.0];
+        foreach ([&$tot, &$mon[$k]] as &$r) { $r['n']++; $r['inc'] += (float)$o['total']; $r['rev'] += $mg['rev_ex']; $r['m'] += $mg['eur']; } unset($r);
+        if (!empty($mg['incomplete'])) $inc++;
+    }
+    krsort($mon); $cm = $mon[$thisM] ?? ['n' => 0, 'inc' => 0.0, 'rev' => 0.0, 'm' => 0.0];
+    $pct = fn($r) => $r['rev'] > 0 ? number_format($r['m'] / $r['rev'] * 100, 1, ',', '') . '%' : '–';
+    echo '<h2>Verkopen</h2><div class="tiles counter">'
+        . '<div class="tile big"><b>' . money($tot['inc']) . '</b>totaal besteld (incl. btw) · ' . $tot['n'] . ' bestelling' . ($tot['n'] === 1 ? '' : 'en') . '</div>'
+        . '<div class="tile big"><b>' . money($tot['m']) . '</b>marge totaal · ' . $pct($tot) . ' van de omzet excl. btw</div>'
+        . '<div class="tile"><b>' . money($cm['inc']) . '</b>besteld deze maand (incl. btw)</div>'
+        . '<div class="tile"><b>' . money($cm['m']) . '</b>marge deze maand · ' . $pct($cm) . '</div></div>';
+    echo '<p class="mut">Marge = omzet excl. btw min inkoop en verzendkosten van de leverancier (excl. btw), vastgelegd op het moment van betalen. Mollie-transactiekosten zitten er niet in. Testbestellingen tellen niet mee.' . ($inc ? ' <b>Let op:</b> bij ' . $inc . ' bestelling' . ($inc === 1 ? '' : 'en') . ' ontbrak een inkoopprijs, daar is de marge te hoog.' : '') . '</p>';
+    if ($mon) {
+        echo '<div class="tw"><table class="t"><thead><tr><th>Maand</th><th>Bestellingen</th><th>Besteld incl. btw</th><th>Omzet excl. btw</th><th>Marge</th><th>Marge %</th></tr></thead><tbody>';
+        foreach (array_slice($mon, 0, 12, true) as $k => $r) { [$y, $mo] = explode('-', $k); echo '<tr><td><b>' . h(['', 'januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][(int)$mo] . ' ' . $y) . '</b></td><td>' . $r['n'] . '</td><td>' . money($r['inc']) . '</td><td>' . money($r['rev']) . '</td><td>' . money($r['m']) . '</td><td>' . $pct($r) . '</td></tr>'; }
+        echo '</tbody></table></div>';
+    }
+    afoot(); break;
 
 case 'producten':
     ahead('Producten'); echo '<style>.cheap{background:#DDF3E4;color:#14532D;border-radius:5px;padding:1px 4px;font-weight:700}.dear{background:#FDE2E1;color:#7F1D1D;border-radius:5px;padding:1px 4px}.row-cheap td{background:#F0FAF3}.row-dear td{background:#FEF4F4}.loss{background:#B91C1C;color:#fff;border-radius:5px;font-weight:800}td.loss small{color:#fff}.vis-off{color:#9CA3AF;font-style:italic}.vis-req{color:#B45309}.vis-on{color:#15803D}.prop{background:#FEF3C7;color:#92400E;border-radius:4px;padding:0 5px;font-weight:700}.src-apex{display:inline-block;font-size:.68rem;font-weight:800;padding:1px 6px;border-radius:5px;background:#E5F1F3;color:#0F5964;border:1px solid #B9DCE1;text-transform:uppercase;letter-spacing:.03em}</style>';

@@ -542,7 +542,7 @@ function sync_payment(array &$o): void {
     if ($o['pay_status'] === 'paid' && $old !== 'paid') {
         $o['paid_at'] = date('c'); $o['status'] = 'betaald';
         require_once __DIR__ . '/invoice.php'; invoice_assign($o);
-        mail_order_confirm($o); mail_admin_new($o); wwk_invite($o);
+        order_margin($o); mail_order_confirm($o); mail_admin_new($o); wwk_invite($o);
     } elseif (in_array($o['pay_status'], ['canceled', 'expired', 'failed'], true) && $o['status'] === 'open') {
         $o['status'] = 'niet_betaald';
     }
@@ -830,3 +830,13 @@ function img_fetch(string $url): ?string {
 }
 /* Testbestellingen en onbetaalde bestellingen zonder factuur mag je verwijderen; betaalde bestellingen met factuur niet (7 jaar bewaarplicht). */
 function order_deletable(array $o): bool { return !empty($o['test']) || (empty($o['invoice']['nr']) && ($o['pay_status'] ?? '') !== 'paid'); }
+/* Marge van een betaalde bestelling: omzet excl. btw min inkoop en verzendkosten van de leverancier (excl. btw).
+   Wordt bij de betaling vastgelegd, zodat latere inkoopprijswijzigingen de cijfers niet veranderen. Mollie-kosten zitten er niet in. */
+function order_margin(array &$o): array {
+    if (isset($o['margin']['eur'])) return $o['margin'];
+    $rev = (float)$o['total'] - (float)($o['vat'] ?? 0); $cost = 0.0; $incomplete = false;
+    foreach (supplier_plan($o) as $pl) { $cost += $pl['buy_ex'] + $pl['ship_ex']; foreach ($pl['items'] as $i) if ((float)($i['buy_ex'] ?? 0) <= 0) $incomplete = true; }
+    $eur = round($rev - $cost, 2);
+    $o['margin'] = ['rev_ex' => round($rev, 2), 'cost_ex' => round($cost, 2), 'eur' => $eur, 'pct' => $rev > 0 ? round($eur / $rev * 100, 1) : 0.0, 'incomplete' => $incomplete, 'at' => date('c')];
+    return $o['margin'];
+}

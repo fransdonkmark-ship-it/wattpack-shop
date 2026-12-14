@@ -73,3 +73,5 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pet);box
 .delbar{border:1px solid #f0c7c2;background:#fff8f7}
 .delbar .ck{display:inline-flex;gap:.4rem;align-items:center;margin:0 .6rem}
 .b-del{background:#b3261e;color:#fff;border-color:#b3261e}
+.tiles.counter .tile.big{background:#0F4C5C;color:#fff;border-color:#0F4C5C}
+.tiles.counter .tile.big b{color:#FFB800}
