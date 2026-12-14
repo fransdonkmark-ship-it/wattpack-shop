@@ -199,7 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         unset($im); products_save($P); go('p=product&id=' . urlencode($id) . '#fotos');
     case 'supplier':
         $S = suppliers(); $k = (string)$_POST['k']; if (!isset($S[$k])) go('p=leveranciers');
-        foreach (['address', 'phone', 'email', 'web', 'account', 'dropship', 'notes'] as $f) if (isset($_POST[$f])) $S[$k][$f] = trim((string)$_POST[$f]);
+        foreach (['address', 'phone', 'email', 'web', 'account', 'dropship', 'notes', 'delivery_days'] as $f) if (isset($_POST[$f])) $S[$k][$f] = trim((string)$_POST[$f]);
         foreach (['ship_ex', 'ship_extra_ex', 'ship_heavy_ex', 'ship_heavy_extra_ex', 'ship_inverter_ex'] as $f) if (isset($_POST[$f])) $S[$k][$f] = fnum($_POST[$f]) ?? 0;
         wp_write('suppliers.json', $S); go('p=leveranciers', 'Leverancier opgeslagen.');
     case 'order':
@@ -223,11 +223,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         actions_save($A); go('p=acties', 'Actie opgeslagen.');
     case 'settings':
         $chg = [];
-        foreach (['company', 'owner', 'kvk', 'btw_nr', 'address', 'postcode_city', 'phone', 'email', 'iban', 'delivery_days', 'mail_from', 'admin_email', 'instagram', 'facebook', 'review_name', 'review_url', 'review_score', 'review_count'] as $k) if (isset($_POST[$k])) $chg[$k] = trim((string)$_POST[$k]);
+        foreach (['company', 'owner', 'kvk', 'btw_nr', 'address', 'postcode_city', 'phone', 'whatsapp', 'hours', 'email', 'iban', 'delivery_days', 'mail_from', 'admin_email', 'instagram', 'facebook', 'review_name', 'review_url', 'review_score', 'review_count'] as $k) if (isset($_POST[$k])) $chg[$k] = trim((string)$_POST[$k]);
         if (($chg['review_url'] ?? '') !== '' && !preg_match('#^https://#', $chg['review_url'])) $chg['review_url'] = '';
         $chg['vat_mode'] = ($_POST['vat_mode'] ?? 'btw') === 'kor' ? 'kor' : 'btw';
         foreach (['ship_fee', 'free_from', 'return_cost'] as $k) $chg[$k] = fnum($_POST[$k] ?? '') ?? 0;
-        $chg['noindex'] = !empty($_POST['noindex']); $chg['pickup'] = !empty($_POST['pickup']);
+        $chg['noindex'] = !empty($_POST['noindex']); $chg['pickup'] = !empty($_POST['pickup']); $chg['whatsapp_off'] = !empty($_POST['whatsapp_off']);
         $tk = trim((string)($_POST['mollie_test_key'] ?? '')); $lk = trim((string)($_POST['mollie_live_key'] ?? ''));
         if ($tk !== '') { if (!preg_match('/^test_[A-Za-z0-9]{20,}$/', $tk)) go('p=instellingen', 'De testsleutel begint met test_. Controleer hem in je Mollie-dashboard.'); $chg['mollie_test_key'] = $tk; $chg['mollie_methods'] = []; }
         if ($lk !== '') { if (!preg_match('/^live_[A-Za-z0-9]{20,}$/', $lk)) go('p=instellingen', 'De livesleutel begint met live_.'); $chg['mollie_live_key'] = $lk; $chg['mollie_methods'] = []; }
@@ -641,7 +641,7 @@ case 'leveranciers':
     echo '<h1>Leveranciers</h1><p class="mut">Inkoopadressen en voorwaarden voor het rechtstreeks laten bezorgen bij de klant.</p>';
     foreach (suppliers() as $k => $x) {
         echo '<form method="post" class="card">' . $a('supplier') . '<input type="hidden" name="k" value="' . h($k) . '"><h2><span class="sup sup-' . h($k) . '">' . h($x['name']) . '</span></h2><div class="g3">';
-        foreach (['address' => 'Inkoopadres', 'phone' => 'Telefoon', 'email' => 'E-mail', 'web' => 'Website', 'account' => 'Klantnummer / account'] as $f => $l) echo '<label>' . $l . '<input name="' . $f . '" value="' . h($x[$f] ?? '') . '"></label>';
+        foreach (['address' => 'Inkoopadres', 'phone' => 'Telefoon', 'email' => 'E-mail', 'web' => 'Website', 'account' => 'Klantnummer / account', 'delivery_days' => 'Levertijd naar de klant (bijv. 3 tot 5 werkdagen; leeg = algemene levertijd)'] as $f => $l) echo '<label>' . $l . '<input name="' . $f . '" value="' . h($x[$f] ?? '') . '"></label>';
         foreach (['ship_ex' => 'Verzending per order / 1e batterij (excl.)', 'ship_extra_ex' => 'Per extra batterij', 'ship_heavy_ex' => 'Batterij > 65 kg', 'ship_heavy_extra_ex' => 'Per extra zware batterij', 'ship_inverter_ex' => 'Omvormer toeslag'] as $f => $l) if (array_key_exists($f, $x)) echo '<label>' . $l . '<input name="' . $f . '" value="' . h((string)$x[$f]) . '" inputmode="decimal"></label>';
         echo '</div><label>Voorwaarden drempellevering / dropship<textarea name="dropship" rows="5">' . h($x['dropship'] ?? '') . '</textarea></label><label>Eigen notities<textarea name="notes" rows="2">' . h($x['notes'] ?? '') . '</textarea></label>' . (!empty($x['kvk']) ? '<p class="mut">KvK ' . h($x['kvk']) . '</p>' : '') . (!empty($x['form']) ? '<p><a href="' . h($x['form']) . '" target="_blank" rel="noopener noreferrer">Formulier drempellevering ↗</a></p>' : '') . '<button class="b b-amb">Opslaan</button></form>';
     }
@@ -708,7 +708,7 @@ case 'instellingen':
     ahead('Instellingen'); $s = settings(); $mask = fn($k) => $k ? substr($k, 0, 5) . '…' . substr($k, -4) : 'niet ingevuld';
     echo '<h1>Instellingen</h1><form method="post">' . $a('settings');
     echo '<section class="card"><h2>Bedrijf (verplicht in de winkel)</h2><div class="g3">';
-    foreach (['company' => 'Bedrijfsnaam', 'owner' => 'Naam eigenaar', 'kvk' => 'KvK-nummer', 'btw_nr' => 'Btw-nummer (btw-id)', 'address' => 'Vestigingsadres (straat + nr)', 'postcode_city' => 'Postcode en plaats', 'phone' => 'Telefoon (optioneel)', 'email' => 'E-mail klantcontact', 'iban' => 'IBAN (optioneel, niet getoond)'] as $k => $l) echo '<label>' . $l . '<input name="' . $k . '" value="' . h($s[$k]) . '"></label>';
+    foreach (['company' => 'Bedrijfsnaam', 'owner' => 'Naam eigenaar', 'kvk' => 'KvK-nummer', 'btw_nr' => 'Btw-nummer (btw-id)', 'address' => 'Vestigingsadres (straat + nr)', 'postcode_city' => 'Postcode en plaats', 'phone' => 'Telefoon (optioneel)', 'whatsapp' => 'WhatsApp-nummer (leeg = je 06-telefoonnummer)', 'hours' => 'Bereikbaar (bijv. ma t/m vr 9:00 tot 18:00)', 'email' => 'E-mail klantcontact', 'iban' => 'IBAN (optioneel, niet getoond)'] as $k => $l) echo '<label>' . $l . '<input name="' . $k . '" value="' . h($s[$k]) . '"></label>';
     echo '</div><p class="mut">Een webwinkel moet een bezoek- of vestigingsadres tonen (geen postbus). Zonder KvK en adres neemt de winkel geen echte bestellingen aan.</p></section>';
     echo '<section class="card"><h2>Btw</h2><div class="checks"><label><input type="radio" name="vat_mode" value="btw"' . ($s['vat_mode'] === 'btw' ? ' checked' : '') . '> 21% btw rekenen (prijzen in de winkel incl. btw)</label><label><input type="radio" name="vat_mode" value="kor"' . ($s['vat_mode'] === 'kor' ? ' checked' : '') . '> Kleineondernemersregeling: geen btw rekenen</label></div><p class="mut">Vraag bij twijfel je boekhouder. Thuisbatterijen vallen niet onder het 0%-tarief van zonnepanelen.</p></section>';
     echo '<section class="card"><h2>Bezorging en retour</h2><div class="g3"><label>Bezorgkosten klant (€, 0 = gratis)<input name="ship_fee" value="' . h((string)$s['ship_fee']) . '"></label><label>Gratis vanaf (€, 0 = n.v.t.)<input name="free_from" value="' . h((string)$s['free_from']) . '"></label><label>Geschatte retourkosten batterij (€)<input name="return_cost" value="' . h((string)$s['return_cost']) . '"></label><label>Levertijd (tekst)<input name="delivery_days" value="' . h($s['delivery_days']) . '"></label><label class="ck"><input type="checkbox" name="pickup" value="1"' . (!empty($s['pickup']) ? ' checked' : '') . '> Afhalen aanbieden (op afspraak, vooraf online betalen)</label></div></section>';

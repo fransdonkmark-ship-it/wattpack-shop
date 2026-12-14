@@ -13,6 +13,7 @@ const WP_TYPES = ['pakket', 'stekker', 'thuis', 'uitbreiding', 'omvormer', 'acce
 const WP_FUNCS = ['meter', 'montage', 'kabel', 'noodstroom', 'communicatie', 'overig'];
 require_once __DIR__ . '/market.php';
 require_once __DIR__ . '/packages.php';
+require_once __DIR__ . '/trust.php';
 
 /* ---------- opslag ---------- */
 function wp_dir(): string {
@@ -26,7 +27,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); warranty_seed_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -276,7 +277,7 @@ function settings(): array {
     static $s = null; if ($s !== null) return $s;
     $s = wp_read('settings.json') + [
         'company' => 'WattNexus', 'brand' => 'wattpack', 'owner' => 'Mark Fransdonk', 'kvk' => '42025977', 'btw_nr' => '',
-        'address' => '', 'postcode_city' => '', 'phone' => '', 'email' => 'info@wattpack.nl', 'iban' => '',
+        'address' => '', 'postcode_city' => '', 'phone' => '', 'whatsapp' => '', 'whatsapp_off' => false, 'hours' => '', 'email' => 'info@wattpack.nl', 'iban' => '',
         'vat_mode' => 'btw',            // btw = 21% rekenen en tonen; kor = kleineondernemersregeling, geen btw
         'vat_rate' => 21, 'admin_show' => 'incl',
         'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'delivery_days' => '5 tot 7 werkdagen', 'pickup' => true,
@@ -408,7 +409,7 @@ function action_for(string $pid): ?array {
 /* ---------- taal ---------- */
 function lang(): string { return $GLOBALS['WP_LANG'] ?? 'nl'; }
 function t(string $k, ...$a): string {
-    static $T = null; if ($T === null) { $T = require __DIR__ . '/i18n.php'; foreach (['i18n_more.php', 'i18n_r6.php', 'i18n_r7.php', 'i18n_r8.php'] as $mf) { $M = require __DIR__ . '/' . $mf; foreach ($M as $L => $A) $T[$L] = $A + $T[$L]; } }
+    static $T = null; if ($T === null) { $T = require __DIR__ . '/i18n.php'; foreach (['i18n_more.php', 'i18n_r6.php', 'i18n_r7.php', 'i18n_r8.php', 'i18n_r9.php'] as $mf) { $M = require __DIR__ . '/' . $mf; foreach ($M as $L => $A) $T[$L] = $A + $T[$L]; } }
     $s = $T[lang()][$k] ?? $T['nl'][$k] ?? $k;
     return $a ? vsprintf($s, $a) : $s;
 }
@@ -735,7 +736,9 @@ function p_needs(array $p): array {
 /* garantie: product, anders wat bij het merk staat */
 function p_warranty(array $p): string {
     if (!empty($p['warranty_y'])) return t('war_years', (int)$p['warranty_y']);
-    $w = brand($p['brand'])['warranty'] ?? ''; return (string)$w;
+    $B = brand($p['brand']); $w = (string)($B['warranty'] ?? '');
+    if ($w !== '' && lang() !== 'en') return $w;
+    return !empty($B['warranty_y']) ? t('war_years', (int)$B['warranty_y']) : $w;
 }
 /* echte reviews van een onafhankelijk platform, alleen als Mark ze heeft ingevuld */
 function review_badge(): string {

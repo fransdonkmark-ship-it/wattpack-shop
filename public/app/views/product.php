@@ -28,6 +28,7 @@ if (!empty($p['pv_direct'])) $specs[t('sp_pv')] = t('yes');
 if (!empty($p['sku_own'])) $specs[t('sp_sku')] = $p['sku_own'];
 $imgs = $p['images'] ?? [];
 if ($imgs) { $c = (int)($p['cover'] ?? 0); if (isset($imgs[$c])) { $first = $imgs[$c]; unset($imgs[$c]); array_unshift($imgs, $first); } }
+$GLOBALS['wa_about'] = p_name($p);
 page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-product');
 ?>
 <nav class="crumbs wrap" aria-label="breadcrumb"><a href="<?= u('shop') ?>"><?= t('nav_shop') ?></a> / <a href="<?= u('shop?type=' . $p['type']) ?>"><?= t('types_' . $p['type']) ?></a> / <span><?= h($p['name']) ?></span></nav>
@@ -64,10 +65,12 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
           <button class="btn btn-amber" type="submit"><?= t('add') ?></button>
         </form>
         <ul class="checks">
-          <li class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?> · <?= t('stock', h(delivery_txt())) ?></li>
+          <li class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?> · <?= t('stock', h(p_delivery_txt($p))) ?><?php if (in_stock($p) && ($ex = p_delivery_expect($p)) !== ''): ?><br><b><?= h(t('exp_date', $ex)) ?></b><?php endif; ?></li>
+          <?php if (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding', 'pakket', 'omvormer'], true) && ($w = p_warranty($p)) !== ''): ?><li><b><?= h($w) ?></b> · <?= t('war_claim') ?></li><?php endif; ?>
           <?php if (!empty(settings()['pickup'])): ?><li><?= t('pickup_ok') ?></li><?php endif; ?>
           <?php if (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding'], true)): ?><li><?= t('deliv_threshold') ?></li><?php endif; ?>
           <li><?= t('trust_3') ?></li>
+          <?php if (($wl = wa_link(p_name($p))) !== ''): ?><li class="wa-ask"><a href="<?= h($wl) ?>" target="_blank" rel="noopener"><?= t('wa_ask') ?></a><?= hours_txt() !== '' ? ' <small>(' . h(hours_txt()) . ')</small>' : '' ?></li><?php endif; ?>
         </ul>
       <?php else: ?>
         <div class="price big"><span class="muted"><?= t('on_request') ?></span></div>
