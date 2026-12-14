@@ -2,18 +2,18 @@
 /* Vaste pagina's: over ons, contact, voorwaarden, herroeping, privacy, cookies, bezorging. */
 function legal_page(string $page): void {
     $s = settings(); $en = lang() === 'en';
-    $co = 'Wattpack'; $own = h($s['owner']); $mail = '<a href="mailto:' . h($s['email']) . '">' . h($s['email']) . '</a>';
+    $co = 'Wattpack'; $mail = '<a href="mailto:' . h($s['email']) . '">' . h($s['email']) . '</a>';
     $kvk = $s['kvk'] ? h($s['kvk']) : '<em>' . t('missing') . '</em>';
     $addr = $s['address'] ? h($s['address']) . ', ' . h($s['postcode_city']) : '<em>' . t('missing') . '</em>';
     $ret = eur($s['return_cost']); $days = h($s['delivery_days']);
-    $id = "<p class=\"idcard\"><b>$co</b><br>" . ($own ? "$own<br>" : '') . "$addr<br>KvK $kvk" . ($s['btw_nr'] ? '<br>btw ' . h($s['btw_nr']) : '') . "<br>$mail" . ($s['phone'] ? '<br>' . h($s['phone']) : '') . '</p>';
+    $id = "<p class=\"idcard\"><b>$co</b><br>$addr<br>KvK $kvk" . ($s['btw_nr'] ? '<br>btw ' . h($s['btw_nr']) : '') . "<br>$mail" . ($s['phone'] ? '<br>' . h($s['phone']) : '') . '</p>';
     $T = []; // [titel, html]
     switch ($page) {
     case 'over-ons':
-        $T = $en ? ['About wattpack', "<p class=\"lead\">Wattpack is an online shop for plug-in and home batteries, run by $own.</p>
+        $T = $en ? ['About wattpack', "<p class=\"lead\">Wattpack is a Dutch online shop for plug-in and home batteries.</p>
 <p>On this site we explain what a battery does and does not do, without sales talk. That is why we show the price per kWh, say when a battery needs an installer, and have a calculator that sometimes advises a smaller battery.</p>
 <p>We agree a moment with you and deliver your order to your home. Prefer to pick it up yourself? That is possible too. If something is wrong, you contact us and we sort it out.</p>$id"]
-        : ['Over wattpack', "<p class=\"lead\">Wattpack is een webwinkel in stekkerbatterijen en thuisbatterijen, gerund door $own.</p>
+        : ['Over wattpack', "<p class=\"lead\">Wattpack is een Nederlandse webwinkel in stekkerbatterijen en thuisbatterijen.</p>
 <p>Op deze site leggen we uit wat een batterij wel en niet doet, zonder verkooppraat. Daarom zie je bij ons de prijs per kWh, staat erbij wanneer een batterij een installateur nodig heeft, en adviseert de rekenhulp soms gewoon een kleinere batterij.</p>
 <p>De bestelling wordt in overleg bij je thuis afgeleverd. Liever zelf afhalen? Dat kan ook. Is er iets mis, dan neem je contact op met ons en regelen wij het.</p>$id"];
         break;

@@ -22,7 +22,7 @@ function invoice_assign(array &$o): bool {
         'date' => date('Y-m-d', $date),
         'mode' => $o['vat_mode'] ?? $s['vat_mode'],
         'rate' => ($o['vat_mode'] ?? $s['vat_mode']) === 'kor' ? 0 : (float)$s['vat_rate'],
-        'seller' => ['name' => 'Wattpack', 'owner' => $s['owner'], 'address' => $s['address'], 'postcode_city' => $s['postcode_city'],
+        'seller' => ['name' => 'Wattpack', 'address' => $s['address'], 'postcode_city' => $s['postcode_city'],
             'kvk' => $s['kvk'], 'btw_nr' => $s['btw_nr'], 'email' => $s['email'], 'phone' => $s['phone'], 'iban' => $s['iban']],
     ];
     return true;
@@ -84,21 +84,23 @@ function invoice_pdf(array $o): string {
     $teal = [0.06, 0.30, 0.36]; $mut = [0.42, 0.46, 0.50];
     $X0 = 50; $X1 = 545;
 
-    /* kop */
-    $ops[] = sprintf('%.3f %.3f %.3f rg 0 802 595 40 re f', ...$teal);
-    $txt($X0, 815, 'Wattpack', 18, 'B', [1, 1, 1]);
-    $rt($X1, 815, mb_strtoupper($T[0]), 14, 'B', [1, 1, 1]);
+    /* kop: band met het logo met Volt erop */
+    $ops[] = sprintf('%.3f %.3f %.3f rg 0 742 595 100 re f', ...$teal);
+    $logo = @file_get_contents(__DIR__ . '/invoice-logo.jpg'); $lw = 0; $lh = 0;
+    if ($logo && ($sz = @getimagesizefromstring($logo))) { $lh = 88; $lw = round($sz[0] / $sz[1] * $lh, 2); $ops[] = sprintf('q %.2f 0 0 %.2f %.2f %.2f cm /Im1 Do Q', $lw, $lh, $X0 - 6, 748); }
+    else $txt($X0, 785, 'Wattpack', 18, 'B', [1, 1, 1]);
+    $rt($X1, 785, mb_strtoupper($T[0]), 16, 'B', [1, 1, 1]);
 
-    /* verkoper */
-    $y = 770; $sl = array_filter([$S['owner'] ? 'Wattpack · ' . $S['owner'] : 'Wattpack', $S['address'], $S['postcode_city'], $T[18] . ' ' . $S['kvk'], (!$kor && $S['btw_nr']) ? $T[19] . ' ' . $S['btw_nr'] : '', $S['email'], $S['phone'], $S['iban'] ? 'IBAN ' . $S['iban'] : '']);
+    /* verkoper (alleen de naam Wattpack, geen persoonsnaam) */
+    $y = 715; $sl = array_filter(['Wattpack', $S['address'], $S['postcode_city'], $T[18] . ' ' . $S['kvk'], (!$kor && $S['btw_nr']) ? $T[19] . ' ' . $S['btw_nr'] : '', $S['email'], $S['phone'], $S['iban'] ? 'IBAN ' . $S['iban'] : '']);
     foreach ($sl as $i => $l) { $rt($X1, $y, $l, 9, $i === 0 ? 'B' : 'R', $i === 0 ? null : $mut); $y -= 12; }
 
     /* klant */
-    $y = 770; $txt($X0, $y, $T[6], 8, 'B', $mut); $y -= 14;
+    $y = 715; $txt($X0, $y, $T[6], 8, 'B', $mut); $y -= 14;
     foreach (array_filter([$c['name'], $c['street'], trim($c['postcode'] . ' ' . $c['city']), $c['email']]) as $i => $l) { $txt($X0, $y, $l, 10, $i === 0 ? 'B' : 'R'); $y -= 13; }
 
     /* factuurgegevens */
-    $y = 655;
+    $y = 610;
     $meta = [[$T[1], $inv['nr']], [$T[2], $d($inv['date'])], [$T[3], $o['code']], [$T[4], $d($o['paid_at'] ?? $inv['date'])]];
     if (!empty($o['pay_method'])) $meta[] = [$T[5], (['ideal' => 'iDEAL', 'bancontact' => 'Bancontact', 'creditcard' => ($en ? 'Credit card' : 'Creditcard'), 'applepay' => 'Apple Pay', 'paypal' => 'PayPal'][$o['pay_method']] ?? ucfirst((string)$o['pay_method'])) . ' (Mollie)'];
     foreach ($meta as [$k, $v]) { $txt($X0, $y, $k, 9, 'R', $mut); $txt($X0 + 105, $y, $v, 9, $k === $T[1] ? 'B' : 'R'); $y -= 13; }
@@ -141,12 +143,13 @@ function invoice_pdf(array $o): string {
     $objs = [
         '<< /Type /Catalog /Pages 2 0 R >>',
         '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>' . ($lw ? ' /XObject << /Im1 8 0 R >>' : '') . ' >> /Contents 6 0 R >>',
         '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
         '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
         '<< /Length ' . strlen($stream) . " >>\nstream\n" . $stream . "\nendstream",
         '<< /Title (' . inv_esc(inv_enc($T[0] . ' ' . $inv['nr'])) . ') /Producer (wattpack) >>',
     ];
+    if ($lw) $objs[] = '<< /Type /XObject /Subtype /Image /Width ' . $sz[0] . ' /Height ' . $sz[1] . ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' . strlen($logo) . " >>\nstream\n" . $logo . "\nendstream";
     $pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"; $off = [];
     foreach ($objs as $i => $ob) { $off[] = strlen($pdf); $pdf .= ($i + 1) . " 0 obj\n" . $ob . "\nendobj\n"; }
     $x = strlen($pdf);
