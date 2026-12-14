@@ -60,7 +60,7 @@ function page_foot(): void {
   <div class="wrap foot-grid">
     <div>
       <img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="140" height="38">
-      <p class="muted"><?= h(t('footer_about', $s['company'])) ?></p>
+      <p class="muted"><?= h(t('footer_about', 'Wattpack')) ?></p>
     </div>
     <nav aria-label="<?= t('f_shop') ?>"><b><?= t('f_shop') ?></b>
       <a href="<?= u('shop?type=stekker') ?>"><?= t('types_stekker') ?></a><a href="<?= u('shop?type=thuis') ?>"><?= t('types_thuis') ?></a><a href="<?= u('shop?type=accessoire') ?>"><?= t('types_accessoire') ?></a><a href="<?= u('calculator') ?>"><?= t('nav_calc') ?></a><a href="<?= u('acties') ?>"><?= t('nav_actions') ?></a><a href="<?= u('kennis') ?>"><?= t('nav_know') ?></a><a href="<?= u('waarom-wattpack') ?>"><?= t('nav_why') ?></a><a href="<?= u('over-ons') ?>"><?= t('nav_about') ?></a>
@@ -73,17 +73,20 @@ function page_foot(): void {
       <?php if ($s['address']): ?><span><?= h($s['address']) ?>, <?= h($s['postcode_city']) ?></span><?php endif; ?>
       <a href="mailto:<?= h($s['email']) ?>"><?= h($s['email']) ?></a>
       <?php if ($s['phone']): ?><a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $s['phone'])) ?>"><?= h($s['phone']) ?></a><?php endif; ?>
+      <?php if (($wl = wa_link()) !== ''): ?><a href="<?= h($wl) ?>" target="_blank" rel="noopener"><?= t('wa_short') ?></a><?php endif; ?>
+      <?php if (hours_txt() !== ''): ?><span><?= h(t('hours_lbl', hours_txt())) ?></span><?php endif; ?>
       <span><?= t('kvk') ?> <?= h($kvk) ?><?= $s['btw_nr'] ? ' · btw ' . h($s['btw_nr']) : '' ?></span>
       <?= review_badge() ?>
     </div>
   </div>
   <div class="wrap foot-bottom">
-    <span>© <?= date('Y') ?> wattpack · <?= h($s['company']) ?></span>
+    <span>© <?= date('Y') ?> Wattpack</span>
     <span class="pay">iDEAL · Bancontact · creditcard · via Mollie</span>
   </div>
 </footer>
 <div class="ckbar" id="ckbar" hidden><p><?= t('ck_bar') ?> <a href="<?= u('cookies') ?>"><?= t('ck_more') ?></a></p><button type="button" class="btn btn-amber btn-sm" data-ck-ok><?= t('ck_ok') ?></button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<?php if (($wl = wa_link((string)($GLOBALS['wa_about'] ?? ''))) !== ''): ?><a class="wa-fab" href="<?= h($wl) ?>" target="_blank" rel="noopener" aria-label="<?= t('wa_label') ?>" title="<?= t('wa_label') ?><?= hours_txt() !== '' ? ' · ' . h(hours_txt()) : '' ?>"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.5-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.4 6.4 0 0 0 1.3 3.4 14.7 14.7 0 0 0 5.6 5c2.1.9 2.9 1 4 .8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg></a><?php endif; ?>
 <script src="/assets/js/shop.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/shop.js') ?>"></script>
 </body>
 </html>
