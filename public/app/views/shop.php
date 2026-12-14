@@ -13,7 +13,7 @@ $brandsAll = array_values(array_unique(array_map(fn($p) => $p['brand'], $all)));
 $PR = ['0' => [0, 1000], '1' => [1000, 2000], '2' => [2000, 3000], '3' => [3000, INF]];
 $KW = ['0' => [0, 3], '1' => [3, 6], '2' => [6, 7.5], '3' => [7.5, 10], '4' => [10, INF]];
 $match = function ($p, $skip = '') use ($type, $brandSel, &$pr, &$kw, $func, $q, &$stk, $PR, $KW) {
-    if ($type === 'bat' && !in_array($p['type'], ['stekker', 'thuis'], true)) return false;
+    if ($type === 'bat' && !in_array($p['type'], ['pakket', 'stekker', 'thuis'], true)) return false;
     if (in_array($type, WP_TYPES, true) && $p['type'] !== $type) return false;
     if ($brandSel && !in_array($p['brand'], $brandSel, true)) return false;
     if ($func && $p['func'] !== $func) return false;
@@ -30,8 +30,8 @@ $cnt = function (string $dim, string $val) use ($all, $match, &$pr, &$kw, &$stk)
     [$pr, $kw, $stk] = $keep; return $n;
 };
 $list = array_filter($all, fn($p) => $match($p));
-/* standaard: per soort, merken bij elkaar, en binnen een merk van klein naar groot */
-$rank = fn($p) => [['stekker' => 0, 'thuis' => 1, 'uitbreiding' => 2, 'omvormer' => 3, 'accessoire' => 4][$p['type']], mb_strtolower($p['brand']), (float)($p['cap_kwh'] ?? 0) ?: 999, (float)($p['power_w'] ?? 0), price_now($p) ?? INF];
+/* standaard ("Aanbevolen"): eerst wat in beheer bovenaan staat, dan wat het meeste oplevert (marge in euro's na verzending) */
+$rank = fn($p) => shop_rank($p);
 usort($list, function ($a, $b) use ($sort, $rank) {
     $pa = price_now($a); $pb = price_now($b);
     switch ($sort) {
@@ -43,15 +43,15 @@ usort($list, function ($a, $b) use ($sort, $rank) {
     }
 });
 $qs = function (array $change) use ($G) { $n = array_merge($G, $change); foreach ($n as $k => $v) if ($v === '' || $v === null || $v === []) unset($n[$k]); return u('shop' . ($n ? '?' . http_build_query($n) : '')); };
-$title = $type === 'stekker' ? t('types_stekker') : ($type === 'thuis' ? t('types_thuis') : ($type === 'accessoire' ? t('types_accessoire') : t('shop_h')));
+$title = $type === 'pakket' ? t('pkg_h') : ($type === 'stekker' ? t('types_stekker') : ($type === 'thuis' ? t('types_thuis') : ($type === 'accessoire' ? t('types_accessoire') : t('shop_h'))));
 page_head($title . ' · wattpack', t('shop_p'), 'p-shop');
 ?>
 <section class="band dark shop-head">
   <div class="wrap">
-    <div class="shop-title"><h1><?= h($title) ?></h1><?php if (in_array($type, ['bat', 'stekker', 'thuis'], true)): ?><nav class="hlogos" aria-label="<?= t('f_brand') ?>"><?php foreach (array_keys(brands()) as $bn): ?><a href="<?= brand_url($bn) ?>" title="<?= h($bn) ?>"><?= brand_logo($bn, 'hlogo') ?></a><?php endforeach; ?></nav><?php endif; ?></div>
-    <p class="muted"><?= vat_on() ? t('shop_p') : t('shop_p_kor') ?></p>
+    <div class="shop-title"><h1><?= h($title) ?></h1><?php if (in_array($type, ['bat', 'stekker', 'thuis', 'pakket'], true)): ?><nav class="hlogos" aria-label="<?= t('f_brand') ?>"><?php foreach (array_keys(brands()) as $bn): ?><a href="<?= brand_url($bn) ?>" title="<?= h($bn) ?>"><?= brand_logo($bn, 'hlogo') ?></a><?php endforeach; ?></nav><?php endif; ?></div>
+    <p class="muted"><?= $type === 'pakket' ? t('pkg_p') : (vat_on() ? t('shop_p') : t('shop_p_kor')) ?></p>
     <nav class="seg" aria-label="<?= t('f_type') ?>">
-      <?php foreach (['bat' => (lang() === 'en' ? 'All batteries' : 'Alle batterijen'), 'stekker' => t('types_stekker'), 'thuis' => t('types_thuis'), 'uitbreiding' => t('types_uitbreiding'), 'omvormer' => t('types_omvormer'), 'accessoire' => t('types_accessoire')] as $k => $lab): ?>
+      <?php foreach (['bat' => (lang() === 'en' ? 'All batteries' : 'Alle batterijen'), 'pakket' => t('types_pakket'), 'stekker' => t('types_stekker'), 'thuis' => t('types_thuis'), 'uitbreiding' => t('types_uitbreiding'), 'omvormer' => t('types_omvormer'), 'accessoire' => t('types_accessoire')] as $k => $lab): ?>
         <a href="<?= $qs(['type' => $k, 'func' => $k === 'accessoire' ? $func : '']) ?>"<?= $type === $k ? ' aria-current="true"' : '' ?>><?= h($lab) ?></a>
       <?php endforeach; ?>
     </nav>

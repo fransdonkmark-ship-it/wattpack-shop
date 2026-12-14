@@ -47,6 +47,10 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
       <?= p_badges($p) ?>
       <p class="lead"><?= h(p_intro($p)) ?></p>
       <?php if ($p['type'] === 'uitbreiding'): ?><p class="note-exp"><?= t('exp_note') ?><?php if ($base): ?> <a href="<?= u('product/' . $base['id']) ?>"><?= t('exp_base_link', h(p_name($base))) ?></a><?php endif; ?></p><?php endif; ?>
+      <?php if (is_pkg($p)): $sep = pkg_sep_price($p); $sv = pkg_saving($p); ?>
+      <div class="pkg-box"><b><?= t('pkg_has') ?>:</b><ul><?php foreach (pkg_parts($p) as $pt): ?><li><?= $pt['qty'] > 1 ? $pt['qty'] . '× ' : '' ?><a href="<?= u('product/' . $pt['p']['id']) ?>"><?= h(p_name($pt['p'])) ?></a></li><?php endforeach; ?></ul>
+        <p class="small"><?= t('pkg_one') ?><?php if ($sep && $sv): ?> <?= t('pkg_sep', eur($sep)) ?>, <b><?= t('pkg_save', eur($sv)) ?></b>.<?php endif; ?></p></div>
+      <?php endif; ?>
       <?php if ($cap > 0): ?><div class="capbar big"><span style="--f:<?= min(100, round($cap / 10 * 100)) ?>%"></span><em><?= num($cap, 2) ?> kWh</em></div><?php endif; ?>
       <?php if ($now !== null): ?>
         <div class="price big">

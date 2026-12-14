@@ -31,7 +31,8 @@ function page_head(string $title, string $desc = '', string $bodyClass = '', arr
   <div class="wrap top-in">
     <a class="logo" href="<?= u() ?>" aria-label="wattpack home"><img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="150" height="41"><span class="logo-cat" aria-hidden="true"></span></a>
     <nav class="nav" aria-label="<?= t('menu') ?>" id="nav">
-      <a href="<?= u('shop') ?>"<?= str_starts_with($path, 'shop') || str_starts_with($path, 'product') ? ' aria-current="page"' : '' ?>><?= t('nav_shop') ?></a>
+      <a href="<?= u('shop') ?>"<?= (str_starts_with($path, 'shop') && ($_GET['type'] ?? '') !== 'pakket') || str_starts_with($path, 'product') ? ' aria-current="page"' : '' ?>><?= t('nav_shop') ?></a>
+      <a href="<?= u('pakketten') ?>"<?= $path === 'pakketten' || ($_GET['type'] ?? '') === 'pakket' ? ' aria-current="page"' : '' ?>><?= t('nav_pkg') ?></a>
       <a href="<?= u('calculator') ?>"<?= $path === 'calculator' ? ' aria-current="page"' : '' ?>><?= t('nav_calc') ?></a>
       <a href="<?= u('tips') ?>"<?= $path === 'tips' ? ' aria-current="page"' : '' ?>><?= t('nav_tips') ?></a>
       <a href="<?= u('acties') ?>"<?= $path === 'acties' ? ' aria-current="page"' : '' ?>><?= t('nav_actions') ?></a>
@@ -95,7 +96,7 @@ function product_card(array $p): string {
     $now = price_now($p); $ref = price_ref($p); $cap = (float)($p['cap_kwh'] ?? 0);
     ob_start(); ?>
 <article class="pcard">
-  <a class="pimg" href="<?= u('product/' . $p['id']) ?>"><?= product_img($p, 'pimg-i', 400) ?><?php if (action_for($p['id'])): ?><span class="flag"><?= t('nav_actions') ?></span><?php endif; ?></a>
+  <a class="pimg" href="<?= u('product/' . $p['id']) ?>"><?= product_img($p, 'pimg-i', 400) ?><?php if (action_for($p['id'])): ?><span class="flag"><?= t('nav_actions') ?></span><?php elseif (!empty($p['promoted'])): ?><span class="flag flag-promo"><?= t('pkg_promo') ?></span><?php endif; ?></a>
   <div class="pbody">
     <span class="pbrand"><?= h($p['brand']) ?> · <?= h(type_label($p['type'])) ?></span>
     <?php if ($p['type'] === 'uitbreiding' && !empty($p['expansion_for']) && ($bp = product($p['expansion_for']))): ?><span class="pfor"><?= t('exp_for', h(p_name($bp))) ?></span><?php endif; ?>
@@ -103,7 +104,9 @@ function product_card(array $p): string {
     <?php if ($cap > 0): ?>
     <div class="capbar" aria-label="<?= num($cap, 2) ?> kWh"><span style="--f:<?= min(100, round($cap / 10 * 100)) ?>%"></span><em><?= num($cap, 2) ?> kWh</em></div>
     <?php endif; ?>
-    <?php if (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding'], true)):
+    <?php if (is_pkg($p)): ?>
+    <ul class="pkg-parts"><?php foreach (pkg_parts($p) as $pt): ?><li><?= $pt['qty'] > 1 ? $pt['qty'] . '× ' : '' ?><?= h(short_name($pt['p'])) ?></li><?php endforeach; ?></ul>
+    <?php elseif (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding'], true)):
       $pw = (int)($p['power_w'] ?? 0); $sw = (int)($p['socket_w'] ?? 0);
       $pwt = $pw <= 0 ? '–' : (!empty($p['plugin']) && $sw > 0 && $sw < $pw ? num($sw) . ' W ' . t('cs_sock') . ' · ' . t('cs_max', num($pw / 1000, 1)) : num($pw / 1000, 1) . ' kW');
       if ($p['type'] === 'uitbreiding') $pwt = '–';
@@ -123,7 +126,7 @@ function product_card(array $p): string {
     <p class="pinst"><span class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?></span><?php if (!empty($p['installer'])): ?> · <?= t('needs_installer') ?><?php endif; ?></p>
     <div class="pbuy">
       <?php if ($now !== null): ?>
-        <div class="price"><?php if ($ref): ?><s title="<?= t('from_price') ?>"><?= eur($ref) ?></s><?php endif; ?><b><?= eur($now) ?></b></div>
+        <div class="price"><?php if ($ref): ?><s title="<?= t('from_price') ?>"><?= eur($ref) ?></s><?php endif; ?><b><?= eur($now) ?></b><?php if (is_pkg($p) && ($sv = pkg_saving($p))): ?><small class="pkg-save"><?= t('pkg_save', eur($sv)) ?></small><?php endif; ?></div>
         <form method="post" action="<?= u('winkelmand') ?>" class="addf" data-add><input type="hidden" name="csrf" value="<?= h(csrf()) ?>"><input type="hidden" name="add" value="<?= h($p['id']) ?>"><button class="btn btn-amber btn-sm" type="submit"><?= t('add') ?></button></form>
       <?php else: ?>
         <div class="price"><span class="muted"><?= t('on_request') ?></span></div>

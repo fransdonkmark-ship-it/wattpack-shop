@@ -9,9 +9,10 @@ date_default_timezone_set('Europe/Amsterdam');
 mb_internal_encoding('UTF-8');
 
 const WP_VERSION = '1.0.0';
-const WP_TYPES = ['stekker', 'thuis', 'uitbreiding', 'omvormer', 'accessoire'];
+const WP_TYPES = ['pakket', 'stekker', 'thuis', 'uitbreiding', 'omvormer', 'accessoire'];
 const WP_FUNCS = ['meter', 'montage', 'kabel', 'noodstroom', 'communicatie', 'overig'];
 require_once __DIR__ . '/market.php';
+require_once __DIR__ . '/packages.php';
 
 /* ---------- opslag ---------- */
 function wp_dir(): string {
@@ -25,7 +26,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -311,10 +312,11 @@ function products(bool $fresh = false): array {
     static $p = null; if ($p !== null && !$fresh) return $p;
     $list = wp_read('products.json'); $p = [];
     foreach ($list as $x) $p[$x['id']] = $x;
+    $raw = $p; foreach ($p as $id => $x) if (is_pkg($x)) $p[$id] = pkg_enrich($x, $raw);
     return $p;
 }
 function product(string $id): ?array { return products()[$id] ?? null; }
-function products_save(array $map): void { wp_write('products.json', array_values($map)); products(true); }
+function products_save(array $map): void { wp_write('products.json', array_values(array_map('pkg_strip', $map))); products(true); }
 function suppliers(): array { return wp_read('suppliers.json'); }
 function supplier_name(string $k): string { return suppliers()[$k]['name'] ?? ucfirst($k); }
 
@@ -342,7 +344,7 @@ function price_ref(array $p): ?float {
     $now = price_now($p);
     return ($low !== null && $now !== null && $low > $now + 0.009) ? $low : null;
 }
-function sellable(array $p): bool { return !empty($p['visible']) && price_now($p) !== null; }
+function sellable(array $p): bool { return !empty($p['visible']) && price_now($p) !== null && (!is_pkg($p) || pkg_complete($p)); }
 function best_offer(array $p): ?array {
     $best = null;
     foreach ($p['offers'] ?? [] as $o) {
@@ -355,6 +357,7 @@ function best_offer(array $p): ?array {
    Accessoires gaan mee met de batterij en kosten dan niets extra. */
 function ship_cost_ex(array $p, ?array $o = null): float {
     $o = $o ?? best_offer($p); if (!$o || ($p['type'] ?? '') === 'accessoire') return 0.0;
+    if (is_pkg($p)) return pkg_shipex_safe($p, (string)$o['supplier']);
     $cfg = suppliers()[$o['supplier']] ?? [];
     if ($o['supplier'] === 'natec') {
         if (($p['type'] ?? '') === 'omvormer') return (float)($cfg['ship_ex'] ?? 70) + (float)($cfg['ship_inverter_ex'] ?? 10);
@@ -405,7 +408,7 @@ function action_for(string $pid): ?array {
 /* ---------- taal ---------- */
 function lang(): string { return $GLOBALS['WP_LANG'] ?? 'nl'; }
 function t(string $k, ...$a): string {
-    static $T = null; if ($T === null) { $T = require __DIR__ . '/i18n.php'; foreach (['i18n_more.php', 'i18n_r6.php', 'i18n_r7.php'] as $mf) { $M = require __DIR__ . '/' . $mf; foreach ($M as $L => $A) $T[$L] = $A + $T[$L]; } }
+    static $T = null; if ($T === null) { $T = require __DIR__ . '/i18n.php'; foreach (['i18n_more.php', 'i18n_r6.php', 'i18n_r7.php', 'i18n_r8.php'] as $mf) { $M = require __DIR__ . '/' . $mf; foreach ($M as $L => $A) $T[$L] = $A + $T[$L]; } }
     $s = $T[lang()][$k] ?? $T['nl'][$k] ?? $k;
     return $a ? vsprintf($s, $a) : $s;
 }
@@ -472,6 +475,10 @@ function supplier_plan(array $o): array {
     $S = suppliers(); $plan = [];
     foreach ($o['items'] as $it) {
         $p = product($it['id']); $sup = $it['supplier'] ?: 'apex';
+        if ($p && is_pkg($p)) {   // pakket: de leverancier krijgt de losse onderdelen
+            foreach (pkg_order_items($it, $p, $sup) as $pi) { $pp = product($pi['id']); $plan[$sup]['items'][] = $pi + ['weight_kg' => $pp['weight_kg'] ?? null, 'type' => $pp['type'] ?? '', 'sd' => $pi['smart_delivery']]; }
+            continue;
+        }
         $plan[$sup]['items'][] = $it + ['weight_kg' => $p['weight_kg'] ?? null, 'type' => $p['type'] ?? '', 'sd' => $it['smart_delivery'] ?? false];
     }
     foreach ($plan as $sup => &$pl) {

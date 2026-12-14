@@ -85,6 +85,7 @@ register_shutdown_function(function () use ($page, $arg) {
 switch ($page) {
     case '': require $views . 'home.php'; break;
     case 'shop': require $views . 'shop.php'; break;
+    case 'pakketten': $_GET['type'] = 'pakket'; require $views . 'shop.php'; break;
     case 'product': $p = product($arg); if (!$p || empty($p['visible'])) { not_found(); break; } require $views . 'product.php'; break;
     case 'calculator': require $views . 'calculator.php'; break;
     case 'tips': require $views . 'tips.php'; break;
