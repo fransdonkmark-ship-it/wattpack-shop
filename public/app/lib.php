@@ -14,6 +14,7 @@ const WP_FUNCS = ['meter', 'montage', 'kabel', 'noodstroom', 'communicatie', 'ov
 require_once __DIR__ . '/market.php';
 require_once __DIR__ . '/packages.php';
 require_once __DIR__ . '/trust.php';
+require_once __DIR__ . '/wwk.php';
 
 /* ---------- opslag ---------- */
 function wp_dir(): string {
@@ -277,7 +278,7 @@ function settings(): array {
     static $s = null; if ($s !== null) return $s;
     $s = wp_read('settings.json') + [
         'company' => 'WattNexus', 'brand' => 'wattpack', 'owner' => 'Mark Fransdonk', 'kvk' => '42025977', 'btw_nr' => '',
-        'address' => '', 'postcode_city' => '', 'phone' => '', 'whatsapp' => '', 'whatsapp_off' => false, 'wwk_on' => false, 'hours' => '', 'email' => 'info@wattpack.nl', 'iban' => '',
+        'address' => '', 'postcode_city' => '', 'phone' => '', 'whatsapp' => '', 'whatsapp_off' => false, 'wwk_on' => false, 'wwk_id' => '', 'wwk_key' => '', 'wwk_delay' => 10, 'hours' => '', 'email' => 'info@wattpack.nl', 'iban' => '',
         'vat_mode' => 'btw',            // btw = 21% rekenen en tonen; kor = kleineondernemersregeling, geen btw
         'vat_rate' => 21, 'admin_show' => 'incl',
         'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'delivery_days' => '5 tot 7 werkdagen', 'pickup' => true,
@@ -541,7 +542,7 @@ function sync_payment(array &$o): void {
     if ($o['pay_status'] === 'paid' && $old !== 'paid') {
         $o['paid_at'] = date('c'); $o['status'] = 'betaald';
         require_once __DIR__ . '/invoice.php'; invoice_assign($o);
-        mail_order_confirm($o); mail_admin_new($o);
+        mail_order_confirm($o); mail_admin_new($o); wwk_invite($o);
     } elseif (in_array($o['pay_status'], ['canceled', 'expired', 'failed'], true) && $o['status'] === 'open') {
         $o['status'] = 'niet_betaald';
     }
@@ -746,6 +747,7 @@ function p_warranty(array $p): string {
 }
 /* echte reviews van een onafhankelijk platform, alleen als Mark ze heeft ingevuld */
 function review_badge(): string {
+    if (($wb = wwk_badge()) !== '') return $wb;   // echte score rechtstreeks van WebwinkelKeur
     $s = settings(); if (empty($s['review_url']) || empty($s['review_name']) || empty($s['review_count'])) return '';
     return '<a class="revbadge" href="' . h($s['review_url']) . '" target="_blank" rel="noopener">' . ($s['review_score'] !== '' ? '<b>' . h($s['review_score']) . '</b> ' : '') . h(t('rev_line', (int)$s['review_count'], $s['review_name'])) . ' ↗</a>';
 }
