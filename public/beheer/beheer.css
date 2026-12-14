@@ -69,3 +69,4 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pet);box
 .sbar i{display:block;width:100%;background:var(--pet,#0F4C5C);border-radius:3px 3px 0 0;min-height:1px}
 .sbar:hover i{background:#F2B300}
 .sbar-x{display:flex;justify-content:space-between;font-size:.8rem;margin-top:6px}
+.rvf{border:1px solid #E3E7EA;border-radius:10px;padding:10px 14px;margin:0 0 12px}.rvf legend{font-weight:700;padding:0 6px}

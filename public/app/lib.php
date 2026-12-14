@@ -235,6 +235,8 @@ function vat_on(): bool { return settings()['vat_mode'] !== 'kor'; }
 function vat_rate(): float { return vat_on() ? (float)settings()['vat_rate'] : 0.0; }
 function ex_vat(float $incl): float { return vat_on() ? $incl / (1 + vat_rate() / 100) : $incl; }
 function legal_ready(): bool { $s = settings(); return $s['kvk'] !== '' && $s['address'] !== '' && $s['postcode_city'] !== ''; }
+function tester_token(): string { return hash_hmac('sha256', 'wattpack-tester', (string)settings()['pass_hash']); }
+function tester(): bool { return settings()['pass_hash'] !== '' && hash_equals(tester_token(), (string)($_COOKIE['wp_tester'] ?? '')); }
 function live(): bool { return settings()['mode'] === 'live' && legal_ready() && settings()['mollie_live_key'] !== ''; }
 function base_url(): string {
     $b = settings()['base_url']; if ($b) return rtrim($b, '/');

@@ -605,3 +605,11 @@ dl.m-num dd:not(:has(b)){font-weight:700}
 .rt-2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.rt-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px}
 .rt-done{margin:10px 0 24px}
 @media (max-width:640px){.rt-2,.rt-3{grid-template-columns:1fr}.rtform{padding:16px}}
+/* merkreviews */
+.brandrv{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;background:#fff}
+.brandrv p{margin:0 0 .3em}.brandrv .brandrv-n{margin:0;line-height:1.4}
+.brandrv-h{font-weight:700;font-size:.95rem}
+.brandrv-s{font-size:1.05rem}
+.rvstars{position:relative;display:inline-block;color:#D5DADF;letter-spacing:1px;font-size:1.05em;line-height:1}
+.rvstars::before{content:'★★★★★';position:absolute;left:0;top:0;width:var(--rv);overflow:hidden;color:#F2B300;white-space:nowrap}
+.brandrv-sm{margin:10px 0;padding:10px 12px}

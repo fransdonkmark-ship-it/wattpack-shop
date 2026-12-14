@@ -122,6 +122,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!isset($B[$k])) go('p=merken');
         $b = &$B[$k];
         foreach (['name', 'web', 'about_nl', 'about_en', 'story_nl', 'story_en', 'support', 'warranty'] as $f) if (isset($_POST[$f])) $b[$f] = trim((string)$_POST[$f]);
+        if (isset($_POST['rv_form'])) {
+            $sc = fnum($_POST['rv_score'] ?? ''); $url = trim((string)($_POST['rv_url'] ?? ''));
+            if ($url !== '' && !preg_match('#^https://#', $url)) $url = 'https://' . preg_replace('#^https?://#', '', $url);
+            $dt = (string)($_POST['rv_date'] ?? ''); if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dt)) $dt = date('Y-m-d');
+            $b['rv'] = ['score' => $sc !== null ? max(0, min(5, round($sc, 1))) : null, 'count' => max(0, (int)preg_replace('/\D/', '', (string)($_POST['rv_count'] ?? ''))), 'url' => $url,
+                'label' => trim((string)($_POST['rv_label'] ?? '')) ?: 'Trustpilot', 'date' => $dt, 'show' => !empty($_POST['rv_show'])];
+        }
         if ($b['name'] === '') $b['name'] = $k;
         if (!empty($b['web']) && !preg_match('#^https://#', $b['web'])) $b['web'] = 'https://' . preg_replace('#^https?://#', '', $b['web']);
         $msg = 'Merk opgeslagen.';
@@ -226,6 +233,8 @@ function fetch_image(string $url): ?string { return img_fetch($url); }
 /* ---------- opmaak ---------- */
 function ahead(string $title): void {
     $in = authed(); $p = $_GET['p'] ?? 'dash';
+    /* wie ingelogd is in beheer, mag in testmodus testbestellingen doen in de winkel */
+    if ($in && !tester()) setcookie('wp_tester', tester_token(), ['expires' => time() + 30 * 86400, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
     header('Content-Type: text/html; charset=utf-8'); ?><!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 <title><?= h($title) ?> · wattpack beheer</title><link rel="icon" href="/assets/img/wattpack-favicon.svg">
@@ -591,6 +600,7 @@ case 'bezoekers':
     afoot(); break;
 
 case 'merken':
+    require_once dirname(__DIR__) . '/app/brand_reviews.php';
     ahead('Merken'); $B = brands(); $cnt = [];
     foreach ($P as $x) $cnt[$x['brand']] = ($cnt[$x['brand']] ?? 0) + 1;
     echo '<h1>Merken</h1><p class="mut">Een nieuw logo staat direct overal op de site: productpagina\'s, de rollende merkband en de merkinformatie. Zonder logo toont de site de merknaam als tekst. Liefst een liggend logo als png of webp met transparante achtergrond.</p>';
@@ -599,6 +609,15 @@ case 'merken':
         echo '<form method="post" enctype="multipart/form-data" class="card brand" id="m-' . h(rawurlencode($k)) . '">' . $a('brand') . '<input type="hidden" name="key" value="' . h($k) . '">';
         echo '<div class="brand-h"><div class="logo-prev">' . ($lf ? '<img src="/media/' . h($lf) . '?v=' . @filemtime(media_dir() . '/' . $lf) . '" alt="">' : '<span>' . h($b['name'] ?? $k) . '</span>') . '</div><div><h2>' . h($b['name'] ?? $k) . '</h2><p class="mut">' . (int)($cnt[$k] ?? 0) . ' producten' . (!empty($b['logo_license']) ? ' · logo: ' . h($b['logo_license']) : '') . '</p></div></div>';
         echo '<div class="g3"><label>Naam op de site<input name="name" value="' . h($b['name'] ?? $k) . '"></label><label>Website fabrikant<input name="web" value="' . h($b['web'] ?? '') . '"></label><label>Fabrieksgarantie (tekst)<input name="warranty" value="' . h($b['warranty'] ?? '') . '"></label><label>Support (telefoon, mail of link)<input name="support" value="' . h($b['support'] ?? '') . '"></label>';
+        $rv = brand_review_raw($k);
+        echo '<fieldset class="rvf"><legend>Merkreviews (bijv. Trustpilot)</legend><input type="hidden" name="rv_form" value="1"><div class="g3">'
+            . '<label>Score (uit 5)<input name="rv_score" inputmode="decimal" value="' . h($rv['score'] === null ? '' : str_replace('.', ',', (string)$rv['score'])) . '"></label>'
+            . '<label>Aantal reviews<input name="rv_count" inputmode="numeric" value="' . h((string)($rv['count'] ?: '')) . '"></label>'
+            . '<label>Gecontroleerd op<input type="date" name="rv_date" value="' . h($rv['date']) . '"></label></div><div class="g3">'
+            . '<label>Link naar de reviewpagina<input name="rv_url" value="' . h($rv['url']) . '" placeholder="https://nl.trustpilot.com/review/..."></label>'
+            . '<label>Bron zoals op de site<input name="rv_label" value="' . h($rv['label']) . '"></label>'
+            . '<label class="ck"><input type="checkbox" name="rv_show" value="1"' . (!empty($rv['show']) ? ' checked' : '') . '> Tonen op merk- en productpagina\'s</label></div>'
+            . '<p class="mut small">Neem de score en het aantal over van de reviewpagina en zet de datum op vandaag. Op de site staat altijd dat dit reviews over het merk zijn en niet over Wattpack.</p></fieldset>';
         echo '<label>Logo vervangen<input type="file" name="logo" accept="image/png,image/webp,image/jpeg"></label><label>Bron/toestemming logo<input name="logo_license" placeholder="bijv. perskit fabrikant"></label></div>';
         echo '<label>Merkverhaal op de merkpagina (NL) <small><a href="' . h(shop_url()) . '/nl/merk/' . h(brand_slug($k)) . '" target="_blank" rel="noopener">bekijk ↗</a></small><textarea name="story_nl" rows="6">' . h($b['story_nl'] ?? '') . '</textarea></label><label>Merkverhaal (EN)<textarea name="story_en" rows="4">' . h($b['story_en'] ?? '') . '</textarea></label>';
         echo '<label>Over het merk (NL)<textarea name="about_nl" rows="2">' . h($b['about_nl'] ?? '') . '</textarea></label><label>Over het merk (EN)<textarea name="about_en" rows="2">' . h($b['about_en'] ?? '') . '</textarea></label>';

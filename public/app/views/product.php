@@ -131,6 +131,7 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
         <p class="small"><a href="<?= brand_url($p['brand']) ?>"><?= t('brand_more', h($B['name'] ?? $p['brand'])) ?> →</a></p>
         <?php if (!empty($B['web'])): ?><p class="small"><a href="<?= h($B['web']) ?>" rel="noopener nofollow" target="_blank"><?= h(preg_replace('#^https?://(www\.)?#', '', $B['web'])) ?> ↗</a></p><?php endif; ?></div></div>
       <?php endif; ?>
+      <?php require_once dirname(__DIR__) . '/brand_reviews.php'; echo brand_review_html($p['brand'], true); ?>
     </div>
     <aside class="gtk">
       <img class="gtk-cat" src="/assets/img/kat-rond.webp" alt="" width="96" height="96" loading="lazy">
