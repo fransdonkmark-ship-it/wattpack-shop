@@ -10,9 +10,8 @@ function legal_page(string $page): void {
     $wwk = !empty($s['wwk_on']);   // lid van WebwinkelKeur: pas dan de verwijzingen tonen
     $wwkGeschil = 'https://www.webwinkelkeur.nl/kennisbank/consumenten/geschil';
     $retAddr = $s['address'] ? 'Wattpack, ' . h($s['address']) . ', ' . h($s['postcode_city']) : '<em>' . t('missing') . '</em>';
-    $model = $en
-        ? "<div class=\"modelform\"><p><b>Model withdrawal form</b> (only fill in and return this form if you want to withdraw from the contract)</p><p>To: Wattpack, $retAddr, {$s['email']}</p><p>I/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following goods: [product]</p><p>Ordered on (*)/received on (*): [date]<br>Order number: [WP-…]<br>Name of consumer(s): [name]<br>Address of consumer(s): [address]<br>Signature of consumer(s) (only if this form is notified on paper)<br>Date: [date]</p><p class=\"small\">(*) Delete as appropriate.</p></div>"
-        : "<div class=\"modelform\"><p><b>Modelformulier voor herroeping</b> (dit formulier alleen invullen en terugzenden als u de overeenkomst wilt herroepen)</p><p>Aan: Wattpack, $retAddr, {$s['email']}</p><p>Ik/Wij (*) deel/delen (*) u hierbij mede dat ik/wij (*) onze overeenkomst betreffende de verkoop van de volgende producten herroep/herroepen (*): [product]</p><p>Besteld op (*)/ontvangen op (*): [datum]<br>Bestelnummer: [WP-…]<br>Naam consument(en): [naam]<br>Adres consument(en): [adres]<br>Handtekening van consument(en) (alleen wanneer dit formulier op papier wordt ingediend)<br>Datum: [datum]</p><p class=\"small\">(*) Doorhalen wat niet van toepassing is.</p></div>";
+    $mfUrl = u('modelformulier');
+    $model = '<p><a class="btn btn-dark" href="' . $mfUrl . '">' . ($en ? 'Click here for the model withdrawal form' : 'Klik hier voor het modelformulier') . '</a></p>';
     $T = []; // [titel, html]
     switch ($page) {
     case 'over-ons':
@@ -48,7 +47,7 @@ function legal_page(string $page): void {
 <h2>Return address</h2><p>$retAddr. Please do not post a battery yourself: we arrange collection.</p>
 <h2>Exceptions</h2><p>No exceptions to the right of withdrawal apply to our products.</p>
 <h2>Withdraw online</h2><p>Fill in the form and confirm it. You will receive a confirmation of receipt by email right away, with the date and time.</p>$form
-<h2>Prefer email or post?</h2><p>You may also use this model form and send it to $mail.</p>$model"]
+<h2>Prefer email or post?</h2><p>You may also use the model withdrawal form (to download as PDF) and send it to $mail.</p>$model"]
         : ['Herroeping en retour', "<p class=\"lead\">Je mag binnen 14 dagen nadat je het product hebt ontvangen zonder opgave van reden afzien van de koop.</p>
 <h2>Zo doe je het</h2><p>Vul het retourformulier hieronder in, of laat het ons weten per e-mail ($mail). Daarna heb je nog 14 dagen om het product terug te sturen.</p>
 <h2>Een batterij retour</h2><p>Een lithiumbatterij is gevaarlijke stof en mag niet met de gewone post. Wij laten hem ophalen door een gespecialiseerde vervoerder. De rechtstreekse kosten van het terugsturen zijn voor jouw rekening; dat is ongeveer $ret. Laat de batterij het liefst ongebruikt en in de originele verpakking.</p>
@@ -56,7 +55,7 @@ function legal_page(string $page): void {
 <h2>Retouradres</h2><p>$retAddr. Stuur een batterij niet zelf op: wij laten hem ophalen.</p>
 <h2>Uitzonderingen</h2><p>Voor onze producten gelden geen uitzonderingen op het herroepingsrecht.</p>
 <h2>Online herroepen</h2><p>Vul het formulier in en bevestig het. Je krijgt meteen een ontvangstbevestiging per e-mail, met de datum en het tijdstip.</p>$form
-<h2>Liever per e-mail of post?</h2><p>Je mag ook dit modelformulier gebruiken en naar $mail sturen.</p>$model"];
+<h2>Liever per e-mail of post?</h2><p>Je mag ook het modelformulier voor herroeping gebruiken (te downloaden als PDF) en naar $mail sturen.</p>$model"];
         break;
     case 'voorwaarden':
         $T = $en ? ['Terms and conditions', "$id<ol class=\"terms\">
@@ -69,7 +68,7 @@ function legal_page(string $page): void {
 <li><b>Warranty.</b> Products have the manufacturer's warranty stated on the product page. You also have the statutory conformity right: the product must be fit for normal use for a reasonable period. Report defects to us; we handle them with the manufacturer.</li>
 <li><b>Installation and use.</b> Follow the manual. Home batteries marked as such must be connected by a certified installer. Plug-in batteries may export at most 800 W via a wall socket.</li>
 <li><b>Liability.</b> We are not liable for damage caused by incorrect installation or use against the manual, except in case of intent or gross negligence on our part.</li>
-<li><b>Withdrawal and returns.</b> You may withdraw within 14 days after receipt without giving a reason, then return the product within another 14 days. We refund within 14 days after your notice. Use the <a href=\"" . u('herroeping') . "#retour\">withdrawal button</a> or the model form on that page.</li>
+<li><b>Withdrawal and returns.</b> You may withdraw within 14 days after receipt without giving a reason, then return the product within another 14 days. We refund within 14 days after your notice. Use the <a href=\"" . u('herroeping') . "#retour\">withdrawal button</a> or the <a href=\"" . u('modelformulier') . "\">model withdrawal form</a>.</li>
 <li><b>Complaints.</b> Email $mail. We respond within 14 days. See <a href=\"" . u('klachten') . "\">complaints</a>." . ($wwk ? " If we cannot resolve it together, you can submit the dispute for mediation via <a href=\"$wwkGeschil\" rel=\"noopener\">WebwinkelKeur</a>." : " If we cannot resolve it together, you can go to the competent court.") . "</li>
 <li><b>Law.</b> Dutch law applies.</li></ol>"]
         : ['Algemene voorwaarden', "$id<ol class=\"terms\">
@@ -82,7 +81,7 @@ function legal_page(string $page): void {
 <li><b>Garantie.</b> Producten hebben de fabrieksgarantie die op de productpagina staat. Daarnaast heb je de wettelijke garantie: het product moet een redelijke tijd normaal bruikbaar zijn. Meld gebreken bij ons; wij regelen het met de fabrikant.</li>
 <li><b>Installatie en gebruik.</b> Volg de handleiding. Thuisbatterijen waarbij dat staat, sluit een erkend installateur aan. Stekkerbatterijen leveren via een stopcontact maximaal 800 W terug.</li>
 <li><b>Aansprakelijkheid.</b> We zijn niet aansprakelijk voor schade door verkeerde installatie of gebruik in strijd met de handleiding, behalve bij opzet of grove schuld van onze kant.</li>
-<li><b>Herroeping en retour.</b> Je mag binnen 14 dagen na ontvangst zonder reden afzien van de koop en het product daarna binnen nog eens 14 dagen terugsturen. Wij betalen binnen 14 dagen na je melding terug. Gebruik de <a href=\"" . u('herroeping') . "#retour\">herroepingsknop</a> of het modelformulier op die pagina.</li>
+<li><b>Herroeping en retour.</b> Je mag binnen 14 dagen na ontvangst zonder reden afzien van de koop en het product daarna binnen nog eens 14 dagen terugsturen. Wij betalen binnen 14 dagen na je melding terug. Gebruik de <a href=\"" . u('herroeping') . "#retour\">herroepingsknop</a> of het <a href=\"" . u('modelformulier') . "\">modelformulier</a>.</li>
 <li><b>Klachten.</b> Mail naar $mail. We reageren binnen 14 dagen. Zie ook <a href=\"" . u('klachten') . "\">klachten</a>." . ($wwk ? " Komen we er samen niet uit, dan kun je je geschil aanmelden voor bemiddeling via <a href=\"$wwkGeschil\" rel=\"noopener\">WebwinkelKeur</a>." : " Komen we er samen niet uit, dan kun je naar de bevoegde rechter.") . "</li>
 <li><b>Recht.</b> Nederlands recht is van toepassing.</li></ol>"];
         break;
@@ -109,6 +108,12 @@ function legal_page(string $page): void {
     case 'klachten':
         $T = $en ? ['Complaints', "<p class=\"lead\">Something can always go differently than planned. Please let us know first by emailing $mail" . ($s['phone'] ? ' or calling ' . h($s['phone']) : '') . ". We respond within 14 days.</p>" . ($wwk ? "<p>If this does not lead to a solution, you can submit your dispute for mediation via WebwinkelKeur: <a href=\"$wwkGeschil\" rel=\"noopener\">$wwkGeschil</a>.</p>" : "<p>If this does not lead to a solution, you can go to the competent court.</p>") . $id]
                  : ['Klachten', "<p class=\"lead\">Het kan altijd voorkomen dat er iets niet helemaal gaat zoals gepland. We raden je aan om klachten eerst bij ons te melden door te mailen naar $mail" . ($s['phone'] ? ' of te bellen naar ' . h($s['phone']) : '') . ". We reageren binnen 14 dagen.</p>" . ($wwk ? "<p>Leidt dit niet tot een oplossing, dan kun je je geschil aanmelden voor bemiddeling via WebwinkelKeur: <a href=\"$wwkGeschil\" rel=\"noopener\">$wwkGeschil</a>.</p>" : "<p>Leidt dit niet tot een oplossing, dan kun je naar de bevoegde rechter.</p>") . $id];
+        break;
+    case 'modelformulier':
+        require_once dirname(__DIR__) . '/modelform.php';
+        $pdf = u('modelformulier/pdf');
+        $T = $en ? ['Model withdrawal form', "<p class=\"lead\">Want to withdraw from your purchase by email or post? You may use this form. Online is quicker: use the <a href=\"" . u('herroeping') . "#retour\">withdrawal form on our site</a>.</p><p><a class=\"btn btn-amber\" href=\"$pdf\" download>Download as PDF</a></p>" . modelform_html(true) . "<p>Send the completed form to $mail or by post to the return address on the <a href=\"" . u('herroeping') . "\">withdrawal page</a>.</p>"]
+                 : ['Modelformulier voor herroeping', "<p class=\"lead\">Wil je per e-mail of post afzien van je aankoop? Dan mag je dit formulier gebruiken. Online gaat sneller: gebruik het <a href=\"" . u('herroeping') . "#retour\">herroepingsformulier op onze site</a>.</p><p><a class=\"btn btn-amber\" href=\"$pdf\" download>Download als PDF</a></p>" . modelform_html(false) . "<p>Stuur het ingevulde formulier naar $mail of per post naar het retouradres op de <a href=\"" . u('herroeping') . "\">herroepingspagina</a>.</p>"];
         break;
     case 'cookies':
         $T = $en ? ['Cookies', "<p class=\"lead\">wattpack uses no tracking cookies, no analytics and no advertising cookies. That is why we do not ask for permission.</p>
