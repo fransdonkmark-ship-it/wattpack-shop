@@ -441,6 +441,7 @@ function sync_payment(array &$o): void {
     $o['pay_status'] = $p['status'] ?? $old; $o['pay_method'] = $p['method'] ?? '';
     if ($o['pay_status'] === 'paid' && $old !== 'paid') {
         $o['paid_at'] = date('c'); $o['status'] = 'betaald';
+        require_once __DIR__ . '/invoice.php'; invoice_assign($o);
         mail_order_confirm($o); mail_admin_new($o);
     } elseif (in_array($o['pay_status'], ['canceled', 'expired', 'failed'], true) && $o['status'] === 'open') {
         $o['status'] = 'niet_betaald';
@@ -448,9 +449,22 @@ function sync_payment(array &$o): void {
 }
 
 /* ---------- mail ---------- */
-function send_mail(string $to, string $subject, string $text): bool {
+/* $att: lijst van [bestandsnaam, inhoud, mime-type] die als bijlage meegaan. */
+function send_mail(string $to, string $subject, string $text, array $att = []): bool {
     $s = settings(); $from = $s['mail_from'] ?: 'info@wattpack.nl';
-    $headers = "From: Wattpack <{$from}>\r\nReply-To: {$s['email']}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+    $headers = "From: Wattpack <{$from}>\r\nReply-To: {$s['email']}\r\nMIME-Version: 1.0\r\n";
+    if ($att) {
+        $b = 'wp' . bin2hex(random_bytes(12));
+        $headers .= "Content-Type: multipart/mixed; boundary=\"$b\"\r\n";
+        $body = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text));
+        foreach ($att as [$fn, $data, $mime]) {
+            $fn = preg_replace('/[^A-Za-z0-9._\-]/', '', (string)$fn);
+            $body .= "--$b\r\nContent-Type: $mime; name=\"$fn\"\r\nContent-Disposition: attachment; filename=\"$fn\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode((string)$data));
+        }
+        $text = $body . "--$b--\r\n";
+    } else {
+        $headers .= "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+    }
     $ok = @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $text, $headers, '-f' . $from);
     wp_log("mail to $to: $subject " . ($ok ? 'ok' : 'FAILED')); return $ok;
 }
@@ -463,18 +477,27 @@ function order_text(array $o): string {
     return implode("\n", $L);
 }
 function mail_order_confirm(array $o): void {
+    require_once __DIR__ . '/invoice.php';
     $s = settings(); $en = ($o['lang'] ?? 'nl') === 'en'; $pk = !empty($o['pickup']);
     $dd = $en ? preg_replace(['/\btot\b/', '/werkdagen/'], ['to', 'working days'], $s['delivery_days']) : $s['delivery_days'];
     $txt = ($en ? "Thank you for your order {$o['code']}.\n\nWe have received your payment. " . ($pk ? "You chose to collect it: we will email you the pick-up address and agree a moment. It is usually ready within {$dd}. Card or cash payment on collection is not possible; you have already paid online.\n\n" : "We will contact you to agree a delivery moment and deliver it to your home (inside your front door) within {$dd}. Prefer to pick it up after all? Just reply to this email.\n\n")
                 : "Bedankt voor je bestelling {$o['code']}.\n\nWe hebben je betaling ontvangen. " . ($pk ? "Je kiest voor afhalen: we mailen je het afhaaladres en spreken een moment af. Meestal ligt hij binnen {$dd} klaar. Pinnen of contant betalen bij afhalen is niet mogelijk; je hebt al online betaald.\n\n" : "We nemen contact met je op om een aflevermoment af te spreken en leveren je bestelling binnen {$dd} bij je thuis af (binnen achter de voordeur). Toch liever zelf afhalen? Beantwoord dan gewoon deze mail.\n\n"))
         . order_text($o) . "\n\n"
+        . (!empty($o['invoice']['nr']) ? ($en ? "Your invoice {$o['invoice']['nr']} is attached as a PDF. You can also download it here: " : "Je factuur {$o['invoice']['nr']} zit als PDF in de bijlage. Je kunt hem ook hier downloaden: ") . invoice_url($o) . "\n\n" : '')
         . ($en ? "You may withdraw from this purchase within 14 days after receipt. See " . shop_url() . "/en/herroeping\n" : "Je mag binnen 14 dagen na ontvangst zonder reden afzien van de koop. Zie " . shop_url() . "/nl/herroeping\n")
         . "\nWattpack · KvK {$s['kvk']}\n{$s['email']}";
-    send_mail($o['customer']['email'], ($en ? 'Order confirmation ' : 'Bevestiging bestelling ') . $o['code'], $txt);
+    send_mail($o['customer']['email'], ($en ? 'Order confirmation ' : 'Bevestiging bestelling ') . $o['code'], $txt, invoice_att($o));
 }
 function mail_admin_new(array $o): void {
     send_mail(settings()['admin_email'], 'Nieuwe betaalde bestelling ' . $o['code'] . ' (' . eur($o['total']) . ')',
-        "Er is een nieuwe betaalde bestelling binnen. Open het beheer om de inkoop bij de leverancier te doen.\n\n" . order_text($o));
+        "Er is een nieuwe betaalde bestelling binnen. Open het beheer om de inkoop bij de leverancier te doen.\n\n" . order_text($o)
+        . (!empty($o['invoice']['nr']) ? "\n\nFactuur {$o['invoice']['nr']} staat in de bijlage." : ''), invoice_att($o));
+}
+/* De factuur als bijlage, als de bestelling er een heeft. */
+function invoice_att(array $o): array {
+    if (empty($o['invoice']['nr'])) return [];
+    require_once __DIR__ . '/invoice.php';
+    return [[invoice_filename($o), invoice_pdf($o), 'application/pdf']];
 }
 
 /* ---------- productbeeld als er (nog) geen vrijgegeven foto is ---------- */

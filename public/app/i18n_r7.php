@@ -10,7 +10,7 @@ return [
  'rt_privacy' => 'We gebruiken deze gegevens alleen om je retour af te handelen. Na het versturen krijg je een bevestiging per e-mail.',
  'rt_ok_h' => 'Bedankt, je retourmelding is verstuurd.', 'rt_ok_p' => 'Je referentie is %s. Je krijgt een bevestiging per e-mail en binnen één werkdag nemen we contact met je op om het ophalen af te spreken.',
  'rt_err_sess' => 'Je sessie is verlopen. Ververs de pagina en probeer het opnieuw.', 'rt_err_name' => 'Vul je naam in.', 'rt_err_email' => 'Vul een geldig e-mailadres in.',
- 'rt_err_address' => 'Vul je adres in.', 'rt_err_items' => 'Vul in welk product je terugstuurt.', 'rt_err_rate' => 'Je hebt het formulier al een paar keer verstuurd. Mail ons gerust als er iets mis is.',
+ 'rt_err_address' => 'Vul je adres in.', 'rt_err_order' => 'Vul je bestelnummer in. Je vindt het in je bevestigingsmail, het begint met WP-.', 'rt_err_order_nf' => 'We vinden dit bestelnummer niet. Kijk in je bevestigingsmail of mail ons.', 'rt_err_items' => 'Vul in welk product je terugstuurt.', 'rt_err_rate' => 'Je hebt het formulier al een paar keer verstuurd. Mail ons gerust als er iets mis is.',
 ],
 'en' => [
  'rt_who' => 'Your details', 'rt_what' => 'Your order', 'rt_state' => 'How are you sending it back?', 'rt_opt' => '(optional)',
@@ -21,6 +21,6 @@ return [
  'rt_privacy' => 'We only use these details to handle your return. After sending you receive a confirmation by email.',
  'rt_ok_h' => 'Thank you, your return notice has been sent.', 'rt_ok_p' => 'Your reference is %s. You will receive a confirmation by email, and we will contact you within one working day to arrange collection.',
  'rt_err_sess' => 'Your session has expired. Refresh the page and try again.', 'rt_err_name' => 'Enter your name.', 'rt_err_email' => 'Enter a valid email address.',
- 'rt_err_address' => 'Enter your address.', 'rt_err_items' => 'Enter which product you are returning.', 'rt_err_rate' => 'You have already sent the form a few times. Feel free to email us if something is wrong.',
+ 'rt_err_address' => 'Enter your address.', 'rt_err_order' => 'Enter your order number. It is in your confirmation email and starts with WP-.', 'rt_err_order_nf' => 'We cannot find this order number. Check your confirmation email or email us.', 'rt_err_items' => 'Enter which product you are returning.', 'rt_err_rate' => 'You have already sent the form a few times. Feel free to email us if something is wrong.',
 ],
 ];

@@ -57,6 +57,9 @@ if ($page === 'winkelmand' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($ajax) { header('Content-Type: application/json'); echo json_encode(['count' => cart_count(), 'msg' => t('added')]); exit; }
     header('Location: ' . u('winkelmand'), true, 303); exit;
 }
+if ($page === 'factuur') {
+    require __DIR__ . '/app/invoice.php'; invoice_route(); exit;
+}
 if ($page === 'nieuwsbrief') {
     require __DIR__ . '/app/newsletter.php'; newsletter_route($arg); exit;
 }
