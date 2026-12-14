@@ -220,13 +220,14 @@ function settings(): array {
         'vat_rate' => 21, 'admin_show' => 'incl',
         'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'delivery_days' => '5 tot 7 werkdagen', 'pickup' => true,
         'mode' => 'test', 'mollie_test_key' => '', 'mollie_live_key' => '', 'mollie_methods' => [], 'mollie_methods_at' => 0,
-        'mail_from' => 'info@wattnexus.nl', 'admin_email' => 'info@wattnexus.nl',
+        'mail_from' => 'info@wattpack.nl', 'admin_email' => 'info@wattnexus.nl',
         'base_url' => '', 'pass_hash' => '', 'setup_token' => '', 'setup_until' => 0, 'devices' => [],
         'instagram' => '', 'facebook' => '', 'noindex' => true,
         'review_name' => '', 'review_url' => '', 'review_score' => '', 'review_count' => '',
     ];
     /* contact op de site gaat via het wattpack-adres (wens Mark, 14-12-2026) */
     if (strcasecmp((string)$s['email'], 'info@wattnexus.nl') === 0) $s['email'] = 'info@wattpack.nl';
+    if (strcasecmp((string)$s['mail_from'], 'info@wattnexus.nl') === 0) $s['mail_from'] = 'info@wattpack.nl';
     return $s;
 }
 function settings_save(array $s): void { wp_write('settings.json', $s); }
@@ -448,8 +449,8 @@ function sync_payment(array &$o): void {
 
 /* ---------- mail ---------- */
 function send_mail(string $to, string $subject, string $text): bool {
-    $s = settings(); $from = $s['mail_from'] ?: 'info@wattnexus.nl';
-    $headers = "From: wattpack <{$from}>\r\nReply-To: {$s['email']}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+    $s = settings(); $from = $s['mail_from'] ?: 'info@wattpack.nl';
+    $headers = "From: Wattpack <{$from}>\r\nReply-To: {$s['email']}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
     $ok = @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $text, $headers, '-f' . $from);
     wp_log("mail to $to: $subject " . ($ok ? 'ok' : 'FAILED')); return $ok;
 }

@@ -9,7 +9,7 @@ $tp = [];
 foreach (['stekker', 'thuis'] as $ty) { $ps = array_filter(products(), fn($p) => $p['type'] === $ty && sellable($p) && !empty($p['visible'])); $pr = array_filter(array_map('price_now', $ps), fn($x) => $x !== null); $tp[$ty] = [count($ps), $pr ? min($pr) : null]; }
 ?>
 <section class="hero hero-photo-bg">
-  <div class="hero-bg" aria-hidden="true"><img src="/assets/img/hero-thuisbatterij.webp" srcset="/assets/img/hero-thuisbatterij-1200.webp 1200w, /assets/img/hero-thuisbatterij.webp 1800w" sizes="100vw" alt="" width="1800" height="1000" fetchpriority="high"></div>
+  <div class="hero-bg" aria-hidden="true"><img src="/assets/img/hero-thuisbatterij.webp" srcset="/assets/img/hero-thuisbatterij-1200.webp 1200w, /assets/img/hero-thuisbatterij.webp 1920w" sizes="100vw" alt="" width="1920" height="1008" fetchpriority="high"></div>
   <div class="wrap hero-in">
     <div class="hero-txt">
       <span class="eyebrow"><?= t('hero_eyebrow') ?></span>
