@@ -69,7 +69,7 @@ function page_foot(): void {
       <a href="<?= u('bezorging') ?>"><?= t('pg_delivery') ?></a><a href="<?= u('herroeping') ?>"><?= t('pg_withdraw') ?></a><a href="<?= u('voorwaarden') ?>"><?= t('pg_terms') ?></a><a href="<?= u('privacy') ?>"><?= t('pg_privacy') ?></a><a href="<?= u('cookies') ?>"><?= t('pg_cookies') ?></a>
     </nav>
     <div><b><?= t('f_contact') ?></b>
-      <span>Wattpack<?= $s['owner'] ? ' · ' . h($s['owner']) : '' ?></span>
+      <span>Wattpack</span>
       <?php if ($s['address']): ?><span><?= h($s['address']) ?>, <?= h($s['postcode_city']) ?></span><?php endif; ?>
       <a href="mailto:<?= h($s['email']) ?>"><?= h($s['email']) ?></a>
       <?php if ($s['phone']): ?><a href="tel:<?= h(preg_replace('/[^0-9+]/', '', $s['phone'])) ?>"><?= h($s['phone']) ?></a><?php endif; ?>
