@@ -259,6 +259,8 @@ function vat_rate(): float { return vat_on() ? (float)settings()['vat_rate'] : 0
 function ex_vat(float $incl): float { return vat_on() ? $incl / (1 + vat_rate() / 100) : $incl; }
 function legal_ready(): bool { $s = settings(); return $s['kvk'] !== '' && $s['address'] !== '' && $s['postcode_city'] !== ''; }
 function tester_token(): string { return hash_hmac('sha256', 'wattpack-tester', (string)settings()['pass_hash']); }
+/* link uit beheer die op het winkeladres zelf de testcookie zet (geldig 1 tot 2 uur) */
+function tester_link_token(int $hoursAgo = 0): string { return substr(hash_hmac('sha256', 'testlink|' . (intdiv(time(), 3600) - $hoursAgo), (string)settings()['pass_hash']), 0, 32); }
 function tester(): bool { return settings()['pass_hash'] !== '' && hash_equals(tester_token(), (string)($_COOKIE['wp_tester'] ?? '')); }
 function live(): bool { return settings()['mode'] === 'live' && legal_ready() && settings()['mollie_live_key'] !== ''; }
 function base_url(): string {
@@ -417,7 +419,8 @@ function cart_lines(bool $pickup = false): array {
     $acc_only = $lines && !array_filter($lines, fn($l) => ($l['p']['type'] ?? '') !== 'accessoire');
     return ['lines' => $lines, 'sub' => $tot, 'ship' => $ship, 'total' => $total, 'vat' => vat_on() ? $total - $total / (1 + vat_rate() / 100) : 0.0, 'acc_only' => $acc_only];
 }
-function cart_count(): int { return array_sum(cart()); }
+/* telt alleen producten die nog te koop zijn, net als de winkelmand zelf */
+function cart_count(): int { $n = 0; foreach (cart() as $id => $q) { $p = product((string)$id); if ($p && sellable($p)) $n += (int)$q; } return $n; }
 
 /* ---------- bestellingen ---------- */
 function order_code(): string { return 'WP-' . date('ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 5)); }
