@@ -18,6 +18,7 @@ page_head($name . ' · wattpack', mb_substr(str_replace("\n", ' ', $story), 0, 1
   <div class="wrap brand-story">
     <div class="story"><?php foreach (preg_split('/\n\s*\n/', $story) as $i => $par): if (trim($par) === '') continue; ?><p<?= $i === 0 ? ' class="lead"' : '' ?>><?= h(trim($par)) ?></p><?php endforeach; ?></div>
     <aside class="brand-facts">
+      <?php require_once dirname(__DIR__) . '/brand_reviews.php'; echo brand_review_html($bk); ?>
       <?php if (!empty($B['warranty'])): ?><p><b><?= t('sp_war') ?></b><br><?= h($B['warranty']) ?></p><?php endif; ?>
       <?php if (!empty($B['support'])): ?><p><b><?= t('brand_support') ?></b><br><?= h($B['support']) ?></p><?php endif; ?>
       <?php if (!empty($B['web'])): ?><p><a href="<?= h($B['web']) ?>" target="_blank" rel="noopener nofollow"><?= h(preg_replace('#^https?://(www\.)?#', '', $B['web'])) ?> ↗</a></p><?php endif; ?>
