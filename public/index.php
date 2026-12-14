@@ -30,6 +30,13 @@ if ($uri === '/sitemap.xml') {
     }
     echo '</urlset>'; exit;
 }
+/* ---------- productfeed voor Google Shopping en vergelijkingssites ---------- */
+if ($uri === '/feed/google.xml' || $uri === '/feed/google-en.xml') {
+    $GLOBALS['WP_LANG'] = $uri === '/feed/google-en.xml' ? 'en' : 'nl';
+    require __DIR__ . '/app/feed.php';
+    header('Content-Type: application/xml; charset=utf-8'); header('Cache-Control: public, max-age=3600');
+    echo feed_xml(); exit;
+}
 $parts = explode('/', ltrim($uri, '/'));
 $GLOBALS['WP_LANG'] = in_array($parts[0], ['nl', 'en'], true) ? array_shift($parts) : 'nl';
 $page = $parts[0] ?? ''; $arg = $parts[1] ?? '';
