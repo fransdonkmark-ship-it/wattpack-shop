@@ -18,7 +18,7 @@ if ($uri === '/robots.txt') {
 }
 if ($uri === '/sitemap.xml') {
     header('Content-Type: application/xml; charset=utf-8');
-    $paths = ['', 'shop', 'pakketten', 'calculator', 'tips', 'acties', 'kennis', 'waarom-wattpack', 'over-ons', 'contact', 'bezorging', 'herroeping', 'voorwaarden', 'privacy'];
+    $paths = ['', 'shop', 'pakketten', 'calculator', 'tips', 'acties', 'kennis', 'waarom-wattpack', 'over-ons', 'contact', 'bezorging', 'herroeping', 'modelformulier', 'klachten', 'voorwaarden', 'privacy'];
     foreach (['stekker', 'thuis', 'uitbreiding', 'omvormer', 'accessoire'] as $t) $paths[] = 'shop?type=' . $t;
     foreach (products() as $x) if (sellable($x)) $paths[] = 'product/' . $x['id'];
     foreach (array_keys(brands()) as $bn) $paths[] = 'merk/' . brand_slug($bn);
@@ -85,6 +85,13 @@ if ($page === 'winkelmand' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($ajax) { header('Content-Type: application/json'); echo json_encode(['count' => cart_count(), 'msg' => t('added')]); exit; }
     header('Location: ' . u('winkelmand'), true, 303); exit;
 }
+if ($page === 'modelformulier' && $arg === 'pdf') {
+    require __DIR__ . '/app/modelform.php';
+    $en = lang() === 'en'; $pdf = modelform_pdf($en);
+    header('Content-Type: application/pdf'); header('Content-Disposition: attachment; filename="' . ($en ? 'model-withdrawal-form' : 'modelformulier-herroeping') . '-wattpack.pdf"');
+    header('Content-Length: ' . strlen($pdf)); header('X-Content-Type-Options: nosniff');
+    echo $pdf; exit;
+}
 if ($page === 'factuur') {
     require __DIR__ . '/app/invoice.php'; invoice_route(); exit;
 }
@@ -116,7 +123,7 @@ switch ($page) {
     case 'winkelmand': require $views . 'cart.php'; break;
     case 'afrekenen': require $views . 'checkout.php'; break;
     case 'bedankt': require $views . 'thanks.php'; break;
-    case 'over-ons': case 'contact': case 'voorwaarden': case 'herroeping': case 'privacy': case 'cookies': case 'bezorging': case 'klachten':
+    case 'over-ons': case 'contact': case 'voorwaarden': case 'herroeping': case 'privacy': case 'cookies': case 'bezorging': case 'klachten': case 'modelformulier':
         require $views . 'pages.php'; legal_page($page); break;
     default: not_found();
 }
