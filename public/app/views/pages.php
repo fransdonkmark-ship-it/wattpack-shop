@@ -5,7 +5,7 @@ function legal_page(string $page): void {
     $co = 'Wattpack'; $mail = '<a href="mailto:' . h($s['email']) . '">' . h($s['email']) . '</a>';
     $kvk = $s['kvk'] ? h($s['kvk']) : '<em>' . t('missing') . '</em>';
     $addr = $s['address'] ? h($s['address']) . ', ' . h($s['postcode_city']) : '<em>' . t('missing') . '</em>';
-    $ret = eur($s['return_cost']); $days = h($s['delivery_days']);
+    $ret = eur($s['return_cost']); $redel = eur($s['redelivery_max']); $days = h($s['delivery_days']);
     $id = "<p class=\"idcard\"><b>$co</b><br>$addr<br>KvK $kvk" . ($s['btw_nr'] ? '<br>btw ' . h($s['btw_nr']) : '') . "<br>$mail" . ($s['phone'] ? '<br>' . h($s['phone']) : '') . (wa_link() !== '' ? '<br><a href="' . h(wa_link()) . '" target="_blank" rel="noopener">WhatsApp</a>' : '') . (hours_txt() !== '' ? '<br>' . h(t('hours_lbl', hours_txt())) : '') . '</p>';
     $wwk = !empty($s['wwk_on']);   // lid van WebwinkelKeur: pas dan de verwijzingen tonen
     $wwkGeschil = 'https://www.webwinkelkeur.nl/kennisbank/consumenten/geschil';
@@ -29,29 +29,31 @@ function legal_page(string $page): void {
     case 'bezorging':
         $T = $en ? ['Delivery', "<p class=\"lead\">We deliver in the Netherlands only. Delivery time: $days after payment.</p>
 <h2>Delivered to your home, by appointment</h2><p>We agree a delivery moment with you. Batteries are heavy (often 20 to 60 kg, sometimes more). We bring the battery inside your front door, on the ground floor or the floor you entered at checkout. It is not installed or carried to the attic.</p>
-<h2>Prefer to pick it up?</h2><p>That is possible too. Let us know after your order and we will agree a time.</p><h2>Be at home</h2><p>We contact you by phone or text to agree the delivery moment. If nobody is home, a second delivery may cost extra and the delivery time starts again. We pass on those costs at cost price and tell you in advance.</p>
+<h2>Prefer to pick it up?</h2><p>That is possible too. Let us know after your order and we will agree a time.</p><h2>Be at home</h2><p>We contact you by phone or text to agree the delivery moment. If nobody is home, a second delivery may cost extra and the delivery time starts again. We pass on those costs at cost price, at most $redel, and tell you in advance.</p>
 <h2>Costs</h2><p>" . ($s['ship_fee'] > 0 ? 'Delivery costs ' . eur($s['ship_fee']) . ' per order' . ($s['free_from'] > 0 ? ', free from ' . eur($s['free_from']) : '') . '.' : 'Delivery is included in the price.') . "</p>
 <h2>Damage</h2><p>Check the packaging when it arrives. Visible damage? Note it on the delivery receipt and send us a photo within 48 hours.</p>"]
         : ['Bezorging', "<p class=\"lead\">We bezorgen alleen in Nederland. Levertijd: $days na betaling.</p>
 <h2>In overleg thuis afgeleverd</h2><p>We spreken samen een aflevermoment af. Batterijen zijn zwaar (vaak 20 tot 60 kg, soms meer). We zetten de batterij binnen achter je voordeur, op de begane grond of op de verdieping die je bij het afrekenen opgeeft. Hij wordt niet geïnstalleerd en niet naar zolder gedragen.</p>
-<h2>Liever zelf afhalen?</h2><p>Dat kan ook. Laat het ons na je bestelling weten, dan spreken we een tijd af.</p><h2>Zorg dat je thuis bent</h2><p>We nemen telefonisch of per sms contact met je op om het aflevermoment af te spreken. Is er niemand thuis, dan kan een tweede bezorging extra kosten en begint de levertijd opnieuw. Die kosten geven we tegen kostprijs door en we vertellen het je vooraf.</p>
+<h2>Liever zelf afhalen?</h2><p>Dat kan ook. Laat het ons na je bestelling weten, dan spreken we een tijd af.</p><h2>Zorg dat je thuis bent</h2><p>We nemen telefonisch of per sms contact met je op om het aflevermoment af te spreken. Is er niemand thuis, dan kan een tweede bezorging extra kosten en begint de levertijd opnieuw. Die kosten geven we tegen kostprijs door, maximaal $redel, en we vertellen het je vooraf.</p>
 <h2>Kosten</h2><p>" . ($s['ship_fee'] > 0 ? 'Bezorging kost ' . eur($s['ship_fee']) . ' per bestelling' . ($s['free_from'] > 0 ? ', gratis vanaf ' . eur($s['free_from']) : '') . '.' : 'Bezorging zit in de prijs.') . "</p>
 <h2>Schade</h2><p>Bekijk de verpakking bij aankomst. Zichtbare schade? Noteer het op de vrachtbrief en stuur ons binnen 48 uur een foto.</p>"];
         break;
     case 'herroeping':
         require_once dirname(__DIR__) . '/retour.php'; $form = retour_form();
         $T = $en ? ['Withdrawal and returns', "<p class=\"lead\">You may withdraw from your purchase within 14 days after you received the product, without giving a reason.</p>
-<h2>How</h2><p>Fill in the return form below, or let us know by email ($mail). You then have another 14 days to return the product.</p>
+<h2>How</h2><p>Fill in the return form below, or let us know by email ($mail). After your return notice you have 14 days to return the product.</p>
 <h2>Returning a battery</h2><p>A lithium battery is dangerous goods and may not be sent by regular post. We arrange collection by a specialised carrier. The direct cost of returning is for your account; this is about $ret. Keep the battery unused and in the original packaging if possible.</p>
-<h2>Refund</h2><p>We refund the purchase price including the original delivery costs within 14 days after your notice, using the same payment method. We may wait until we have the product back. If the product lost value because you used it more than needed to judge it, we may deduct that.</p>
+<h2>Refund</h2><p>We refund the purchase price including the original delivery costs within 14 days after your notice, using the same payment method. We may wait until we have the product back.</p>
+<h2>Handle with care</h2><p>If the product is damaged, or the packaging is damaged more than needed to try the product, we may charge you for that reduction in value. So handle the product with care and make sure it is packed well for the return.</p>
 <h2>Return address</h2><p>$retAddr. Please do not post a battery yourself: we arrange collection.</p>
 <h2>Exceptions</h2><p>No exceptions to the right of withdrawal apply to our products.</p>
 <h2>Withdraw online</h2><p>Fill in the form and confirm it. You will receive a confirmation of receipt by email right away, with the date and time.</p>$form
 <h2>Prefer email or post?</h2><p>You may also use the model withdrawal form (to download as PDF) and send it to $mail.</p>$model"]
         : ['Herroeping en retour', "<p class=\"lead\">Je mag binnen 14 dagen nadat je het product hebt ontvangen zonder opgave van reden afzien van de koop.</p>
-<h2>Zo doe je het</h2><p>Vul het retourformulier hieronder in, of laat het ons weten per e-mail ($mail). Daarna heb je nog 14 dagen om het product terug te sturen.</p>
+<h2>Zo doe je het</h2><p>Vul het retourformulier hieronder in, of laat het ons weten per e-mail ($mail). Na melding van retourzending heb je 14 dagen om het product retour te sturen.</p>
 <h2>Een batterij retour</h2><p>Een lithiumbatterij is gevaarlijke stof en mag niet met de gewone post. Wij laten hem ophalen door een gespecialiseerde vervoerder. De rechtstreekse kosten van het terugsturen zijn voor jouw rekening; dat is ongeveer $ret. Laat de batterij het liefst ongebruikt en in de originele verpakking.</p>
-<h2>Terugbetaling</h2><p>We betalen het aankoopbedrag inclusief de oorspronkelijke bezorgkosten binnen 14 dagen na je melding terug, via dezelfde betaalmethode. We mogen wachten tot we het product terug hebben. Is het product minder waard geworden doordat je het meer hebt gebruikt dan nodig om het te beoordelen, dan mogen we dat verrekenen.</p>
+<h2>Terugbetaling</h2><p>We betalen het aankoopbedrag inclusief de oorspronkelijke bezorgkosten binnen 14 dagen na je melding terug, via dezelfde betaalmethode. We mogen wachten tot we het product terug hebben.</p>
+<h2>Waardevermindering</h2><p>Mocht het product beschadigd of de verpakking meer beschadigd zijn dan nodig is om het product te proberen, dan kunnen we deze waardevermindering van het product aan je doorberekenen. Behandel het product dus met zorg en zorg ervoor dat het bij een retour goed verpakt is.</p>
 <h2>Retouradres</h2><p>$retAddr. Stuur een batterij niet zelf op: wij laten hem ophalen.</p>
 <h2>Uitzonderingen</h2><p>Voor onze producten gelden geen uitzonderingen op het herroepingsrecht.</p>
 <h2>Online herroepen</h2><p>Vul het formulier in en bevestig het. Je krijgt meteen een ontvangstbevestiging per e-mail, met de datum en het tijdstip.</p>$form
@@ -63,12 +65,17 @@ function legal_page(string $page): void {
 <li><b>Offer and price.</b> Prices are in euros" . (vat_on() ? ' including VAT' : '; no VAT is charged under the small business scheme (KOR)') . ". Obvious mistakes in prices or descriptions do not bind us. An offer shows the lowest price of the 30 days before it.</li>
 <li><b>Contract.</b> The contract is concluded when you complete the order and the payment succeeds. You receive a confirmation by email.</li>
 <li><b>Payment.</b> You pay via Mollie, directly (for example iDEAL) or afterwards (for example with Klarna). We do not see your bank or card details.</li>
-<li><b>Delivery.</b> Within the Netherlands, delivered to your home, within $days. If we cannot deliver within 30 days, you may cancel free of charge.</li>
+<li><b>Delivery.</b> Within the Netherlands, delivered to your home, within $days. If we cannot deliver within 30 days, you may cancel free of charge. If nobody is home at the agreed moment, a second delivery costs at most $redel.</li>
 <li><b>Withdrawal.</b> 14 days after receipt. See <a href=\"" . u('herroeping') . "\">withdrawal and returns</a>.</li>
 <li><b>Warranty.</b> Products have the manufacturer's warranty stated on the product page. You also have the statutory conformity right: the product must be fit for normal use for a reasonable period. Report defects to us; we handle them with the manufacturer.</li>
 <li><b>Installation and use.</b> Follow the manual. Home batteries marked as such must be connected by a certified installer. Plug-in batteries may export at most 800 W via a wall socket.</li>
 <li><b>Liability.</b> We are not liable for damage caused by incorrect installation or use against the manual, except in case of intent or gross negligence on our part.</li>
-<li><b>Withdrawal and returns.</b> You may withdraw within 14 days after receipt without giving a reason, then return the product within another 14 days. We refund within 14 days after your notice. Use the <a href=\"" . u('herroeping') . "#retour\">withdrawal button</a> or the <a href=\"" . u('modelformulier') . "\">model withdrawal form</a>.</li>
+<li><b>Withdrawal and returns.</b> You may withdraw within 14 days after receipt without giving a reason. Use the <a href=\"" . u('herroeping') . "#retour\">withdrawal button</a> or the <a href=\"" . u('modelformulier') . "\">model withdrawal form</a>. If you withdraw, you must:<ul>
+<li>handle the product and its packaging with care. You may only unpack or use the product as far as needed to establish its nature, characteristics and functioning. If you handle it beyond that, you are liable for any resulting reduction in value, unless we did not give you all legally required information about the right of withdrawal before or when concluding the contract;</li>
+<li>return the product within 14 days after the day you notified us of the withdrawal. The direct cost of returning is for your account; we inform you of this before the purchase;</li>
+<li>return the product as far as possible with all supplied accessories, in its original condition and packaging, and according to our reasonable and clear instructions.</li></ul>
+<b>Returning a battery.</b> A lithium battery is dangerous goods and may not be sent by regular post. We arrange collection by a specialised carrier. The direct cost of returning is for your account; this is about $ret. Keep the battery unused and in the original packaging if possible.<br>
+<b>Refund.</b> We refund the full order amount, including the original delivery costs, within 14 days after your withdrawal notice, using the same payment method you used, unless you explicitly agree otherwise. We may wait until we have received the product back or you have shown that you returned it, whichever is earlier.</li>
 <li><b>Complaints.</b> Email $mail. We respond within 14 days. See <a href=\"" . u('klachten') . "\">complaints</a>." . ($wwk ? " If we cannot resolve it together, you can submit the dispute for mediation via <a href=\"$wwkGeschil\" rel=\"noopener\">WebwinkelKeur</a>." : " If we cannot resolve it together, you can go to the competent court.") . "</li>
 <li><b>Law.</b> Dutch law applies.</li></ol>"]
         : ['Algemene voorwaarden', "$id<ol class=\"terms\">
@@ -76,12 +83,17 @@ function legal_page(string $page): void {
 <li><b>Aanbod en prijs.</b> Prijzen zijn in euro's" . (vat_on() ? ' inclusief btw' : '; er wordt geen btw berekend (kleineondernemersregeling)') . ". Kennelijke vergissingen in prijs of omschrijving binden ons niet. Bij een actie tonen we de laagste prijs van de 30 dagen ervoor.</li>
 <li><b>Overeenkomst.</b> De koop komt tot stand als je de bestelling afrondt en de betaling lukt. Je krijgt een bevestiging per e-mail.</li>
 <li><b>Betaling.</b> Je betaalt via Mollie, direct (bijvoorbeeld iDEAL) of achteraf (bijvoorbeeld met Klarna). Wij zien je bank- of kaartgegevens niet.</li>
-<li><b>Levering.</b> Binnen Nederland, bezorgd aan huis, binnen $days. Lukt levering niet binnen 30 dagen, dan mag je kosteloos annuleren.</li>
+<li><b>Levering.</b> Binnen Nederland, bezorgd aan huis, binnen $days. Lukt levering niet binnen 30 dagen, dan mag je kosteloos annuleren. Is er op het afgesproken moment niemand thuis, dan kost een tweede bezorging maximaal $redel.</li>
 <li><b>Herroeping.</b> 14 dagen na ontvangst. Zie <a href=\"" . u('herroeping') . "\">herroeping en retour</a>.</li>
 <li><b>Garantie.</b> Producten hebben de fabrieksgarantie die op de productpagina staat. Daarnaast heb je de wettelijke garantie: het product moet een redelijke tijd normaal bruikbaar zijn. Meld gebreken bij ons; wij regelen het met de fabrikant.</li>
 <li><b>Installatie en gebruik.</b> Volg de handleiding. Thuisbatterijen waarbij dat staat, sluit een erkend installateur aan. Stekkerbatterijen leveren via een stopcontact maximaal 800 W terug.</li>
 <li><b>Aansprakelijkheid.</b> We zijn niet aansprakelijk voor schade door verkeerde installatie of gebruik in strijd met de handleiding, behalve bij opzet of grove schuld van onze kant.</li>
-<li><b>Herroeping en retour.</b> Je mag binnen 14 dagen na ontvangst zonder reden afzien van de koop en het product daarna binnen nog eens 14 dagen terugsturen. Wij betalen binnen 14 dagen na je melding terug. Gebruik de <a href=\"" . u('herroeping') . "#retour\">herroepingsknop</a> of het <a href=\"" . u('modelformulier') . "\">modelformulier</a>.</li>
+<li><b>Herroeping en retour.</b> Je mag binnen 14 dagen na ontvangst zonder opgave van reden afzien van de koop. Gebruik de <a href=\"" . u('herroeping') . "#retour\">herroepingsknop</a> of het <a href=\"" . u('modelformulier') . "\">modelformulier</a>. Als je gebruikmaakt van het herroepingsrecht, dien je:<ul>
+<li>zorgvuldig om te gaan met de ontvangen zaken en de verpakking daarvan. Je mag het product alleen uitpakken of gebruiken in de mate die nodig is om de aard, de kenmerken en de werking ervan vast te stellen. Ga je er op een andere manier mee om, dan ben je aansprakelijk voor de waardevermindering die daardoor ontstaat, tenzij wij je niet voor of bij het sluiten van de overeenkomst alle wettelijk verplichte informatie over het herroepingsrecht hebben gegeven;</li>
+<li>na melding van retourzending het product binnen 14 dagen retour te sturen. De rechtstreekse kosten van het terugzenden zijn voor jouw rekening; dat vertellen we je voor de aankoop;</li>
+<li>het product zoveel mogelijk terug te sturen met alle geleverde toebehoren, in de originele staat en verpakking, en volgens de redelijke en duidelijke instructies die wij je geven.</li></ul>
+<b>Een batterij retour.</b> Een lithiumbatterij is gevaarlijke stof en mag niet met de gewone post. Wij laten hem ophalen door een gespecialiseerde vervoerder. De rechtstreekse kosten van het terugsturen zijn voor jouw rekening; dat is ongeveer $ret. Laat de batterij het liefst ongebruikt en in de originele verpakking.<br>
+<b>Terugbetaling.</b> Wij betalen het volledige orderbedrag, inclusief de oorspronkelijke verzendkosten, binnen 14 dagen na je herroeping terug, via dezelfde betaalmethode die je hebt gebruikt, tenzij je uitdrukkelijk met iets anders instemt. We mogen wachten met terugbetalen tot we het product terug hebben of tot je hebt aangetoond dat je het hebt teruggestuurd, als dat eerder is.</li>
 <li><b>Klachten.</b> Mail naar $mail. We reageren binnen 14 dagen. Zie ook <a href=\"" . u('klachten') . "\">klachten</a>." . ($wwk ? " Komen we er samen niet uit, dan kun je je geschil aanmelden voor bemiddeling via <a href=\"$wwkGeschil\" rel=\"noopener\">WebwinkelKeur</a>." : " Komen we er samen niet uit, dan kun je naar de bevoegde rechter.") . "</li>
 <li><b>Recht.</b> Nederlands recht is van toepassing.</li></ol>"];
         break;
