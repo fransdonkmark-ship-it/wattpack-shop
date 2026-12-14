@@ -828,3 +828,5 @@ function img_fetch(string $url): ?string {
     $d = curl_exec($ch); $st = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
     return ($st === 200 && is_string($d) && strlen($d) < 15 << 20) ? $d : null;
 }
+/* Testbestellingen en onbetaalde bestellingen zonder factuur mag je verwijderen; betaalde bestellingen met factuur niet (7 jaar bewaarplicht). */
+function order_deletable(array $o): bool { return !empty($o['test']) || (empty($o['invoice']['nr']) && ($o['pay_status'] ?? '') !== 'paid'); }

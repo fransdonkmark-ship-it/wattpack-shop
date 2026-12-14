@@ -208,6 +208,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (isset($_POST['status'])) $o['status'] = (string)$_POST['status'];
         $o['supplier_ref'] = trim((string)($_POST['supplier_ref'] ?? '')); $o['admin_note'] = trim((string)($_POST['admin_note'] ?? ''));
         $o['log'][] = date('c') . ' status ' . $o['status']; order_save($o); go('p=bestelling&code=' . $o['code'], 'Bestelling bijgewerkt.');
+    case 'order_del':
+        $o = order((string)($_POST['code'] ?? '')); if (!$o) go('p=bestellingen');
+        if (!order_deletable($o)) go('p=bestelling&code=' . $o['code'], 'Deze bestelling is betaald en heeft een factuur. Die moet je 7 jaar bewaren, dus verwijderen kan niet.');
+        if (empty($_POST['sure'])) go('p=bestelling&code=' . $o['code'], 'Vink eerst aan dat je hem echt wilt verwijderen.');
+        @unlink(order_file($o['code'])); go('p=bestellingen', 'Bestelling ' . $o['code'] . ' verwijderd.');
+    case 'order_del_tests':
+        if (empty($_POST['sure'])) go('p=bestellingen', 'Vink eerst aan dat je ze echt wilt verwijderen.');
+        $n = 0; foreach (orders() as $o) if (!empty($o['test']) && @unlink(order_file($o['code']))) $n++;
+        go('p=bestellingen', $n . ' testbestelling' . ($n === 1 ? '' : 'en') . ' verwijderd.');
     case 'order_sync':
         $o = order((string)$_POST['code']); if ($o) { sync_payment($o); order_save($o); } go('p=bestelling&code=' . ($o['code'] ?? ''), 'Betaalstatus opgehaald bij Mollie.');
     case 'action':
@@ -444,6 +453,8 @@ case 'product':
 case 'bestellingen':
     ahead('Bestellingen'); $O = orders();
     echo '<h1>Bestellingen</h1>';
+    $nT = count(array_filter($O, fn($q) => !empty($q['test'])));
+    if ($nT) echo '<form method="post" class="card delbar">' . $a('order_del_tests') . '<b>' . $nT . ' testbestelling' . ($nT === 1 ? '' : 'en') . '</b> <label class="ck"><input type="checkbox" name="sure" value="1" required> Ja, alle testbestellingen definitief verwijderen</label> <button class="b b-sm b-del">Verwijderen</button><p class="mut">Echte betaalde bestellingen blijven altijd staan: die moet je 7 jaar bewaren voor de Belastingdienst.</p></form>';
     if (!$O) echo '<p class="mut">Nog geen bestellingen.</p>';
     else { echo '<div class="tw"><table class="t"><thead><tr><th>Nummer</th><th>Datum</th><th>Klant</th><th>Totaal</th><th>Betaling</th><th>Status</th></tr></thead><tbody>';
         foreach ($O as $o) echo '<tr' . (!empty($o['test']) ? ' class="dim"' : '') . '><td><a href="?p=bestelling&code=' . h($o['code']) . '"><b>' . h($o['code']) . '</b></a>' . (!empty($o['test']) ? ' <small>test</small>' : '') . '</td><td>' . date('j-n-Y H:i', strtotime($o['created'])) . '</td><td>' . h($o['customer']['name']) . '<br><small>' . h($o['customer']['city']) . '</small></td><td>' . money($o['total']) . '</td><td><span class="pay pay-' . h($o['pay_status']) . '">' . h($o['pay_status']) . '</span></td><td>' . h(str_replace('_', ' ', $o['status'])) . '</td></tr>';
@@ -490,6 +501,7 @@ case 'bestelling':
     echo '<p class="mut">Terugbetalen doe je in je Mollie-dashboard.</p>';
     if (!empty($o['log'])) echo '<details><summary>Logboek</summary><ul class="log"><li>' . implode('</li><li>', array_map('h', $o['log'])) . '</li></ul></details>';
     echo '</section>';
+    if (order_deletable($o)) echo '<form method="post" class="card delbar">' . $a('order_del') . '<input type="hidden" name="code" value="' . h($o['code']) . '"><h2>Bestelling verwijderen</h2><p class="mut">' . (!empty($o['test']) ? 'Dit is een testbestelling.' : 'Deze bestelling is niet betaald en heeft geen factuur.') . ' Verwijderen kan niet ongedaan worden gemaakt.</p><label class="ck"><input type="checkbox" name="sure" value="1" required> Ja, definitief verwijderen</label> <button class="b b-sm b-del">Verwijderen</button></form>';
     afoot(); break;
 
 case 'pakketten':
