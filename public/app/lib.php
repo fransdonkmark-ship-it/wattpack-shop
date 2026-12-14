@@ -321,7 +321,7 @@ function action_for(string $pid): ?array {
 /* ---------- taal ---------- */
 function lang(): string { return $GLOBALS['WP_LANG'] ?? 'nl'; }
 function t(string $k, ...$a): string {
-    static $T = null; if ($T === null) { $T = require __DIR__ . '/i18n.php'; foreach (['i18n_more.php', 'i18n_r6.php'] as $mf) { $M = require __DIR__ . '/' . $mf; foreach ($M as $L => $A) $T[$L] = $A + $T[$L]; } }
+    static $T = null; if ($T === null) { $T = require __DIR__ . '/i18n.php'; foreach (['i18n_more.php', 'i18n_r6.php', 'i18n_r7.php'] as $mf) { $M = require __DIR__ . '/' . $mf; foreach ($M as $L => $A) $T[$L] = $A + $T[$L]; } }
     $s = $T[lang()][$k] ?? $T['nl'][$k] ?? $k;
     return $a ? vsprintf($s, $a) : $s;
 }

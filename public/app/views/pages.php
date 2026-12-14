@@ -34,18 +34,17 @@ function legal_page(string $page): void {
 <h2>Schade</h2><p>Bekijk de verpakking bij aankomst. Zichtbare schade? Noteer het op de vrachtbrief en stuur ons binnen 48 uur een foto.</p>"];
         break;
     case 'herroeping':
-        $form = $en ? "<pre class=\"form\">To: $co, $addr, " . h($s['email']) . "\n\nI hereby give notice that I withdraw from my contract for the sale of the following goods:\n\nOrdered on / received on:\nOrder number:\nName:\nAddress:\nSignature (only on paper):\nDate:</pre>"
-                    : "<pre class=\"form\">Aan: $co, $addr, " . h($s['email']) . "\n\nIk deel u hierbij mede dat ik onze overeenkomst betreffende de verkoop van de volgende producten herroep:\n\nBesteld op / ontvangen op:\nBestelnummer:\nNaam:\nAdres:\nHandtekening (alleen op papier):\nDatum:</pre>";
+        require_once dirname(__DIR__) . '/retour.php'; $form = retour_form();
         $T = $en ? ['Withdrawal and returns', "<p class=\"lead\">You may withdraw from your purchase within 14 days after you received the product, without giving a reason.</p>
-<h2>How</h2><p>Let us know by email ($mail) or use the model form below. You then have another 14 days to return the product.</p>
+<h2>How</h2><p>Fill in the return form below, or let us know by email ($mail). You then have another 14 days to return the product.</p>
 <h2>Returning a battery</h2><p>A lithium battery is dangerous goods and may not be sent by regular post. We arrange collection by a specialised carrier. The direct cost of returning is for your account; this is about $ret. Keep the battery unused and in the original packaging if possible.</p>
 <h2>Refund</h2><p>We refund the purchase price including the original delivery costs within 14 days after your notice, using the same payment method. We may wait until we have the product back. If the product lost value because you used it more than needed to judge it, we may deduct that.</p>
-<h2>Model withdrawal form</h2>$form"]
+<h2>Return form</h2><p>Fill it in and send it online. You will receive a confirmation by email right away.</p>$form"]
         : ['Herroeping en retour', "<p class=\"lead\">Je mag binnen 14 dagen nadat je het product hebt ontvangen zonder opgave van reden afzien van de koop.</p>
-<h2>Zo doe je het</h2><p>Laat het ons weten per e-mail ($mail) of gebruik het modelformulier hieronder. Daarna heb je nog 14 dagen om het product terug te sturen.</p>
+<h2>Zo doe je het</h2><p>Vul het retourformulier hieronder in, of laat het ons weten per e-mail ($mail). Daarna heb je nog 14 dagen om het product terug te sturen.</p>
 <h2>Een batterij retour</h2><p>Een lithiumbatterij is gevaarlijke stof en mag niet met de gewone post. Wij laten hem ophalen door een gespecialiseerde vervoerder. De rechtstreekse kosten van het terugsturen zijn voor jouw rekening; dat is ongeveer $ret. Laat de batterij het liefst ongebruikt en in de originele verpakking.</p>
 <h2>Terugbetaling</h2><p>We betalen het aankoopbedrag inclusief de oorspronkelijke bezorgkosten binnen 14 dagen na je melding terug, via dezelfde betaalmethode. We mogen wachten tot we het product terug hebben. Is het product minder waard geworden doordat je het meer hebt gebruikt dan nodig om het te beoordelen, dan mogen we dat verrekenen.</p>
-<h2>Modelformulier voor herroeping</h2>$form"];
+<h2>Retourformulier</h2><p>Vul het in en verstuur het online. Je krijgt meteen een bevestiging per e-mail.</p>$form"];
         break;
     case 'voorwaarden':
         $T = $en ? ['Terms and conditions', "$id<ol class=\"terms\">
