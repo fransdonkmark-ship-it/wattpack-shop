@@ -3,8 +3,9 @@ $c = cart_lines();
 if (!$c['lines'] || !empty($c['acc_only'])) { header('Location: ' . u('winkelmand'), true, 303); exit; }
 $s = settings();
 /* testbestellingen alleen voor jou (ingelogd geweest in beheer op dit apparaat), zodat bezoekers geen nepbestelling plaatsen */
-$open = live() || ($s['mode'] !== 'live' && $s['mollie_test_key'] !== '' && tester());
-$closed = $s['mode'] === 'live' && !live();
+/* ook als de winkel al live staat maar er nog geen livesleutel is, kun jij met de testlink testbestellingen blijven doen */
+$open = live() || ($s['mollie_test_key'] !== '' && tester());
+$closed = $s['mode'] === 'live' && !$open;
 $methods = $open ? mollie_methods() : [];
 $v = ['name' => '', 'email' => '', 'phone' => '', 'street' => '', 'postcode' => '', 'city' => '', 'ground' => '1', 'floor' => '', 'lift' => '0', 'note' => '', 'method' => '', 'terms' => '', 'fulfil' => 'ship'];
 $err = []; $payErr = '';
