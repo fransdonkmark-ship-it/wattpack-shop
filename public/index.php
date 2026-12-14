@@ -15,6 +15,14 @@ $GLOBALS['WP_LANG'] = in_array($parts[0], ['nl', 'en'], true) ? array_shift($par
 $page = $parts[0] ?? ''; $arg = $parts[1] ?? '';
 $GLOBALS['WP_PATH'] = trim(implode('/', $parts) . (($_SERVER['QUERY_STRING'] ?? '') && $page === 'shop' ? '?' . $_SERVER['QUERY_STRING'] : ''), '/');
 
+/* ---------- testmodus aanzetten via de link uit beheer ---------- */
+if (isset($_GET['testmodus'])) {
+    $tk = (string)$_GET['testmodus'];
+    if (settings()['pass_hash'] !== '' && (hash_equals(tester_link_token(), $tk) || hash_equals(tester_link_token(1), $tk))) {
+        setcookie('wp_tester', tester_token(), ['expires' => time() + 30 * 86400, 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https', 'httponly' => true, 'samesite' => 'Lax']);
+    }
+    header('Location: ' . strtok($_SERVER['REQUEST_URI'] ?? '/', '?'), true, 303); exit;
+}
 /* ---------- productfoto's ---------- */
 if (str_starts_with($uri, '/media/')) {
     $f = basename($uri); $p = media_dir() . '/' . $f;

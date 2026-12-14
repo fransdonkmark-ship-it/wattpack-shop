@@ -234,7 +234,7 @@ function fetch_image(string $url): ?string { return img_fetch($url); }
 function ahead(string $title): void {
     $in = authed(); $p = $_GET['p'] ?? 'dash';
     /* wie ingelogd is in beheer, mag in testmodus testbestellingen doen in de winkel */
-    if ($in && !tester()) setcookie('wp_tester', tester_token(), ['expires' => time() + 30 * 86400, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
+    if ($in && !tester()) setcookie('wp_tester', tester_token(), ['expires' => time() + 30 * 86400, 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https', 'httponly' => true, 'samesite' => 'Lax']);
     header('Content-Type: text/html; charset=utf-8'); ?><!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 <title><?= h($title) ?> · wattpack beheer</title><link rel="icon" href="/assets/img/wattpack-favicon.svg">
@@ -245,7 +245,7 @@ function ahead(string $title): void {
 <nav><?php foreach (['dash' => 'Overzicht', 'producten' => 'Producten', 'markt' => 'Marktprijzen', 'bestellingen' => 'Bestellingen', 'acties' => 'Acties', 'merken' => 'Merken', 'bezoekers' => 'Bezoekers', 'posters' => 'Posters', 'nieuwsbrief' => 'Nieuwsbrief', 'leveranciers' => 'Leveranciers', 'instellingen' => 'Instellingen'] as $k => $l): ?>
 <a href="/beheer/?p=<?= $k ?>"<?= ($p === $k || ($k === 'producten' && $p === 'product') || ($k === 'bestellingen' && $p === 'bestelling')) ? ' class="on"' : '' ?>><?= $l ?></a><?php endforeach; ?>
 <a href="<?= h(shop_url()) ?>/nl/" target="_blank" rel="noopener">Winkel ↗</a><a href="/beheer/?p=uit">Uitloggen</a></nav></header>
-<?php if (!live()): ?><div class="tb">Testmodus: betalingen zijn testbetalingen<?= settings()['mollie_test_key'] ? '' : ', en er is nog geen Mollie-testsleutel' ?>.<?= legal_ready() ? '' : ' KvK en adres ontbreken nog.' ?></div><?php endif; ?>
+<?php if (!live()): ?><div class="tb">Testmodus: betalingen zijn testbetalingen<?= settings()['mollie_test_key'] ? '' : ', en er is nog geen Mollie-testsleutel' ?>.<?= legal_ready() ? '' : ' KvK en adres ontbreken nog.' ?><?php if (settings()['mollie_test_key']): ?> <a href="<?= h(shop_url()) ?>/nl/?testmodus=<?= tester_link_token() ?>" target="_blank" rel="noopener"><b>Testbestelling doen in de winkel →</b></a><?php endif; ?></div><?php endif; ?>
 <?php if (!empty($_SESSION['flash'])): ?><div class="flash" role="status"><?= h($_SESSION['flash']) ?></div><?php unset($_SESSION['flash']); endif; ?>
 <?php endif; ?>
 <main class="m"><?php
