@@ -90,7 +90,7 @@ page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-produc
         <span class="stk-lab"><?= h($st['mode'] === 'unit' ? short_name($p) : ($st['base'] ? p_name($st['base']) : $st['base_label'])) ?><small><?= $st['mode'] === 'unit' ? num($st['base_cap'], 2) . ' kWh · ' . t('stk_base') : t('stk_ctrl') ?></small></span>
       </div>
       <div class="stk-mods">
-        <?php foreach ($mods as $i): ?><div class="stk-mod" data-i="<?= $i ?>"<?= $i > max($st['min'], $st['mode'] === 'unit' ? 1 : $st['min']) ? ' hidden' : '' ?>><span><?= h(short_name($st['mod'])) ?></span><b><?= num($st['mod_cap'], 2) ?> kWh</b></div><?php endforeach; ?>
+        <?php foreach ($mods as $i): ?><div class="stk-mod has-img" data-i="<?= $i ?>"<?= $i > max($st['min'], $st['mode'] === 'unit' ? 1 : $st['min']) ? ' hidden' : '' ?>><i class="stk-mpic"><?= $modImg ?></i><span><?= h(short_name($st['mod'])) ?></span><b><?= num($st['mod_cap'], 2) ?> kWh</b></div><?php endforeach; ?>
       </div>
       <div class="stk-plinth"></div>
     </div>
