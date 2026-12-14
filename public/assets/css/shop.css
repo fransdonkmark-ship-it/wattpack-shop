@@ -613,3 +613,12 @@ dl.m-num dd:not(:has(b)){font-weight:700}
 .rvstars{position:relative;display:inline-block;color:#D5DADF;letter-spacing:1px;font-size:1.05em;line-height:1}
 .rvstars::before{content:'★★★★★';position:absolute;left:0;top:0;width:var(--rv);overflow:hidden;color:#F2B300;white-space:nowrap}
 .brandrv-sm{margin:10px 0;padding:10px 12px}
+/* pakketten */
+.pkg-parts{list-style:none;margin:.4rem 0 .6rem;padding:0;font-size:.9rem}
+.pkg-parts li{padding:.15rem 0 .15rem 1.2rem;position:relative}
+.pkg-parts li::before{content:"+";position:absolute;left:0;font-weight:800;color:var(--amb)}
+.pkg-parts li:first-child::before{content:"•"}
+.pkg-save{display:block;color:#15803D;font-weight:700;font-size:.82rem}
+.flag-promo{background:#15803D;color:#fff;left:auto;right:12px}
+.pkg-box{border:1px solid var(--line,#E5E7EB);border-radius:12px;padding:.8rem 1rem;margin:.8rem 0}
+.pkg-box ul{margin:.4rem 0;padding-left:1.2rem}
