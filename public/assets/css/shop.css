@@ -572,3 +572,28 @@ dl.m-num dd:not(:has(b)){font-weight:700}
 .kn-src{background:var(--edu2);border-color:var(--edu-l);color:var(--edu-t)}.kn-src .muted{color:#B9CDD2}
 .why-n{background:var(--edu);color:var(--amb)}
 .prose h2{color:var(--edu)}
+
+/* ---------- ronde 7: hero met sfeerfoto achter Volt, kop op twee regels ---------- */
+.hero-photo-bg{isolation:isolate;padding:64px 0 72px}
+.hero-bg{position:absolute;inset:0;z-index:-1;background:#050607}
+.hero-bg img{width:100%;height:100%;object-fit:cover;object-position:70% 60%;display:block}
+.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.93) 0%,rgba(0,0,0,.84) 34%,rgba(0,0,0,.42) 58%,rgba(0,0,0,.12) 78%,rgba(0,0,0,.3) 100%),linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 72%,rgba(0,0,0,.9) 100%)}
+.hero-photo-bg .hero-in{position:relative;z-index:1}
+.hero-photo-bg h1{font-size:clamp(1.5rem,3.55vw,3.25rem);line-height:1.12}
+.hero-photo-bg h1 .hl{display:block;white-space:nowrap}
+.hero-photo-bg h1 .mark{display:inline-block;margin-top:.12em}
+.hero-photo-bg .daycycle{background:radial-gradient(circle at 50% 55%,rgba(255,184,0,.16) 0,rgba(255,184,0,.05) 38%,transparent 62%)}.hero-photo-bg .daycycle .moon,.hero-photo-bg .daycycle .sun{display:none}
+.hero-photo-bg .hc{background:rgba(10,12,14,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hero-photo-bg .qcalc{background:rgba(10,12,14,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+@media (max-width:860px){
+  .hero-photo-bg{padding:36px 0 48px}
+  .hero-photo-bg h1{font-size:min(6.2vw,2.6rem)}
+  .hero-bg{bottom:auto;height:min(600px,150vw);background:none}
+  .hero-bg img{object-position:78% 50%}
+  .hero-bg::after{background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,.25) 55%,#000 100%)}
+}
+.hero-photo-bg .hc:hover,.hero-photo-bg .hc:focus-visible{background:rgba(40,30,5,.8)}
+.kn-table{width:100%;border-collapse:collapse;margin:14px 0 18px;font-size:.95rem}
+.kn-table th,.kn-table td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.kn-table th{font-family:var(--fh);background:var(--a);color:var(--m)}.kn-table tr:nth-child(even) td{background:rgba(0,0,0,.025)}
+@media (max-width:560px){.kn-table{font-size:.85rem}.kn-table th,.kn-table td{padding:7px 6px}}
