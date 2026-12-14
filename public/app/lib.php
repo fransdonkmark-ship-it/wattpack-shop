@@ -277,7 +277,7 @@ function settings(): array {
     static $s = null; if ($s !== null) return $s;
     $s = wp_read('settings.json') + [
         'company' => 'WattNexus', 'brand' => 'wattpack', 'owner' => 'Mark Fransdonk', 'kvk' => '42025977', 'btw_nr' => '',
-        'address' => '', 'postcode_city' => '', 'phone' => '', 'whatsapp' => '', 'whatsapp_off' => false, 'hours' => '', 'email' => 'info@wattpack.nl', 'iban' => '',
+        'address' => '', 'postcode_city' => '', 'phone' => '', 'whatsapp' => '', 'whatsapp_off' => false, 'wwk_on' => false, 'hours' => '', 'email' => 'info@wattpack.nl', 'iban' => '',
         'vat_mode' => 'btw',            // btw = 21% rekenen en tonen; kor = kleineondernemersregeling, geen btw
         'vat_rate' => 21, 'admin_show' => 'incl',
         'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'delivery_days' => '5 tot 7 werkdagen', 'pickup' => true,
@@ -300,6 +300,8 @@ function legal_ready(): bool { $s = settings(); return $s['kvk'] !== '' && $s['a
 function tester_token(): string { return hash_hmac('sha256', 'wattpack-tester', (string)settings()['pass_hash']); }
 /* link uit beheer die op het winkeladres zelf de testcookie zet (geldig 1 tot 2 uur) */
 function tester_link_token(int $hoursAgo = 0): string { return substr(hash_hmac('sha256', 'testlink|' . (intdiv(time(), 3600) - $hoursAgo), (string)settings()['pass_hash']), 0, 32); }
+/* Link voor de keuring door WebwinkelKeur: werkt 14 tot 28 dagen, zet de testbestelmodus aan. */
+function keur_link_token(int $back = 0): string { return substr(hash_hmac('sha256', 'keurlink|' . (intdiv(time(), 14 * 86400) - $back), (string)settings()['pass_hash']), 0, 32); }
 function tester(): bool { return settings()['pass_hash'] !== '' && hash_equals(tester_token(), (string)($_COOKIE['wp_tester'] ?? '')); }
 /* Winkel staat open voor bezoekers en Google (modus live, KvK en adres ingevuld), ook als betalen nog op test staat. */
 function site_open(): bool { return settings()['mode'] === 'live' && legal_ready(); }
