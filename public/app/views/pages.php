@@ -62,7 +62,7 @@ function legal_page(string $page): void {
 <li><b>Scope.</b> These terms apply to every offer and purchase in the wattpack online shop. Consumers keep all rights under Dutch and EU law; nothing here limits them.</li>
 <li><b>Offer and price.</b> Prices are in euros" . (vat_on() ? ' including VAT' : '; no VAT is charged under the small business scheme (KOR)') . ". Obvious mistakes in prices or descriptions do not bind us. An offer shows the lowest price of the 30 days before it.</li>
 <li><b>Contract.</b> The contract is concluded when you complete the order and the payment succeeds. You receive a confirmation by email.</li>
-<li><b>Payment.</b> You pay via Mollie, directly (for example iDEAL) or afterwards (for example Klarna or Riverty). We do not see your bank or card details.</li>
+<li><b>Payment.</b> You pay via Mollie, directly (for example iDEAL) or afterwards (for example with Klarna). We do not see your bank or card details.</li>
 <li><b>Delivery.</b> Within the Netherlands, delivered to your home, within $days. If we cannot deliver within 30 days, you may cancel free of charge.</li>
 <li><b>Withdrawal.</b> 14 days after receipt. See <a href=\"" . u('herroeping') . "\">withdrawal and returns</a>.</li>
 <li><b>Warranty.</b> Products have the manufacturer's warranty stated on the product page. You also have the statutory conformity right: the product must be fit for normal use for a reasonable period. Report defects to us; we handle them with the manufacturer.</li>
@@ -75,7 +75,7 @@ function legal_page(string $page): void {
 <li><b>Toepassing.</b> Deze voorwaarden gelden voor elk aanbod en elke koop in de webwinkel wattpack. Als consument houd je alle rechten uit Nederlands en Europees recht; niets hierin beperkt die.</li>
 <li><b>Aanbod en prijs.</b> Prijzen zijn in euro's" . (vat_on() ? ' inclusief btw' : '; er wordt geen btw berekend (kleineondernemersregeling)') . ". Kennelijke vergissingen in prijs of omschrijving binden ons niet. Bij een actie tonen we de laagste prijs van de 30 dagen ervoor.</li>
 <li><b>Overeenkomst.</b> De koop komt tot stand als je de bestelling afrondt en de betaling lukt. Je krijgt een bevestiging per e-mail.</li>
-<li><b>Betaling.</b> Je betaalt via Mollie, direct (bijvoorbeeld iDEAL) of achteraf (bijvoorbeeld Klarna of Riverty). Wij zien je bank- of kaartgegevens niet.</li>
+<li><b>Betaling.</b> Je betaalt via Mollie, direct (bijvoorbeeld iDEAL) of achteraf (bijvoorbeeld met Klarna). Wij zien je bank- of kaartgegevens niet.</li>
 <li><b>Levering.</b> Binnen Nederland, bezorgd aan huis, binnen $days. Lukt levering niet binnen 30 dagen, dan mag je kosteloos annuleren.</li>
 <li><b>Herroeping.</b> 14 dagen na ontvangst. Zie <a href=\"" . u('herroeping') . "\">herroeping en retour</a>.</li>
 <li><b>Garantie.</b> Producten hebben de fabrieksgarantie die op de productpagina staat. Daarnaast heb je de wettelijke garantie: het product moet een redelijke tijd normaal bruikbaar zijn. Meld gebreken bij ons; wij regelen het met de fabrikant.</li>
