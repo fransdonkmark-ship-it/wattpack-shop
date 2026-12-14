@@ -14,7 +14,7 @@ function page_head(string $title, string $desc = '', string $bodyClass = '', arr
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= h($title) ?></title>
 <?php if ($desc): ?><meta name="description" content="<?= h($desc) ?>"><?php endif; ?>
-<?php if (!live() || $s['noindex']): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
+<?php if (!site_open() || $s['noindex']): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
 <link rel="canonical" href="<?= h(shop_url() . '/' . $l . '/' . $path) ?>">
 <link rel="alternate" hreflang="nl" href="<?= h(shop_url() . '/nl/' . $path) ?>"><link rel="alternate" hreflang="en" href="<?= h(shop_url() . '/en/' . $path) ?>">
 <link rel="icon" href="/assets/img/wattpack-favicon.svg" type="image/svg+xml">
@@ -26,7 +26,7 @@ function page_head(string $title, string $desc = '', string $bodyClass = '', arr
 </head>
 <body class="<?= h($bodyClass) ?>" data-lang="<?= $l ?>" data-csrf="<?= h(csrf()) ?>">
 <a class="skip" href="#inhoud"><?= t('skip') ?></a>
-<?php if (!live()): ?><div class="testbar" role="note"><?= t('test_bar') ?></div><?php endif; ?>
+<?php if (!live()): ?><div class="testbar" role="note"><?= site_open() ? t('soon_bar') : t('test_bar') ?></div><?php endif; ?>
 <header class="top">
   <div class="wrap top-in">
     <a class="logo" href="<?= u() ?>" aria-label="wattpack home"><img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="150" height="41"><span class="logo-cat" aria-hidden="true"></span></a>

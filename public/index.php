@@ -10,6 +10,26 @@ if ($uri === '/') {
     $al = strtolower((string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
     header('Location: /' . (str_starts_with($al, 'nl') || !$al || str_contains(substr($al, 0, 12), 'nl') ? 'nl' : 'en') . '/', true, 302); exit;
 }
+/* ---------- robots.txt en sitemap voor Google ---------- */
+if ($uri === '/robots.txt') {
+    header('Content-Type: text/plain; charset=utf-8');
+    echo site_open() && !settings()['noindex'] ? "User-agent: *\nDisallow: /beheer/\nDisallow: /nl/winkelmand\nDisallow: /en/winkelmand\nDisallow: /nl/afrekenen\nDisallow: /en/afrekenen\n\nSitemap: " . shop_url() . "/sitemap.xml\n" : "User-agent: *\nDisallow: /\n";
+    exit;
+}
+if ($uri === '/sitemap.xml') {
+    header('Content-Type: application/xml; charset=utf-8');
+    $paths = ['', 'shop', 'pakketten', 'calculator', 'tips', 'acties', 'kennis', 'waarom-wattpack', 'over-ons', 'contact', 'bezorging', 'herroeping', 'voorwaarden', 'privacy'];
+    foreach (['stekker', 'thuis', 'uitbreiding', 'omvormer', 'accessoire'] as $t) $paths[] = 'shop?type=' . $t;
+    foreach (products() as $x) if (sellable($x)) $paths[] = 'product/' . $x['id'];
+    foreach (array_keys(brands()) as $bn) $paths[] = 'merk/' . brand_slug($bn);
+    foreach (array_keys(require __DIR__ . '/app/articles.php') as $k) $paths[] = 'kennis/' . $k;
+    echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
+    foreach ($paths as $pp) foreach (['nl', 'en'] as $lg) {
+        $loc = fn($l) => htmlspecialchars(shop_url() . '/' . $l . '/' . $pp, ENT_XML1);
+        echo '<url><loc>' . $loc($lg) . '</loc><xhtml:link rel="alternate" hreflang="nl" href="' . $loc('nl') . '"/><xhtml:link rel="alternate" hreflang="en" href="' . $loc('en') . '"/></url>' . "\n";
+    }
+    echo '</urlset>'; exit;
+}
 $parts = explode('/', ltrim($uri, '/'));
 $GLOBALS['WP_LANG'] = in_array($parts[0], ['nl', 'en'], true) ? array_shift($parts) : 'nl';
 $page = $parts[0] ?? ''; $arg = $parts[1] ?? '';
