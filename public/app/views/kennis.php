@@ -1,6 +1,14 @@
 <?php
 /* Kennisbank: overzicht en losse artikelen. */
 $A = require dirname(__DIR__) . '/articles.php'; $l = lang();
+/* artikelfoto: eigen beeld uit /assets/img (img) of een sfeerfoto (photo) */
+function kn_photo(array $a, string $cls = '', bool $eager = false): string {
+    if (!empty($a['img'])) {
+        [$f, $w, $hh, $nl, $en] = $a['img'];
+        return '<figure class="sph ' . h($cls) . '"><img src="/assets/img/' . h($f) . '" alt="' . h(lang() === 'en' ? $en : $nl) . '" width="' . (int)$w . '" height="' . (int)$hh . '"' . ($eager ? '' : ' loading="lazy"') . ' decoding="async"></figure>';
+    }
+    return site_photo($a['photo'] ?? '', $cls, '', $eager);
+}
 $slug = (string)($arg ?? '');
 if ($slug !== '' && !isset($A[$slug])) { not_found(); return; }
 if ($slug === '') {
@@ -12,7 +20,7 @@ if ($slug === '') {
   <div class="wrap kn-grid">
     <?php foreach ($A as $k => $a): [$ti, $in] = $a[$l]; ?>
     <a class="kn-card" href="<?= u('kennis/' . $k) ?>">
-      <?php $ph = site_photo($a['photo']); if ($ph) echo preg_replace('~<small class="sph-by">.*?</small>~s', '', $ph); ?>
+      <?= kn_photo($a) ?>
       <div><h2 class="h3"><?= h($ti) ?></h2><p><?= h($in) ?></p><span class="kn-more"><?= t('kn_read') ?> →</span></div>
     </a>
     <?php endforeach; ?>
@@ -33,7 +41,7 @@ page_head($ti . ' · wattpack', $in, 'p-know');
 </section>
 <article class="band light kn-art">
   <div class="wrap narrow">
-    <?= site_photo($a['photo'], 'kn-photo', '', true) ?>
+    <?= kn_photo($a, 'kn-photo', true) ?>
     <div class="prose"><?= $html ?></div>
     <?= volt_tip('know') ?>
     <p><a class="btn btn-amber" href="<?= u('calculator') ?>"><?= t('kn_calc') ?> →</a> <a class="btn btn-ghost" href="<?= u('kennis') ?>"><?= t('kn_all') ?></a></p>

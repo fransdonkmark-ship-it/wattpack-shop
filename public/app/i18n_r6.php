@@ -4,7 +4,7 @@ return [
 'nl' => [
  'nav_know' => 'Kennis', 'nav_why' => 'Waarom wattpack', 'photo_by' => 'Foto:',
  'hero_eyebrow' => 'Eerlijk advies · bezorgd aan huis',
- 'hero_h' => 'Bewaar je eigen zonnestroom, <span class="mark">nu salderen stopt</span>.',
+ 'hero_h' => '<span class="hl">Bewaar je eigen zonnestroom,</span> <span class="hl"><span class="mark">nu salderen stopt</span></span>',
  'hero_p' => 'Vanaf 1 januari 2027 levert stroom terugleveren weinig op. Met een batterij gebruik je je zonnestroom gewoon \'s avonds zelf. Kies wat bij je huis past:',
  'hc_plug_h' => 'Stekkerbatterij', 'hc_plug_p' => 'Zelf neerzetten, stekker in het stopcontact. Geen installateur nodig.',
  'hc_home_h' => 'Thuisbatterij', 'hc_home_p' => 'Vast aangesloten door een installateur. Meer vermogen, vaak met noodstroom.',
@@ -45,7 +45,7 @@ return [
 'en' => [
  'nav_know' => 'Knowledge', 'nav_why' => 'Why wattpack', 'photo_by' => 'Photo:',
  'hero_eyebrow' => 'Honest advice · delivered to your home',
- 'hero_h' => 'Keep your own solar power, <span class="mark">now net metering ends</span>.',
+ 'hero_h' => '<span class="hl">Keep your own solar power,</span> <span class="hl"><span class="mark">now net metering ends</span></span>',
  'hero_p' => 'From 1 January 2027, feeding power back to the grid earns little. With a battery you simply use your solar power yourself in the evening. Choose what suits your home:',
  'hc_plug_h' => 'Plug-in battery', 'hc_plug_p' => 'Place it yourself and plug it into a socket. No installer needed.',
  'hc_home_h' => 'Home battery', 'hc_home_p' => 'Permanently connected by an installer. More power, often with backup.',

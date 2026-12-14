@@ -213,9 +213,9 @@ function media_dir(): string { $d = wp_dir() . '/media'; if (!is_dir($d)) @mkdir
 /* ---------- instellingen ---------- */
 function settings(): array {
     static $s = null; if ($s !== null) return $s;
-    return $s = wp_read('settings.json') + [
+    $s = wp_read('settings.json') + [
         'company' => 'WattNexus', 'brand' => 'wattpack', 'owner' => 'Mark Fransdonk', 'kvk' => '42025977', 'btw_nr' => '',
-        'address' => '', 'postcode_city' => '', 'phone' => '', 'email' => 'info@wattnexus.nl', 'iban' => '',
+        'address' => '', 'postcode_city' => '', 'phone' => '', 'email' => 'info@wattpack.nl', 'iban' => '',
         'vat_mode' => 'btw',            // btw = 21% rekenen en tonen; kor = kleineondernemersregeling, geen btw
         'vat_rate' => 21, 'admin_show' => 'incl',
         'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'delivery_days' => '5 tot 7 werkdagen', 'pickup' => true,
@@ -225,6 +225,9 @@ function settings(): array {
         'instagram' => '', 'facebook' => '', 'noindex' => true,
         'review_name' => '', 'review_url' => '', 'review_score' => '', 'review_count' => '',
     ];
+    /* contact op de site gaat via het wattpack-adres (wens Mark, 14-12-2026) */
+    if (strcasecmp((string)$s['email'], 'info@wattnexus.nl') === 0) $s['email'] = 'info@wattpack.nl';
+    return $s;
 }
 function settings_save(array $s): void { wp_write('settings.json', $s); }
 function vat_on(): bool { return settings()['vat_mode'] !== 'kor'; }
@@ -461,11 +464,11 @@ function order_text(array $o): string {
 function mail_order_confirm(array $o): void {
     $s = settings(); $en = ($o['lang'] ?? 'nl') === 'en'; $pk = !empty($o['pickup']);
     $dd = $en ? preg_replace(['/\btot\b/', '/werkdagen/'], ['to', 'working days'], $s['delivery_days']) : $s['delivery_days'];
-    $txt = ($en ? "Thank you for your order {$o['code']}.\n\nWe have received your payment. We order your battery from our wholesaler right away. " . ($pk ? "You chose to collect it: we will email you the pick-up address and agree a moment. It is usually ready within {$dd}. Card or cash payment on collection is not possible; you have already paid online.\n\n" : "It is delivered over the threshold (inside your front door) within {$dd}. The carrier will contact you about the delivery moment.\n\n")
-                : "Bedankt voor je bestelling {$o['code']}.\n\nWe hebben je betaling ontvangen. We bestellen je batterij direct bij onze groothandel. " . ($pk ? "Je kiest voor afhalen: we mailen je het afhaaladres en spreken een moment af. Meestal ligt hij binnen {$dd} klaar. Pinnen of contant betalen bij afhalen is niet mogelijk; je hebt al online betaald.\n\n" : "Hij wordt binnen {$dd} bij je thuis bezorgd. De vervoerder neemt contact met je op over het moment van bezorgen.\n\n"))
+    $txt = ($en ? "Thank you for your order {$o['code']}.\n\nWe have received your payment. " . ($pk ? "You chose to collect it: we will email you the pick-up address and agree a moment. It is usually ready within {$dd}. Card or cash payment on collection is not possible; you have already paid online.\n\n" : "We will contact you to agree a delivery moment and deliver it to your home (inside your front door) within {$dd}. Prefer to pick it up after all? Just reply to this email.\n\n")
+                : "Bedankt voor je bestelling {$o['code']}.\n\nWe hebben je betaling ontvangen. " . ($pk ? "Je kiest voor afhalen: we mailen je het afhaaladres en spreken een moment af. Meestal ligt hij binnen {$dd} klaar. Pinnen of contant betalen bij afhalen is niet mogelijk; je hebt al online betaald.\n\n" : "We nemen contact met je op om een aflevermoment af te spreken en leveren je bestelling binnen {$dd} bij je thuis af (binnen achter de voordeur). Toch liever zelf afhalen? Beantwoord dan gewoon deze mail.\n\n"))
         . order_text($o) . "\n\n"
         . ($en ? "You may withdraw from this purchase within 14 days after receipt. See " . shop_url() . "/en/herroeping\n" : "Je mag binnen 14 dagen na ontvangst zonder reden afzien van de koop. Zie " . shop_url() . "/nl/herroeping\n")
-        . "\n{$s['brand']} · {$s['company']} · KvK {$s['kvk']}\n{$s['email']}";
+        . "\nWattpack · KvK {$s['kvk']}\n{$s['email']}";
     send_mail($o['customer']['email'], ($en ? 'Order confirmation ' : 'Bevestiging bestelling ') . $o['code'], $txt);
 }
 function mail_admin_new(array $o): void {
@@ -519,7 +522,7 @@ function brand_logo(string $name, string $cls = 'blogo'): string {
 function volt_tip(string $key, string $cls = ''): string {
     return '<aside class="volt ' . h($cls) . '"><span class="volt-cat" aria-hidden="true"></span><p><b>' . h(t('volt_says')) . '</b> ' . h(t('volt_' . $key)) . '</p></aside>';
 }
-/* sfeerfoto's: rechtenvrij (Unsplash License), bron en fotograaf staan erbij en in wattpack-data/site_photos.json */
+/* sfeerfoto's: rechtenvrij (Unsplash License, naamsvermelding niet verplicht); bron en fotograaf staan alleen in wattpack-data/site_photos.json */
 function site_photo_src(): array {
     return [
         'huis' => ['url' => 'https://images.unsplash.com/photo-1730807908064-c087959dd52c?fm=jpg&q=70&w=1800&fit=crop', 'page' => 'https://unsplash.com/photos/a-house-with-a-lot-of-solar-panels-on-the-roof-yxiP843xyrI', 'by' => 'Uitbundig',
@@ -562,8 +565,7 @@ function site_photo(string $key, string $cls = '', string $cap = '', bool $eager
     if (!$m || !$src || !is_file(media_dir() . '/' . basename($m['file']))) return '';
     $f = basename($m['file']); [$w, $hh] = @getimagesize(media_dir() . '/' . $f) ?: [1400, 933];
     return '<figure class="sph ' . h($cls) . '"><img src="/media/' . h($f) . '" alt="' . h($src[lang()] ?? $src['nl']) . '" width="' . (int)$w . '" height="' . (int)$hh . '"' . ($eager ? '' : ' loading="lazy"') . ' decoding="async">'
-        . ($cap !== '' ? '<figcaption class="sph-cap">' . h($cap) . '</figcaption>' : '')
-        . '<small class="sph-by">' . h(t('photo_by')) . ' <a href="' . h($src['page']) . '" rel="nofollow noopener" target="_blank">' . h($src['by']) . '</a> / Unsplash</small></figure>';
+        . ($cap !== '' ? '<figcaption class="sph-cap">' . h($cap) . '</figcaption>' : '') . '</figure>';
 }
 /* geschat jaarverbruik waar een batterij goed bij past (vuistregel rekenhulp: ca. 1,25 kWh opslag per 1.000 kWh) */
 function p_fit(array $p): string {

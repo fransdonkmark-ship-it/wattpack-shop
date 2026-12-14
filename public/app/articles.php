@@ -1,6 +1,6 @@
 <?php
 /* Kennisbank. Feiten gecontroleerd in december 2026; bronnen staan per artikel. */
-return [
+return (require __DIR__ . '/articles_r7.php') + [
 'wat-levert-een-batterij-op' => [
  'photo' => 'dak',
  'src' => [
@@ -52,26 +52,28 @@ HTML],
   ['Bobex: AC- of DC-thuisbatterij', 'https://www.bobex.be/nl-be/thuisbatterij/soorten/ac/'],
   ['SolarEdge: DC-coupled vs. AC-coupled batteries', 'https://www.solaredge.com/aus/for-home/info-centre/batteries/dc-vs-ac-coupled-batteries'],
  ],
- 'nl' => ['AC of DC: welke koppeling past bij jou?', 'Zonnepanelen maken gelijkstroom (DC), je huis gebruikt wisselstroom (AC). Waar de batterij in dat verhaal zit, maakt uit voor je keuze.', <<<'HTML'
-<h2>AC-gekoppeld</h2>
-<p>Een AC-gekoppelde batterij hangt aan het stroomnet in je huis, net als een gewoon apparaat. Hij heeft een eigen omvormer die wisselstroom omzet naar gelijkstroom om op te slaan, en weer terug als je de stroom gebruikt.</p>
+ 'nl' => ['AC of DC: welke koppeling past bij jou?', 'Zonnepanelen en batterijen werken op een andere soort stroom dan je huis. Waar de batterij zit, maakt uit voor je keuze. Simpel uitgelegd.', <<<'HTML'
+<h2>Eerst: twee soorten stroom</h2>
+<p>Zonnepanelen en batterijen werken op <b>gelijkstroom</b> (DC). Je huis en je apparaten werken op <b>wisselstroom</b> (AC), de stroom uit het stopcontact. Een <b>omvormer</b> zet de ene soort om in de andere. Meer daarover lees je in <a href="/nl/kennis/thuisbatterij-en-omvormer">Thuisbatterij zonder stekker: waarom zit er een omvormer bij?</a></p>
+<h2>AC-gekoppeld: de batterij hangt aan je huisnet</h2>
+<p>De batterij hangt aan de stroom in je huis, net als een gewoon apparaat. Hij heeft een eigen omvormer.</p>
 <ul>
-<li>Werkt naast elke bestaande installatie met zonnepanelen, ook met micro-omvormers.</li>
-<li>Je hoeft je huidige omvormer niet te vervangen.</li>
-<li>Bijna alle stekkerbatterijen zijn AC-gekoppeld: je sluit ze aan op een stopcontact.</li>
-<li>Nadeel: de stroom wordt vaker omgezet, en bij elke omzetting gaat een beetje verloren.</li>
+<li>Werkt naast elke installatie met zonnepanelen die je al hebt.</li>
+<li>Je hoeft je omvormer van de zonnepanelen niet te vervangen.</li>
+<li>Bijna alle stekkerbatterijen werken zo: stekker in het stopcontact.</li>
+<li>Nadeel: de stroom wordt vaker omgezet. Elke keer gaat er een klein beetje verloren.</li>
 </ul>
-<h2>DC-gekoppeld</h2>
-<p>Een DC-gekoppelde batterij zit aan de gelijkstroomkant, meestal via een hybride omvormer. De stroom van je panelen gaat rechtstreeks de batterij in en wordt pas omgezet als je hem gebruikt.</p>
+<h2>DC-gekoppeld: de batterij zit direct aan de zonnepanelen</h2>
+<p>De stroom van je panelen gaat meteen de batterij in, zonder eerst omgezet te worden. Dat gaat meestal via een <b>hybride omvormer</b>: één kastje voor panelen en batterij samen.</p>
 <ul>
-<li>Minder omzettingen, dus iets minder verlies.</li>
-<li>Logisch bij een nieuwe installatie of als je omvormer toch aan vervanging toe is.</li>
+<li>Minder omzetten, dus iets minder verlies.</li>
+<li>Handig bij nieuwe zonnepanelen, of als je omvormer toch oud is.</li>
 <li>Meestal geplaatst door een installateur.</li>
 </ul>
-<h2>En stekkerbatterijen met een zonne-ingang?</h2>
-<p>Sommige stekkerbatterijen hebben een eigen ingang voor zonnepanelen. Je sluit dan een paar panelen rechtstreeks op de batterij aan, zonder aparte omvormer. Die stroom wordt dus als gelijkstroom opgeslagen. Bij ons herken je deze batterijen aan het label <b>Zonnepanelen direct</b>.</p>
+<h2>Stekkerbatterijen met een ingang voor zonnepanelen</h2>
+<p>Sommige stekkerbatterijen hebben een eigen ingang voor zonnepanelen. Je sluit dan een paar panelen direct op de batterij aan, zonder los kastje. Bij ons herken je ze aan het label <b>Zonnepanelen direct</b>.</p>
 <h2>Wat kies je?</h2>
-<p>Heb je al panelen en een omvormer die nog jaren mee kan? Dan is AC-gekoppeld meestal het eenvoudigst. Leg je nieuwe panelen, of moet je omvormer vervangen worden? Dan is een DC-oplossing met hybride omvormer het overwegen waard.</p>
+<p>Heb je al zonnepanelen met een omvormer die nog jaren mee kan? Kies dan AC-gekoppeld, dat is het makkelijkst. Leg je nieuwe panelen, of is je omvormer oud? Dan is DC-gekoppeld met een hybride omvormer het overwegen waard.</p>
 HTML],
  'en' => ['AC or DC: which coupling suits you?', 'Solar panels produce direct current (DC), your home runs on alternating current (AC). Where the battery sits in between matters for your choice.', <<<'HTML'
 <h2>AC-coupled</h2>
