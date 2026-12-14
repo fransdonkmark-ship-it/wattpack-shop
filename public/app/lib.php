@@ -25,7 +25,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -201,6 +201,43 @@ function margin_rule2_apply(): void {
     wp_write('products.json', $cur); products(true);
     file_put_contents($vf, WP_MARGIN_RULE2); flock($fp, LOCK_UN); fclose($fp);
     wp_log('prijsregel 15% netto: ' . $np . ' prijzen verhoogd, ' . $nh . ' verborgen. ' . implode(', ', $log));
+}
+/* Prijsregel van 14-12-2026 middag (eenmalig, wens Mark):
+   - ben je goedkoper dan de goedkoopste concurrent, dan gaat de prijs naar € 24 onder die concurrent (afgerond op hele euro's omlaag);
+   - Sigenergy: alleen de SigenMate 2700-serie (stekkerbatterij + uitbreiding) blijft in de winkel;
+   - SigenMate 2700 Ultra: specificaties van eu-store.sigenergy.com en de prijs daar als vergelijking. */
+const WP_MARGIN_RULE3 = '2026-12-14-24-onder-concurrent';
+function margin_rule3_apply(): void {
+    $vf = wp_dir() . '/margin_rule3_version.txt';
+    if (trim((string)@file_get_contents($vf)) === WP_MARGIN_RULE3) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $cur = wp_read('products.json'); $np = 0; $nh = 0; $log = [];
+    foreach ($cur as &$x) {
+        if (($x['brand'] ?? '') === 'Sigenergy' && !in_array($x['id'], ['sigenmate-2700-ultra', 'sigenmate-bat-2700'], true)) {
+            if (!empty($x['visible'])) { $x['visible'] = false; $x['hidden_reason'] = 'Sigenergy: alleen de SigenMate 2700-serie in de winkel (14-12-2026)'; $nh++; }
+            continue;
+        }
+        if ($x['id'] === 'sigenmate-2700-ultra') {
+            $x['backup'] = true; $x['cycles'] = 6000; $x['warranty_y'] = 10; $x['ip'] = 'IP66'; $x['weight_kg'] = 29; $x['max_kwh'] = 18.8;
+            $x['intro_nl'] = 'Stekkerbatterij van 2,7 kWh met vier MPPT\'s voor tot 4.000 W zonnepanelen, twee noodstroomstopcontacten (1.400 W) en uitbreidbaar tot 18,8 kWh. IP66, dus ook buiten te plaatsen. 10 jaar garantie.';
+            $x['intro_en'] = '2.7 kWh plug-in battery with four MPPTs for up to 4,000 W of solar panels, two backup sockets (1,400 W) and expandable to 18.8 kWh. IP66, so it can also stand outside. 10-year warranty.';
+            $has = false; foreach ($x['comp'] ?? [] as $c) if (str_contains((string)($c['shop'] ?? ''), 'sigenergy')) $has = true;
+            if (!$has) $x['comp'][] = ['shop' => 'eu-store.sigenergy.com', 'price' => 1299, 'url' => 'https://eu-store.sigenergy.com/products/sigenmate-2700-ultra', 'date' => '2026-12-14', 'note' => 'fabrikant, incl. gratis slimme meter, verzending € 39'];
+        }
+        if (empty($x['visible']) || ($p = base_price($x)) === null) continue;
+        $low = null; foreach ($x['comp'] ?? [] as $c) if (!empty($c['price']) && ($low === null || $c['price'] < $low)) $low = (float)$c['price'];
+        if ($low === null) continue;
+        $target = floor($low - 24);
+        if ($p < $target) {
+            $x['price'] = $target; $x['price_log'][] = ['d' => date('Y-m-d H:i'), 'p' => $target]; $x['price_log'] = array_slice($x['price_log'], -60);
+            $x['price_note'] = 'prijsregel 14-12-2026: € 24 onder de goedkoopste concurrent (€ ' . number_format($low, 2, ',', '.') . ')';
+            $x['updated'] = date('Y-m-d'); $np++; $log[] = $x['id'] . ' ' . $p . '->' . $target;
+        }
+    }
+    unset($x);
+    wp_write('products.json', $cur); products(true);
+    file_put_contents($vf, WP_MARGIN_RULE3); flock($fp, LOCK_UN); fclose($fp);
+    wp_log('prijsregel 24 onder concurrent: ' . $np . ' prijzen verhoogd, ' . $nh . ' Sigenergy verborgen. ' . implode(', ', $log));
 }
 /* Waarom is een product wel of niet te koop in de winkel? */
 function visibility_reason(array $p): string {
