@@ -63,6 +63,15 @@ if (!authed()) {
 }
 $_SESSION['t'] = time();
 
+/* ---------- download verkopen-export (ZIP met mappen per jaar en maand) ---------- */
+if ($p === 'export' && isset($_GET['dl'])) {
+    require_once dirname(__DIR__) . '/app/export.php';
+    $ym = preg_match('/^\d{4}-\d{2}$/', (string)$_GET['dl']) ? (string)$_GET['dl'] : '';
+    $f = export_zip($ym);
+    header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="wattpack-verkopen-' . ($ym ?: 'alles-' . date('Y-m-d')) . '.zip"');
+    header('Content-Length: ' . filesize($f)); readfile($f); @unlink($f); exit;
+}
+
 /* ---------- acties (POST) ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!acsrf_ok()) go('p=' . urlencode($p), 'Sessie verlopen, probeer opnieuw.');
@@ -290,7 +299,7 @@ function ahead(string $title): void {
 <body class="<?= $in ? 'in' : 'out' ?>">
 <?php if ($in): ?>
 <header class="bar"><a class="lg" href="/beheer/"><img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="120"><span>beheer</span></a>
-<nav><?php foreach (['dash' => 'Overzicht', 'producten' => 'Producten', 'pakketten' => 'Pakketten', 'markt' => 'Marktprijzen', 'bestellingen' => 'Bestellingen', 'acties' => 'Acties', 'merken' => 'Merken', 'bezoekers' => 'Bezoekers', 'posters' => 'Posters', 'nieuwsbrief' => 'Nieuwsbrief', 'leveranciers' => 'Leveranciers', 'instellingen' => 'Instellingen'] as $k => $l): ?>
+<nav><?php foreach (['dash' => 'Overzicht', 'producten' => 'Producten', 'pakketten' => 'Pakketten', 'markt' => 'Marktprijzen', 'bestellingen' => 'Bestellingen', 'export' => 'Export', 'acties' => 'Acties', 'merken' => 'Merken', 'bezoekers' => 'Bezoekers', 'posters' => 'Posters', 'nieuwsbrief' => 'Nieuwsbrief', 'leveranciers' => 'Leveranciers', 'instellingen' => 'Instellingen'] as $k => $l): ?>
 <a href="/beheer/?p=<?= $k ?>"<?= ($p === $k || ($k === 'producten' && $p === 'product') || ($k === 'bestellingen' && $p === 'bestelling')) ? ' class="on"' : '' ?>><?= $l ?></a><?php endforeach; ?>
 <a href="<?= h(shop_url()) ?>/nl/" target="_blank" rel="noopener">Winkel ↗</a><a href="/beheer/?p=uit">Uitloggen</a></nav></header>
 <?php if (!live()): ?><div class="tb">Testmodus: betalingen zijn testbetalingen<?= settings()['mollie_test_key'] ? '' : ', en er is nog geen Mollie-testsleutel' ?>.<?= legal_ready() ? '' : ' KvK en adres ontbreken nog.' ?><?php if (settings()['mollie_test_key']): ?> <a href="<?= h(shop_url()) ?>/nl/?testmodus=<?= tester_link_token() ?>" target="_blank" rel="noopener"><b>Testbestelling doen in de winkel →</b></a><?php endif; ?></div><?php endif; ?>
@@ -661,6 +670,18 @@ case 'leveranciers':
         foreach (['address' => 'Inkoopadres', 'phone' => 'Telefoon', 'email' => 'E-mail', 'web' => 'Website', 'account' => 'Klantnummer / account', 'delivery_days' => 'Levertijd naar de klant (bijv. 3 tot 5 werkdagen; leeg = algemene levertijd)'] as $f => $l) echo '<label>' . $l . '<input name="' . $f . '" value="' . h($x[$f] ?? '') . '"></label>';
         foreach (['ship_ex' => 'Verzending per order / 1e batterij (excl.)', 'ship_extra_ex' => 'Per extra batterij', 'ship_heavy_ex' => 'Batterij > 65 kg', 'ship_heavy_extra_ex' => 'Per extra zware batterij', 'ship_inverter_ex' => 'Omvormer toeslag'] as $f => $l) if (array_key_exists($f, $x)) echo '<label>' . $l . '<input name="' . $f . '" value="' . h((string)$x[$f]) . '" inputmode="decimal"></label>';
         echo '</div><label>Voorwaarden drempellevering / dropship<textarea name="dropship" rows="5">' . h($x['dropship'] ?? '') . '</textarea></label><label>Eigen notities<textarea name="notes" rows="2">' . h($x['notes'] ?? '') . '</textarea></label>' . (!empty($x['kvk']) ? '<p class="mut">KvK ' . h($x['kvk']) . '</p>' : '') . (!empty($x['form']) ? '<p><a href="' . h($x['form']) . '" target="_blank" rel="noopener noreferrer">Formulier drempellevering ↗</a></p>' : '') . '<button class="b b-amb">Opslaan</button></form>';
+    }
+    afoot(); break;
+
+case 'export':
+    require_once dirname(__DIR__) . '/app/export.php';
+    ahead('Export'); $M = sales_by_month();
+    echo '<h1>Verkopen exporteren</h1><p class="mut">Download per maand een ZIP-bestand. Pak je hem uit in een vaste map op je computer (of in OneDrive, Google Drive of Dropbox), dan komt alles vanzelf in mappen per jaar en maand: <b>Wattpack verkopen / 2026 / 12 december</b>. Daarin staan een overzicht voor Excel, alle facturen als PDF en een kopie van elke bestelling. Testbestellingen tellen niet mee.</p>';
+    if (!$M) echo '<section class="card"><p>Nog geen betaalde bestellingen om te exporteren.</p></section>';
+    else {
+        echo '<p><a class="b" href="?p=export&dl=alles">Alles in één keer downloaden</a></p><div class="tw"><table class="t"><thead><tr><th>Maand</th><th>Bestellingen</th><th>Omzet incl. btw</th><th>Btw</th><th></th></tr></thead><tbody>';
+        foreach ($M as $k => $v) { [$y, $mo] = explode('-', $k); echo '<tr><td><b>' . h(ucfirst(WP_MONTHS[(int)$mo]) . ' ' . $y) . '</b></td><td>' . (int)$v['n'] . '</td><td>' . money($v['total']) . '</td><td>' . money($v['vat']) . '</td><td class="r"><a class="b b-sm" href="?p=export&dl=' . h($k) . '">Download ZIP</a></td></tr>'; }
+        echo '</tbody></table></div>';
     }
     afoot(); break;
 
