@@ -70,3 +70,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pet);box
 .sbar:hover i{background:#F2B300}
 .sbar-x{display:flex;justify-content:space-between;font-size:.8rem;margin-top:6px}
 .rvf{border:1px solid #E3E7EA;border-radius:10px;padding:10px 14px;margin:0 0 12px}.rvf legend{font-weight:700;padding:0 6px}
+.delbar{border:1px solid #f0c7c2;background:#fff8f7}
+.delbar .ck{display:inline-flex;gap:.4rem;align-items:center;margin:0 .6rem}
+.b-del{background:#b3261e;color:#fff;border-color:#b3261e}
