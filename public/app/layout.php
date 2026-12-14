@@ -66,7 +66,7 @@ function page_foot(): void {
       <a href="<?= u('shop?type=stekker') ?>"><?= t('types_stekker') ?></a><a href="<?= u('shop?type=thuis') ?>"><?= t('types_thuis') ?></a><a href="<?= u('shop?type=accessoire') ?>"><?= t('types_accessoire') ?></a><a href="<?= u('calculator') ?>"><?= t('nav_calc') ?></a><a href="<?= u('acties') ?>"><?= t('nav_actions') ?></a><a href="<?= u('kennis') ?>"><?= t('nav_know') ?></a><a href="<?= u('waarom-wattpack') ?>"><?= t('nav_why') ?></a><a href="<?= u('over-ons') ?>"><?= t('nav_about') ?></a>
     </nav>
     <nav aria-label="<?= t('f_legal') ?>"><b><?= t('f_legal') ?></b>
-      <a href="<?= u('bezorging') ?>"><?= t('pg_delivery') ?></a><a href="<?= u('herroeping') ?>"><?= t('pg_withdraw') ?></a><a href="<?= u('voorwaarden') ?>"><?= t('pg_terms') ?></a><a href="<?= u('privacy') ?>"><?= t('pg_privacy') ?></a><a href="<?= u('cookies') ?>"><?= t('pg_cookies') ?></a>
+      <a href="<?= u('bezorging') ?>"><?= t('pg_delivery') ?></a><a href="<?= u('herroeping') ?>"><?= t('pg_withdraw') ?></a><a href="<?= u('voorwaarden') ?>"><?= t('pg_terms') ?></a><a href="<?= u('privacy') ?>"><?= t('pg_privacy') ?></a><a href="<?= u('cookies') ?>"><?= t('pg_cookies') ?></a><a href="<?= u('klachten') ?>"><?= t('pg_complaints') ?></a><a class="foot-withdraw" href="<?= u('herroeping') ?>#retour"><?= t('withdraw_btn') ?></a>
     </nav>
     <div><b><?= t('f_contact') ?></b>
       <span>Wattpack</span>

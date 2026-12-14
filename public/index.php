@@ -38,7 +38,7 @@ $GLOBALS['WP_PATH'] = trim(implode('/', $parts) . (($_SERVER['QUERY_STRING'] ?? 
 /* ---------- testmodus aanzetten via de link uit beheer ---------- */
 if (isset($_GET['testmodus'])) {
     $tk = (string)$_GET['testmodus'];
-    if (settings()['pass_hash'] !== '' && (hash_equals(tester_link_token(), $tk) || hash_equals(tester_link_token(1), $tk))) {
+    if (settings()['pass_hash'] !== '' && (hash_equals(tester_link_token(), $tk) || hash_equals(tester_link_token(1), $tk) || hash_equals(keur_link_token(), $tk) || hash_equals(keur_link_token(1), $tk))) {
         setcookie('wp_tester', tester_token(), ['expires' => time() + 30 * 86400, 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https', 'httponly' => true, 'samesite' => 'Lax']);
     }
     header('Location: ' . strtok($_SERVER['REQUEST_URI'] ?? '/', '?'), true, 303); exit;
@@ -116,7 +116,7 @@ switch ($page) {
     case 'winkelmand': require $views . 'cart.php'; break;
     case 'afrekenen': require $views . 'checkout.php'; break;
     case 'bedankt': require $views . 'thanks.php'; break;
-    case 'over-ons': case 'contact': case 'voorwaarden': case 'herroeping': case 'privacy': case 'cookies': case 'bezorging':
+    case 'over-ons': case 'contact': case 'voorwaarden': case 'herroeping': case 'privacy': case 'cookies': case 'bezorging': case 'klachten':
         require $views . 'pages.php'; legal_page($page); break;
     default: not_found();
 }

@@ -634,3 +634,8 @@ dl.m-num dd:not(:has(b)){font-weight:700}
 .wa-fab:focus-visible{outline:3px solid var(--amb);outline-offset:3px}
 .checks li.wa-ask a{color:#128C4B;font-weight:700}
 @media print{.wa-fab{display:none}}
+/* herroeping */
+.modelform{border:1px dashed var(--line,#CBD5E1);border-radius:12px;padding:1rem 1.2rem;background:#fff}
+.rt-review .specs{margin:1rem 0}
+.rt-btns{display:flex;gap:.6rem;flex-wrap:wrap}
+.foot-withdraw{font-weight:700;text-decoration:underline}

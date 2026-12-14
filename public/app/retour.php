@@ -20,23 +20,27 @@ function retour_q(): array {
     ];
 }
 
-/* verwerkt een verzonden formulier; geeft [fouten, waarden, referentie] terug */
+/* verwerkt een verzonden formulier; geeft [fouten, waarden, referentie, controlestap] terug.
+   Eerst controleert de klant wat hij invulde; pas na "Herroeping bevestigen" wordt de herroeping verstuurd (eis herroepingsknop sinds 19-6-2026). */
 function retour_handle(): array {
     $f = ['name', 'email', 'address', 'order', 'ordered', 'received', 'items', 'reason', 'pack', 'used', 'parts', 'note'];
     $v = array_fill_keys($f, '');
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') return [[], $v, null];
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') return [[], $v, null, false];
     foreach ($f as $k) $v[$k] = trim(mb_substr((string)($_POST[$k] ?? ''), 0, $k === 'items' || $k === 'note' ? 1500 : 200));
     $err = [];
     if (!csrf_ok()) $err[] = t('rt_err_sess');
     if (($_POST['website'] ?? '') !== '') $err[] = t('rt_err_sess');
-    foreach (['name', 'address', 'items'] as $k) if ($v[$k] === '') $err[] = t('rt_err_' . $k);
+    if (isset($_POST['edit'])) return [[], $v, null, false];
+    foreach (['name', 'items'] as $k) if ($v[$k] === '') $err[] = t('rt_err_' . $k);
     $v['order'] = strtoupper(preg_replace('/\s+/', '', $v['order']));
     if ($v['order'] === '') $err[] = t('rt_err_order');
     elseif (!order_ok($v['order']) || !order($v['order'])) $err[] = t('rt_err_order_nf');
     if (!filter_var($v['email'], FILTER_VALIDATE_EMAIL)) $err[] = t('rt_err_email');
     foreach (retour_q() as $k => [, $opts]) if ($v[$k] !== '' && !isset($opts[$v[$k]])) $v[$k] = '';
-    if (!$err && !rate('retour_' . ip(), 5, 3600)) $err[] = t('rt_err_rate');
-    if ($err) return [$err, $v, null];
+    if ($err) return [$err, $v, null, false];
+    if (!isset($_POST['confirm'])) return [[], $v, null, true];
+    if (!rate('retour_' . ip(), 5, 3600)) return [[t('rt_err_rate')], $v, null, false];
+    $at = date('d-m-Y H:i');
 
     $ref = 'RET-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
     $dir = wp_dir() . '/retouren'; if (!is_dir($dir)) @mkdir($dir, 0700, true);
@@ -49,22 +53,32 @@ function retour_handle(): array {
     foreach (retour_q() as $k => [$q, $opts]) $L[] = "$q " . ($v[$k] !== '' ? $opts[$v[$k]] : '-');
     if ($v['note'] !== '') $L[] = ($en ? 'Note: ' : 'Toelichting: ') . $v['note'];
     $body = implode("\n", $L);
-    send_mail($s['admin_email'] ?: $s['email'], "Retour $ref van {$v['name']}" . ($v['order'] ? " ({$v['order']})" : ''), "Er is een retourmelding binnengekomen via de site.\n\n$body\n\nDatum: " . date('d-m-Y H:i'));
+    send_mail($s['admin_email'] ?: $s['email'], "Retour $ref van {$v['name']}" . ($v['order'] ? " ({$v['order']})" : ''), "Er is een retourmelding binnengekomen via de site.\n\n$body\n\nOntvangen op: $at");
     send_mail($v['email'], $en ? "We received your return $ref" : "We hebben je retourmelding $ref ontvangen",
         ($en ? "Hi {$v['name']},\n\nThank you. We have received your notice that you are withdrawing from your purchase. We will contact you within one working day to arrange the collection of the battery.\n\nThis is what you sent us:\n\n"
              : "Hoi {$v['name']},\n\nBedankt. We hebben je melding ontvangen dat je afziet van je aankoop. Binnen één werkdag nemen we contact met je op om het ophalen van de batterij af te spreken.\n\nDit heb je ons gestuurd:\n\n")
-        . $body . "\n\n" . ($en ? 'Date: ' : 'Datum: ') . date('d-m-Y') . "\n\nWattpack · {$s['email']}");
-    return [[], $v, $ref];
+        . $body . "\n\n" . ($en ? "We received your request on: $at\n\nThis email confirms receipt. We then check whether the withdrawal is within the period." : "Wij hebben je verzoek ontvangen op: $at\n\nMet deze mail bevestigen we dat we je verzoek hebben ontvangen. Daarna kijken we of de herroeping binnen de termijn valt.") . "\n\nWattpack · {$s['email']}");
+    return [[], $v, $ref, false];
 }
 
 function retour_form(): string {
-    [$err, $v, $ref] = retour_handle(); $en = lang() === 'en';
+    [$err, $v, $ref, $review] = retour_handle(); $en = lang() === 'en';
+    if ($review) {   // stap 2: controleren en bevestigen
+        $lab = ['name' => t('rt_name'), 'email' => t('rt_email'), 'address' => t('rt_address'), 'order' => t('rt_order'), 'ordered' => t('rt_ordered'), 'received' => t('rt_received'), 'items' => t('rt_items')];
+        $o = '<form class="rtform rt-review" id="retour" method="post" action="' . h(u('herroeping')) . '#retour"><h3>' . h(t('rt_review_h')) . '</h3><p class="small">' . h(t('rt_review_p')) . '</p><dl class="specs">';
+        foreach ($lab as $k => $l) if ($v[$k] !== '') $o .= '<div><dt>' . h($l) . '</dt><dd>' . nl2br(h($v[$k])) . '</dd></div>';
+        foreach (retour_q() as $k => [$q, $opts]) if ($v[$k] !== '') $o .= '<div><dt>' . h($q) . '</dt><dd>' . h($opts[$v[$k]]) . '</dd></div>';
+        if ($v['note'] !== '') $o .= '<div><dt>' . h(t('rt_note')) . '</dt><dd>' . nl2br(h($v['note'])) . '</dd></div>';
+        $o .= '</dl><input type="hidden" name="csrf" value="' . h(csrf()) . '">';
+        foreach ($v as $k => $val) $o .= '<input type="hidden" name="' . h($k) . '" value="' . h($val) . '">';
+        return $o . '<p class="rt-btns"><button class="btn btn-amber" type="submit" name="confirm" value="1">' . h(t('rt_confirm')) . '</button> <button class="btn btn-ghost" type="submit" name="edit" value="1">' . h(t('rt_edit')) . '</button></p></form>';
+    }
     if ($ref) return '<div class="note note-ok rt-done" id="retour"><b>' . h(t('rt_ok_h')) . '</b><p>' . h(t('rt_ok_p', $ref)) . '</p></div>';
     $o = '<form class="rtform" id="retour" method="post" action="' . h(u('herroeping')) . '#retour" novalidate>';
     if ($err) $o .= '<div class="note note-err"><ul>' . implode('', array_map(fn($e) => '<li>' . h($e) . '</li>', array_unique($err))) . '</ul></div>';
     $o .= '<input type="hidden" name="csrf" value="' . h(csrf()) . '"><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">';
     $in = fn($k, $type = 'text', $req = true, $ac = '') => '<label class="fld"><span>' . h(t('rt_' . $k)) . ($req ? '' : ' <em class="muted">' . h(t('rt_opt')) . '</em>') . '</span><input type="' . $type . '" name="' . $k . '" value="' . h($v[$k]) . '"' . ($req ? ' required' : '') . ($ac ? ' autocomplete="' . $ac . '"' : '') . ($k === 'order' ? ' placeholder="WP-…"' : '') . '></label>';
-    $o .= '<fieldset><legend>' . h(t('rt_who')) . '</legend><div class="rt-2">' . $in('name', 'text', true, 'name') . $in('email', 'email', true, 'email') . '</div>' . $in('address', 'text', true, 'street-address') . '</fieldset>';
+    $o .= '<fieldset><legend>' . h(t('rt_who')) . '</legend><div class="rt-2">' . $in('name', 'text', true, 'name') . $in('email', 'email', true, 'email') . '</div>' . $in('address', 'text', false, 'street-address') . '</fieldset>';
     $o .= '<fieldset><legend>' . h(t('rt_what')) . '</legend><div class="rt-3">' . $in('order', 'text', true) . $in('ordered', 'date', false) . $in('received', 'date', false) . '</div>';
     $o .= '<label class="fld"><span>' . h(t('rt_items')) . '</span><textarea name="items" rows="2" required>' . h($v['items']) . '</textarea></label></fieldset>';
     $o .= '<fieldset><legend>' . h(t('rt_state')) . ' <em class="muted">' . h(t('rt_opt')) . '</em></legend><p class="small muted">' . h(t('rt_state_p')) . '</p>';
