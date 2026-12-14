@@ -30,6 +30,7 @@ $imgs = $p['images'] ?? [];
 if ($imgs) { $c = (int)($p['cover'] ?? 0); if (isset($imgs[$c])) { $first = $imgs[$c]; unset($imgs[$c]); array_unshift($imgs, $first); } }
 $GLOBALS['wa_about'] = p_name($p);
 page_head(p_name($p) . ' · wattpack', mb_substr(p_intro($p), 0, 155), 'p-product');
+require_once dirname(__DIR__) . '/feed.php'; echo product_jsonld($p);
 ?>
 <nav class="crumbs wrap" aria-label="breadcrumb"><a href="<?= u('shop') ?>"><?= t('nav_shop') ?></a> / <a href="<?= u('shop?type=' . $p['type']) ?>"><?= t('types_' . $p['type']) ?></a> / <span><?= h($p['name']) ?></span></nav>
 <section class="band light prod">
