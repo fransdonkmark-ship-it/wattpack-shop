@@ -15,7 +15,7 @@ RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
 RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
 # interne mappen dicht
-RewriteRule ^(app|wattpack-data)(/|$) - [R=404,L]
+RewriteRule ^(app|wattpack-data|_deploy)(/|$) - [R=404,L]
 # beheer heeft een eigen voorkant
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^beheer(/.*)?$ beheer/index.php [L,QSA]
