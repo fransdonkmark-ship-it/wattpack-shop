@@ -32,7 +32,8 @@ page_head(t('cart_h') . ' · wattpack', '', 'p-cart');
       <div class="tot"><span><?= t('total') ?></span><span><?= eur($c['total']) ?></span></div>
       <div class="muted small"><span><?= vat_on() ? t('incl_vat') : t('no_vat') ?></span><span><?= vat_on() ? eur($c['vat']) : '' ?></span></div>
     </div>
-    <div class="cartbtns"><a class="btn btn-ghost" href="<?= u('shop') ?>">← <?= t('continue') ?></a><a class="btn btn-amber" href="<?= u('afrekenen') ?>"><?= t('to_checkout') ?> →</a></div>
+    <?php if (!empty($c['acc_only'])): ?><p class="note note-err"><?= lang() === 'en' ? 'We deliver accessories together with a battery or inverter. Only need an accessory? Email us at ' : 'Accessoires leveren we samen met een batterij of omvormer. Heb je alleen een accessoire nodig? Mail ons via ' ?><a href="mailto:<?= h(settings()['email']) ?>"><?= h(settings()['email']) ?></a>.</p><?php endif; ?>
+    <div class="cartbtns"><a class="btn btn-ghost" href="<?= u('shop') ?>">← <?= t('continue') ?></a><?php if (empty($c['acc_only'])): ?><a class="btn btn-amber" href="<?= u('afrekenen') ?>"><?= t('to_checkout') ?> →</a><?php endif; ?></div>
     <?php endif; ?>
   </div>
 </section>
