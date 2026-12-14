@@ -281,7 +281,7 @@ function settings(): array {
         'address' => '', 'postcode_city' => '', 'phone' => '', 'whatsapp' => '', 'whatsapp_off' => false, 'wwk_on' => false, 'wwk_id' => '', 'wwk_key' => '', 'wwk_delay' => 10, 'hours' => '', 'email' => 'info@wattpack.nl', 'iban' => '',
         'vat_mode' => 'btw',            // btw = 21% rekenen en tonen; kor = kleineondernemersregeling, geen btw
         'vat_rate' => 21, 'admin_show' => 'incl',
-        'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'delivery_days' => '5 tot 7 werkdagen', 'pickup' => true,
+        'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'redelivery_max' => 100, 'delivery_days' => '5 tot 7 werkdagen', 'pickup' => true,
         'mode' => 'test', 'mollie_test_key' => '', 'mollie_live_key' => '', 'mollie_methods' => [], 'mollie_methods_at' => 0,
         'mail_from' => 'info@wattpack.nl', 'admin_email' => 'info@wattnexus.nl', 'smtp_pass' => '', 'smtp_host' => '',
         'base_url' => '', 'pass_hash' => '', 'setup_token' => '', 'setup_until' => 0, 'devices' => [],
