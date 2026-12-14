@@ -213,9 +213,9 @@ function media_dir(): string { $d = wp_dir() . '/media'; if (!is_dir($d)) @mkdir
 /* ---------- instellingen ---------- */
 function settings(): array {
     static $s = null; if ($s !== null) return $s;
-    return $s = wp_read('settings.json') + [
+    $s = wp_read('settings.json') + [
         'company' => 'WattNexus', 'brand' => 'wattpack', 'owner' => 'Mark Fransdonk', 'kvk' => '42025977', 'btw_nr' => '',
-        'address' => '', 'postcode_city' => '', 'phone' => '', 'email' => 'info@wattnexus.nl', 'iban' => '',
+        'address' => '', 'postcode_city' => '', 'phone' => '', 'email' => 'info@wattpack.nl', 'iban' => '',
         'vat_mode' => 'btw',            // btw = 21% rekenen en tonen; kor = kleineondernemersregeling, geen btw
         'vat_rate' => 21, 'admin_show' => 'incl',
         'ship_fee' => 0, 'free_from' => 0, 'return_cost' => 95, 'delivery_days' => '5 tot 7 werkdagen', 'pickup' => true,
@@ -225,6 +225,9 @@ function settings(): array {
         'instagram' => '', 'facebook' => '', 'noindex' => true,
         'review_name' => '', 'review_url' => '', 'review_score' => '', 'review_count' => '',
     ];
+    /* contact op de site gaat via het wattpack-adres (wens Mark, 14-12-2026) */
+    if (strcasecmp((string)$s['email'], 'info@wattnexus.nl') === 0) $s['email'] = 'info@wattpack.nl';
+    return $s;
 }
 function settings_save(array $s): void { wp_write('settings.json', $s); }
 function vat_on(): bool { return settings()['vat_mode'] !== 'kor'; }
@@ -465,7 +468,7 @@ function mail_order_confirm(array $o): void {
                 : "Bedankt voor je bestelling {$o['code']}.\n\nWe hebben je betaling ontvangen. " . ($pk ? "Je kiest voor afhalen: we mailen je het afhaaladres en spreken een moment af. Meestal ligt hij binnen {$dd} klaar. Pinnen of contant betalen bij afhalen is niet mogelijk; je hebt al online betaald.\n\n" : "We nemen contact met je op om een aflevermoment af te spreken en leveren je bestelling binnen {$dd} bij je thuis af (binnen achter de voordeur). Toch liever zelf afhalen? Beantwoord dan gewoon deze mail.\n\n"))
         . order_text($o) . "\n\n"
         . ($en ? "You may withdraw from this purchase within 14 days after receipt. See " . shop_url() . "/en/herroeping\n" : "Je mag binnen 14 dagen na ontvangst zonder reden afzien van de koop. Zie " . shop_url() . "/nl/herroeping\n")
-        . "\n{$s['brand']} · {$s['company']} · KvK {$s['kvk']}\n{$s['email']}";
+        . "\nWattpack · KvK {$s['kvk']}\n{$s['email']}";
     send_mail($o['customer']['email'], ($en ? 'Order confirmation ' : 'Bevestiging bestelling ') . $o['code'], $txt);
 }
 function mail_admin_new(array $o): void {

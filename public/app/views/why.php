@@ -35,7 +35,7 @@ $pts = $en ? [
     <div class="why-photos">
       <?= site_photo('woonkamer', '', '', true) ?>
       <?= site_photo('installateur') ?>
-      <p class="idline"><?= $en ? 'wattpack is part of' : 'wattpack is onderdeel van' ?> <?= h($s['company']) ?><?= $s['kvk'] ? ' · ' . t('kvk') . ' ' . h($s['kvk']) : '' ?> · <a href="mailto:<?= h($s['email']) ?>"><?= h($s['email']) ?></a></p>
+      <p class="idline">Wattpack<?= $s['kvk'] ? ' · ' . t('kvk') . ' ' . h($s['kvk']) : '' ?> · <a href="mailto:<?= h($s['email']) ?>"><?= h($s['email']) ?></a></p>
     </div>
   </div>
 </section>
