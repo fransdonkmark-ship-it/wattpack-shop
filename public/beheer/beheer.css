@@ -84,3 +84,4 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pet);box
 .actform details.more summary{cursor:pointer;font-weight:600;color:#0F4C5C}
 .actform .prods{margin-top:6px}
 .t tr.dim td{opacity:.6}
+.only-photo,.only-som{display:grid;gap:10px}
