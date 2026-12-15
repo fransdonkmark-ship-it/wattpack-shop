@@ -7,7 +7,6 @@ function brand_review_defaults(): array {
         'Zendure'     => ['score' => 4.2, 'count' => 152,  'url' => 'https://nl.trustpilot.com/review/zendure.nl', 'label' => 'Trustpilot (zendure.nl)', 'date' => '2026-12-14', 'show' => true],
         'Anker SOLIX' => ['score' => 4.5, 'count' => 283,  'url' => 'https://nl.trustpilot.com/review/ankersolix.com/nl', 'label' => 'Trustpilot (Anker SOLIX NL)', 'date' => '2026-12-14', 'show' => true],
         'Jackery'     => ['score' => 4.4, 'count' => 1043, 'url' => 'https://nl.trustpilot.com/review/www.jackery.com', 'label' => 'Trustpilot (jackery.com)', 'date' => '2026-10-22', 'show' => true],
-        'Sessy'       => ['score' => 3.7, 'count' => 7,    'url' => 'https://nl.trustpilot.com/review/sessy.nl', 'label' => 'Trustpilot (sessy.nl)', 'date' => '2026-09-18', 'show' => false],
         'Marstek'     => ['score' => 2.1, 'count' => 490,  'url' => 'https://nl.trustpilot.com/review/marstek.de', 'label' => 'Trustpilot (marstek.de)', 'date' => '2026-12-14', 'show' => false],
         'Hoymiles'    => ['score' => 2.7, 'count' => 53,   'url' => 'https://nl.trustpilot.com/review/hoymiles.com', 'label' => 'Trustpilot (hoymiles.com)', 'date' => '2026-10-01', 'show' => false],
         'Sigenergy'   => ['score' => 2.6, 'count' => 106,  'url' => 'https://nl.trustpilot.com/review/sigenergy.com', 'label' => 'Trustpilot (sigenergy.com)', 'date' => '2026-10-10', 'show' => false],

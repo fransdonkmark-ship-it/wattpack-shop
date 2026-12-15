@@ -176,19 +176,7 @@ add("sigenmate-bat-2700", "Sigenergy", "SigenMate BAT 2700 (2,7 kWh)", "uitbreid
     nl="Uitbreidingsbatterij voor de SigenMate 2700 Ultra.", en="Expansion battery for the SigenMate 2700 Ultra.",
     offers=[apex("sigenmate-bat-2700", ["SigenmateBP2700.png"])],
     comp=[comp("123accu.nl", 849, ACCU + "Sigenergy-SigenMate-BAT-2700-2-7-kWh-uitbreidingsbatterij-i59919.html")], price=849)
-add("hyxi-halo-3", "HYXiPOWER", "Halo HYXI-MS-3000AC (3 kWh)", "stekker", system="hyxi-halo",
-    cap=3.0, sock=800, plugin=True,
-    nl="Hoofdunit van het HYXi Halo-systeem: 3 kWh, met de stekker in het stopcontact. Uit te breiden met Halo-modules.", en="Main unit of the HYXi Halo system: 3 kWh, plugged into a socket. Expandable with Halo modules.",
-    offers=[apex("hyxi-halo-3-kwh-plug-in", ["HYXIHalo_HYX-MS3000AC.png", "HYXI_Halo_3_kWh_thuisbatterij.png"])], calc=False)
-
 # ---------------- THUISBATTERIJEN (installateur) ----------------
-add("sessy-5", "Sessy", "Sessy 5 kWh (wit)", "thuis", system="sessy", cap=5.2, pw=1700, inst=True, ip="IP20", phase="1/3",
-    nl="Nederlandse thuisbatterij voor binnen, stuurt op nul-op-de-meter. 5,2 kWh bruikbaar. Aansluiten door een installateur.", en="Dutch indoor home battery that aims for zero grid exchange. 5.2 kWh usable. Installed by an electrician.",
-    offers=[apex("sessy-5-kwh-wit", ["sessy5kwhwitnieuw.png"])],
-    comp=[comp("slimster.nl", 3550, "https://slimster.nl/thuisaccu/merken/sessy-thuisbatterij", "2026-11-18", "adviesprijs, excl. installatie")], calc=False)
-add("sessy-10", "Sessy", "Sessy 10 kWh (wit)", "thuis", system="sessy", cap=11.0, pw=1700, inst=True, ip="IP20", phase="1/3",
-    nl="Twee keer zoveel opslag in dezelfde stille kast. Aansluiten door een installateur.", en="Twice the storage in the same quiet cabinet. Installed by an electrician.",
-    offers=[apex("sessy-10-kwh-wit", ["sessy10kwhwit.png"])])
 add("sigenstor-bat-6", "Sigenergy", "SigenStor BAT 6.0", "thuis", system="sigenstor", cap=6.0, max=48, inst=True, ip="IP66", cyc=10000,
     nl="Modulaire batterij voor het SigenStor-systeem, te combineren met een Energy Controller.", en="Modular battery for the SigenStor system, combined with an Energy Controller.",
     offers=[apex("sigenstor-bat-6-0", ["sigenstor-bat-6-0_main_4e763fbc-3bdf-4412-a0a2-bcc351a2b946.png"]),
@@ -212,10 +200,6 @@ add("anker-x1-b5", "Anker SOLIX", "X1 batterijmodule 5 kWh (X1-B5-H)", "thuis", 
 add("anker-xe", "Anker SOLIX", "XE all-in-one (5 kW / 7 kWh)", "thuis", system="anker-xe", cap=7.0, max=42, pw=5000, inst=True, ip="IP66",
     nl="Hybride omvormer en 7 kWh batterij in één, uit te breiden tot 42 kWh.", en="Hybrid inverter and 7 kWh battery in one, expandable to 42 kWh.",
     offers=[dict(apex("anker-solix-xe", ["AnkerSolixXEvoorzijde.png", "AnkerSolixXEzijaanzicht2.png", "AnkerSolixXEzijaanzicht1.png"]))])
-add("hyxi-e50b-h2", "HYXiPOWER", "Accupack HYX-E50B-H2 (5 kWh)", "thuis", system="hyxi-hv", cap=5.0, max=25, inst=True, ip="IP67",
-    nl="Hoogvolt-batterijmodule; vijf modules per systeem, samen 25 kWh.", en="High-voltage battery module; five per system, 25 kWh in total.",
-    offers=[apex("hyx-e50b-h2-5-kwh-hyxipower-batterijmodule", ["HYX-E50B-H2_5kWh.png"])])
-
 # ---------------- OMVORMERS / CONTROLLERS ----------------
 def inv(id, brand, name, system, kw, phase, handle, img, extra_off=None, nl="", en=""):
     offs = [apex(handle, [img])] + (extra_off or [])
@@ -259,9 +243,6 @@ for kw, ph, h, img in [(5, "1", "hoymiles-5-kw-omvormer-1-fase-hione-5s-g3", "Ho
     inv(f"hoymiles-hione-{kw}{'t' if ph=='3' else 's'}", "Hoymiles", f"HiOne omvormer {kw} kW ({'3-fase' if ph=='3' else '1-fase'})", "hoymiles-hione", kw, ph, h, img)
 inv("anker-x1-h10k-t", "Anker SOLIX", "X1-H10K-T omvormer (10 kW, 3-fase)", "anker-x1", 10, "3", "anker-solix-x1-h10k", "ankersolixx1h10k.png",
     nl="Driefasige energiemodule van 10 kW voor het X1-systeem, tot 20 kW aan panelen.", en="Three-phase 10 kW energy module for the X1 system, up to 20 kW of panels.")
-inv("hyxi-hta-6-15", "HYXiPOWER", "HYX-H-HTA omvormer 6 t/m 15 kW (3-fase)", "hyxi-hv", 6, "3", "hyx-h-hta-hyxipower-omvormer-6-15-kw", "hyxipoweromvormerHYX-H-HTA.png",
-    nl="Driefasige hybride omvormer voor de HYXi-hoogvoltbatterij, van 6,6 tot 15 kW.", en="Three-phase hybrid inverter for the HYXi high-voltage battery, 6.6 to 15 kW.")
-
 # ---------------- ACCESSOIRES (per merk en functie) ----------------
 def acc(id, brand, name, func, system, handle=None, img=None, natec_off=None, nl="", en="", price=None, compl=None, vis=True):
     offs = ([apex(handle, [img] if img else [])] if handle else []) + (natec_off or [])
