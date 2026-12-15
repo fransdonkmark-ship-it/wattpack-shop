@@ -227,8 +227,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $n = 0; foreach (orders() as $o) if (!empty($o['test']) && @unlink(order_file($o['code']))) $n++;
         go('p=bestellingen', $n . ' testbestelling' . ($n === 1 ? '' : 'en') . ' verwijderd.');
     case 'stock_check':
-        require_once dirname(__DIR__) . '/app/stock.php'; @set_time_limit(300); $r = stock_check();
-        go('p=producten', 'Voorraad gecontroleerd: ' . $r['checked'] . ' Apex-artikelen. ' . (count($r['off']) ? count($r['off']) . ' uitverkocht gezet. ' : '') . (count($r['on']) ? count($r['on']) . ' weer op voorraad. ' : '') . (count($r['errors']) ? count($r['errors']) . ' niet bereikbaar.' : ''));
+        /* duurt een paar minuten (Apex remt snelle verzoeken af): eerst terug naar de pagina, dan op de achtergrond controleren */
+        require_once dirname(__DIR__) . '/app/stock.php'; @set_time_limit(600); ignore_user_abort(true);
+        $_SESSION['flash'] = 'Voorraadcontrole gestart. Dat duurt ongeveer 2 minuten; ververs daarna deze pagina. Wijzigingen krijg je ook per mail.';
+        header('Location: /beheer/?p=producten', true, 303); header('Content-Length: 0'); session_write_close();
+        if (function_exists('litespeed_finish_request')) litespeed_finish_request(); elseif (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); else flush();
+        stock_check(); exit;
     case 'order_sync':
         $o = order((string)$_POST['code']); if ($o) { sync_payment($o); order_save($o); } go('p=bestelling&code=' . ($o['code'] ?? ''), 'Betaalstatus opgehaald bij Mollie.');
     case 'action':
@@ -379,7 +383,7 @@ case 'producten':
     $back = http_build_query(array_filter(['t' => $t, 'b' => $b, 'f' => $f, 'q' => $q]));
     echo '<div class="hd"><h1>Producten <small>' . count($list) . ' van ' . count($P) . '</small></h1>' . vat_toggle('p=producten&' . $back) . '</div>';
     $sr = wp_read('stock_report.json', []);
-    echo '<form method="post" class="card stockbar">' . $a('stock_check') . '<b>Voorraadcheck Apex</b> ' . ($sr ? 'laatst ' . date('j-n H:i', strtotime($sr['at'])) . ': ' . (int)$sr['checked'] . ' gecontroleerd' . ($sr['off'] ? ', uitverkocht gezet: ' . h(implode(', ', $sr['off'])) : '') . ($sr['on'] ? ', weer op voorraad: ' . h(implode(', ', $sr['on'])) : '') . ($sr['errors'] ? ', ' . count($sr['errors']) . ' niet bereikbaar' : '') : 'nog niet gedaan') . '. <button class="b b-sm">Nu controleren</button><br><small class="mut">Elke ochtend automatisch. Alleen-Apex-producten die daar uitverkocht zijn, gaan vanzelf op "niet op voorraad" en weer terug als ze leverbaar zijn. Natec toont voorraad alleen in het klantportaal en wordt niet gecontroleerd. Je krijgt een mail bij elke wijziging.</small></form>';
+    echo '<form method="post" class="card stockbar">' . $a('stock_check') . '<b>Voorraadcheck Apex</b> ' . ($sr ? 'laatst ' . date('j-n H:i', strtotime($sr['at'])) . ': ' . (int)$sr['checked'] . ' gecontroleerd' . ($sr['off'] ? ', uitverkocht gezet: ' . h(implode(', ', $sr['off'])) : '') . ($sr['on'] ? ', weer op voorraad: ' . h(implode(', ', $sr['on'])) : '') . ($sr['errors'] ? ', ' . count($sr['errors']) . ' niet bereikbaar (' . h(implode(', ', array_slice($sr['errors'], 0, 5))) . (count($sr['errors']) > 5 ? ' en meer' : '') . ')' : '') : 'nog niet gedaan') . '. <button class="b b-sm">Nu controleren</button><br><small class="mut">Elke ochtend automatisch. Alleen-Apex-producten die daar uitverkocht zijn, gaan vanzelf op "niet op voorraad" en weer terug als ze leverbaar zijn. Natec toont voorraad alleen in het klantportaal en wordt niet gecontroleerd. Je krijgt een mail bij elke wijziging.</small></form>';
     echo '<form class="fl" method="get"><input type="hidden" name="p" value="producten"><input type="search" name="q" value="' . h($q) . '" placeholder="Zoek…"><select name="t" data-auto><option value="">Alle soorten</option>';
     foreach (WP_TYPES as $x) echo '<option value="' . $x . '"' . ($t === $x ? ' selected' : '') . '>' . h(t('types_' . $x)) . '</option>';
     echo '</select><select name="b" data-auto><option value="">Alle merken</option>'; foreach ($brands as $x) echo '<option' . ($b === $x ? ' selected' : '') . '>' . h($x) . '</option>';
