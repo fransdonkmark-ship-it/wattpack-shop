@@ -60,6 +60,10 @@
     Promise.all([load('/assets/img/wattpack-logo-op-zwart.svg'), load('/assets/img/kat-op-logo.webp'), load('/assets/img/kat-rond.webp'), load(it && it.img)]).then(function (L) {
       var logo = L[0], cat = L[1], catR = L[2], pim = L[3];
       x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+      /* eigen achtergrondkleur: tekst wordt automatisch licht of donker zodat hij leesbaar blijft */
+      var BG = o.usebg && /^#[0-9a-f]{6}$/i.test(o.bg || '') ? o.bg : null;
+      var lum = function (c) { var n = parseInt(c.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255; return .2126 * r + .7152 * g + .0722 * b; };
+      var LIGHT = BG ? lum(BG) > .55 : false, TX = LIGHT ? K : M, SUB = LIGHT ? '#3A4248' : '#C9D0D5';
       var frac = Math.min(1, (it.cap || 1.5) / 10);
       var priceLine = function (X, Y, size, col) {
         if (!showP) return;
@@ -72,56 +76,68 @@
         x.font = '600 ' + 26 * s + 'px ' + FB; x.fillStyle = dark ? M : K; x.textAlign = 'right'; x.fillText('wattpack.eu', W - pad, H - pad - 8 * s); x.textAlign = 'left'; };
 
       if (o.look === 'bar') {
-        x.fillStyle = K; x.fillRect(0, 0, W, H);
+        x.fillStyle = BG || K; x.fillRect(0, 0, W, H);
         x.fillStyle = AMB; x.font = '700 ' + 26 * s + 'px ' + FB; x.fillText((it.brand + (it.plugin ? ' · stekkerbatterij' : '')).toUpperCase(), pad, pad + 20 * s);
-        x.fillStyle = M; x.font = '800 ' + (wide ? 64 : 92) * s + 'px ' + FH; var n = wrap(o.head, pad, pad + (wide ? 100 : 130) * s, W - 2 * pad, (wide ? 66 : 94) * s);
+        x.fillStyle = TX; x.font = '800 ' + (wide ? 64 : 92) * s + 'px ' + FH; var n = wrap(o.head, pad, pad + (wide ? 100 : 130) * s, W - 2 * pad, (wide ? 66 : 94) * s);
         var bw = wide ? W * .5 : W - 2 * pad - 30 * s, bh = wide ? 150 * s : 260 * s, by = wide ? H * .5 : H * .42;
-        battery(pad, by, bw, bh, frac, M);
+        battery(pad, by, bw, bh, frac, TX);
         x.fillStyle = K; x.font = '800 ' + bh * .3 + 'px ' + FH; x.fillText(it.cap ? String(it.cap).replace('.', ',') + ' kWh' : it.model, pad + bh * .22, by + bh * .62);
-        x.fillStyle = '#C9D0D5'; x.font = '500 ' + 34 * s + 'px ' + FB; wrap(o.sub, pad, by + bh + 70 * s, wide ? W * .5 : W - 2 * pad, 44 * s);
-        priceLine(wide ? W * .62 : pad, wide ? by + bh * .7 : by + bh + 230 * s, (wide ? 96 : 130) * s, M);
+        x.fillStyle = SUB; x.font = '500 ' + 34 * s + 'px ' + FB; wrap(o.sub, pad, by + bh + 70 * s, wide ? W * .5 : W - 2 * pad, 44 * s);
+        priceLine(wide ? W * .62 : pad, wide ? by + bh * .7 : by + bh + 230 * s, (wide ? 96 : 130) * s, TX);
         if (pim && !wide) { var ih = 260 * s, iw = ih * pim.width / pim.height; x.drawImage(pim, W - pad - iw, H - pad - ih - 90 * s, iw, ih); }
-        foot(true);
+        foot(!LIGHT);
       } else if (o.look === 'night') {
         var gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#FFCF4D'); gr.addColorStop(.38, '#E8892B'); gr.addColorStop(.6, PET); gr.addColorStop(1, '#03161B'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
         var hz = H * (wide ? .62 : .48); x.fillStyle = AMB; x.beginPath(); x.arc(W * .7, hz, (wide ? 120 : 170) * s, Math.PI, 0); x.fill();
-        x.fillStyle = '#03161B'; x.fillRect(0, hz, W, H - hz);
+        x.fillStyle = BG || '#03161B'; x.fillRect(0, hz, W, H - hz);
         x.fillStyle = 'rgba(255,255,255,.7)'; for (var i = 0; i < 40; i++) { var sy = hz + 20 + ((i * 71) % 100) / 100 * (H - hz - 140 * s); x.fillRect((i * 263) % W, sy, 2 * s, 2 * s); }
         x.fillStyle = K; x.font = '800 ' + (wide ? 60 : 90) * s + 'px ' + FH; wrap(o.head, pad, pad + 70 * s, W * .75, (wide ? 64 : 92) * s);
         x.font = '700 ' + 30 * s + 'px ' + FB; x.fillText('16:00  zon  →  21:00  batterij', pad, hz - 30 * s);
         var bw2 = wide ? W * .36 : W * .55, bh2 = bw2 * .32, bx = pad, by2 = hz + (wide ? 40 : 70) * s;
-        battery(bx, by2, bw2, bh2, frac, M);
+        battery(bx, by2, bw2, bh2, frac, TX);
         x.fillStyle = K; x.font = '800 ' + bh2 * .32 + 'px ' + FH; x.fillText(it.cap ? String(it.cap).replace('.', ',') + ' kWh' : '', bx + bh2 * .25, by2 + bh2 * .62);
-        x.fillStyle = M; x.font = '700 ' + 36 * s + 'px ' + FB; x.fillText(it.name, wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 40 * s : by2 + bh2 + 70 * s);
-        x.font = '500 ' + 30 * s + 'px ' + FB; x.fillStyle = '#C9D0D5'; wrap(o.sub, wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 86 * s : by2 + bh2 + 116 * s, wide ? W * .4 : W - 2 * pad, 40 * s);
-        priceLine(wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 210 * s : by2 + bh2 + 240 * s, (wide ? 80 : 96) * s, AMB);
-        foot(true);
+        x.fillStyle = TX; x.font = '700 ' + 36 * s + 'px ' + FB; x.fillText(it.name, wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 40 * s : by2 + bh2 + 70 * s);
+        x.font = '500 ' + 30 * s + 'px ' + FB; x.fillStyle = SUB; wrap(o.sub, wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 86 * s : by2 + bh2 + 116 * s, wide ? W * .4 : W - 2 * pad, 40 * s);
+        priceLine(wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 210 * s : by2 + bh2 + 240 * s, (wide ? 80 : 96) * s, LIGHT ? K : AMB);
+        foot(!LIGHT);
       } else if (o.look === 'cat') {
-        x.fillStyle = AMB; x.fillRect(0, 0, W, H);
+        var CL = BG ? LIGHT : true, CT = CL ? K : M;
+        x.fillStyle = BG || AMB; x.fillRect(0, 0, W, H);
         var ch = wide ? H * .7 : H * .4, cw = cat ? ch * cat.width / cat.height : 0;
         if (cat) x.drawImage(cat, W - cw - pad * .4, H - ch - pad * 1.6, cw, ch);
-        x.fillStyle = K; x.font = '800 ' + (wide ? 66 : 104) * s + 'px ' + FH; wrap(o.head, pad, pad + 90 * s, wide ? W * .55 : W - 2 * pad, (wide ? 68 : 104) * s);
+        x.fillStyle = CT; x.font = '800 ' + (wide ? 66 : 104) * s + 'px ' + FH; wrap(o.head, pad, pad + 90 * s, wide ? W * .55 : W - 2 * pad, (wide ? 68 : 104) * s);
         var bx3 = pad, by3 = wide ? H * .5 : H * .42, bw3 = wide ? W * .52 : W * .6;
         x.fillStyle = K; rr(bx3, by3, bw3, (wide ? 200 : 330) * s, 26 * s); x.fill();
         x.fillStyle = AMB; x.font = '700 ' + 26 * s + 'px ' + FB; x.fillText(it.brand.toUpperCase(), bx3 + 34 * s, by3 + 56 * s);
         x.fillStyle = M; x.font = '800 ' + 44 * s + 'px ' + FH; wrap(it.model, bx3 + 34 * s, by3 + 108 * s, bw3 - 68 * s, 48 * s);
         if (showP) { x.fillStyle = AMB; x.font = '800 ' + (wide ? 64 : 92) * s + 'px ' + FH; x.fillText(eur(it.price), bx3 + 34 * s, by3 + (wide ? 175 : 280) * s); }
-        x.fillStyle = K; x.font = '600 ' + 32 * s + 'px ' + FB; wrap(o.sub + (showP ? ' ' + (D.vat ? 'Incl. btw.' : '') : ''), pad, by3 + (wide ? 250 : 400) * s, wide ? W * .5 : W * .55, 42 * s);
-        foot(false);
+        x.fillStyle = CT; x.font = '600 ' + 32 * s + 'px ' + FB; wrap(o.sub + (showP ? ' ' + (D.vat ? 'Incl. btw.' : '') : ''), pad, by3 + (wide ? 250 : 400) * s, wide ? W * .5 : W * .55, 42 * s);
+        foot(!CL);
       } else {
-        x.fillStyle = K; x.fillRect(0, 0, W, H);
+        x.fillStyle = BG || K; x.fillRect(0, 0, W, H);
         var big = showP ? eur(it.price).replace(',-', '') : (it.cap ? String(it.cap).replace('.', ',') + 'kWh' : 'wattpack');
-        var fs = fit(big, '800 #px ' + FH, W - 2 * pad, 420 * s); x.fillStyle = AMB; x.font = '800 ' + fs + 'px ' + FH; x.fillText(big, pad - fs * .03, H * (wide ? .7 : .55));
-        x.fillStyle = M; x.font = '800 ' + (wide ? 54 : 80) * s + 'px ' + FH; wrap(o.head, pad, pad + 70 * s, W - 2 * pad, (wide ? 58 : 84) * s);
-        x.fillStyle = M; x.font = '700 ' + 38 * s + 'px ' + FB; x.fillText(it.name, pad, H * (wide ? .7 : .55) + 80 * s);
-        x.fillStyle = '#C9D0D5'; x.font = '500 ' + 30 * s + 'px ' + FB; wrap(o.sub + (showP && D.vat ? ' Incl. btw.' : ''), pad, H * (wide ? .7 : .55) + 130 * s, W - 2 * pad - (wide ? 0 : 320 * s), 40 * s);
+        var fs = fit(big, '800 #px ' + FH, W - 2 * pad, 420 * s); x.fillStyle = LIGHT ? K : AMB; x.font = '800 ' + fs + 'px ' + FH; x.fillText(big, pad - fs * .03, H * (wide ? .7 : .55));
+        x.fillStyle = TX; x.font = '800 ' + (wide ? 54 : 80) * s + 'px ' + FH; wrap(o.head, pad, pad + 70 * s, W - 2 * pad, (wide ? 58 : 84) * s);
+        x.fillStyle = TX; x.font = '700 ' + 38 * s + 'px ' + FB; x.fillText(it.name, pad, H * (wide ? .7 : .55) + 80 * s);
+        x.fillStyle = SUB; x.font = '500 ' + 30 * s + 'px ' + FB; wrap(o.sub + (showP && D.vat ? ' Incl. btw.' : ''), pad, H * (wide ? .7 : .55) + 130 * s, W - 2 * pad - (wide ? 0 : 320 * s), 40 * s);
         if (catR && !wide) { var r = 150 * s; x.save(); x.beginPath(); var cy = H - pad - r - 110 * s; x.arc(W - pad - r, cy, r, 0, 7); x.clip(); x.fillStyle = PET; x.fill(); x.drawImage(catR, W - pad - 2 * r, cy - r, 2 * r, 2 * r); x.restore(); }
-        foot(true);
+        foot(!LIGHT);
       }
     });
   }
   Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'), document.fonts.load('600 30px Figtree'), document.fonts.load('500 30px Figtree'), document.fonts.load('700 30px Figtree')]).then(draw, draw);
   f.addEventListener('input', draw); f.addEventListener('change', draw);
+  document.querySelectorAll('.swatches .sw').forEach(function (b) { b.addEventListener('click', function () { f.bg.value = b.getAttribute('data-c'); f.usebg.checked = true; draw(); }); });
+  f.bg.addEventListener('input', function () { f.usebg.checked = true; });
+  var sv = $('#psave'); if (sv) sv.addEventListener('click', function () {
+    sv.disabled = true; sv.textContent = 'Bewaren…';
+    cv.toBlob(function (b) {
+      var fd = new FormData($('#psaveform')), it = D.items.find(function (i) { return i.id === f.pid.value; });
+      fd.append('f', b, 'poster.png'); fd.append('name', (it ? it.name : 'Poster') + ' · ' + f.fmt.value);
+      fetch('/beheer/?p=posters', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; location.href = '/beheer/?p=posters#mijn'; location.reload(); })
+        .catch(function () { sv.disabled = false; sv.textContent = 'Bewaren mislukt, probeer opnieuw'; });
+    }, 'image/png');
+  });
   $('#pdl').addEventListener('click', function () {
     cv.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'wattpack-' + f.pid.value + '-' + f.look.value + '-' + f.fmt.value + '.png'; document.body.appendChild(a); a.click(); a.remove(); }, 'image/png');
   });

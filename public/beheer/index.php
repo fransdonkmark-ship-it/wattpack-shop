@@ -233,17 +233,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: /beheer/?p=producten', true, 303); header('Content-Length: 0'); session_write_close();
         if (function_exists('litespeed_finish_request')) litespeed_finish_request(); elseif (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); else flush();
         stock_check(); exit;
+    case 'poster_up':
+        $tmp = $_FILES['f']['tmp_name'] ?? ''; $back = ($_POST['ajax'] ?? '') === '1';
+        $ok = is_string($tmp) && is_uploaded_file($tmp) && ($_FILES['f']['size'] ?? 0) <= 15 << 20 && ($info = @getimagesize($tmp)) && isset(['image/jpeg' => 1, 'image/png' => 1, 'image/webp' => 1][$info['mime']]);
+        if (!$ok) { if ($back) { http_response_code(400); exit; } go('p=posters', 'Dit bestand kan niet: kies een JPG, PNG of WebP van maximaal 15 MB.'); }
+        $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$info['mime']];
+        $file = 'poster-' . date('Ymd') . '-' . bin2hex(random_bytes(4)) . '.' . $ext;
+        move_uploaded_file($tmp, media_dir() . '/' . $file);
+        $name = trim((string)($_POST['name'] ?? '')) ?: pathinfo((string)($_FILES['f']['name'] ?? 'poster'), PATHINFO_FILENAME);
+        $PO = posters(); array_unshift($PO, ['file' => $file, 'name' => mb_substr($name, 0, 80), 'w' => $info[0], 'h' => $info[1], 'at' => date('c')]); wp_write('posters.json', $PO);
+        if ($back) { header('Content-Type: application/json'); echo json_encode(['ok' => 1, 'file' => $file]); exit; }
+        go('p=posters#mijn', 'Poster opgeslagen.');
+    case 'poster_del':
+        $f = (string)($_POST['file'] ?? ''); $PO = posters();
+        $PO = array_values(array_filter($PO, fn($q) => $q['file'] !== $f));
+        if (preg_match('/^poster-[a-z0-9\-]+\.(jpg|png|webp)$/', $f)) @unlink(media_dir() . '/' . $f);
+        wp_write('posters.json', $PO); go('p=posters#mijn', 'Poster verwijderd.');
     case 'order_sync':
         $o = order((string)$_POST['code']); if ($o) { sync_payment($o); order_save($o); } go('p=bestelling&code=' . ($o['code'] ?? ''), 'Betaalstatus opgehaald bij Mollie.');
     case 'action':
         $A = actions(); $i = $_POST['i'] === '' ? null : (int)$_POST['i'];
         if (($_POST['do'] ?? '') === 'del' && $i !== null) { array_splice($A, $i, 1); actions_save($A); go('p=acties', 'Actie verwijderd.'); }
         $row = ['title' => trim((string)$_POST['title']), 'title_en' => trim((string)$_POST['title_en']), 'text' => trim((string)$_POST['text']), 'text_en' => trim((string)$_POST['text_en']),
-            'type' => in_array($_POST['type'], ['price', 'percent'], true) ? $_POST['type'] : 'percent', 'value' => fnum($_POST['value']) ?? 0, 'start' => (string)$_POST['start'], 'end' => (string)$_POST['end'],
+            'type' => in_array($_POST['type'], ['price', 'percent', 'feature'], true) ? $_POST['type'] : 'percent', 'poster' => preg_match('/^poster-[a-z0-9\-]+\.(jpg|png|webp)$/', (string)($_POST['poster'] ?? '')) ? (string)$_POST['poster'] : '', 'value' => fnum($_POST['value']) ?? 0, 'start' => (string)$_POST['start'], 'end' => (string)$_POST['end'],
             'products' => array_values(array_filter((array)($_POST['products'] ?? []), fn($id) => isset($P[$id]))), 'active' => !empty($_POST['active'])];
         if ($row['title'] === '' || !$row['products']) go('p=acties' . ($i !== null ? '&i=' . $i : '&i=new'), 'Geef de actie een titel en kies minstens één product.');
         if ($row['type'] === 'price' && count($row['products']) > 1) go('p=acties&i=' . ($i ?? 'new'), 'Een vaste actieprijs kan maar voor één product. Kies een percentage voor meer producten.');
-        foreach ($row['products'] as $id) { $bp = base_price($P[$id]); $np = $row['type'] === 'price' ? $row['value'] : ($bp ?? 0) * (1 - $row['value'] / 100);
+        if ($row['type'] !== 'feature') foreach ($row['products'] as $id) { $bp = base_price($P[$id]); $np = $row['type'] === 'price' ? $row['value'] : ($bp ?? 0) * (1 - $row['value'] / 100);
             if ($bp === null || $np >= $bp) go('p=acties&i=' . ($i ?? 'new'), 'De actieprijs van ' . p_name($P[$id]) . ' is niet lager dan de gewone prijs. Dat mag geen actie heten.'); }
         if ($i === null) $A[] = $row; else $A[$i] = $row;
         actions_save($A); go('p=acties', 'Actie opgeslagen.');
@@ -369,6 +385,7 @@ case 'producten':
     $list = array_filter($P, function ($x) use ($t, $b, $f, $q) {
         if ($t && $x['type'] !== $t) return false; if ($b && $x['brand'] !== $b) return false;
         if ($q !== '' && mb_stripos(p_name($x), $q) === false) return false;
+        if ($f === 'shop' && !(sellable($x) && in_stock($x))) return false;
         if ($f === 'noprice' && !(!empty($x['visible']) && base_price($x) === null)) return false;
         if ($f === 'nobuy' && !(!empty($x['visible']) && base_price($x) !== null && !margin($x))) return false;
         if ($f === 'noimg' && !(!empty($x['visible']) && empty($x['images']))) return false;
@@ -388,7 +405,7 @@ case 'producten':
     foreach (WP_TYPES as $x) echo '<option value="' . $x . '"' . ($t === $x ? ' selected' : '') . '>' . h(t('types_' . $x)) . '</option>';
     echo '</select><select name="b" data-auto><option value="">Alle merken</option>'; foreach ($brands as $x) echo '<option' . ($b === $x ? ' selected' : '') . '>' . h($x) . '</option>';
     echo '</select><select name="f" data-auto><option value="">Alles</option>';
-    foreach (['noprice' => 'Zichtbaar zonder prijs', 'nobuy' => 'Zichtbaar zonder inkoopprijs', 'noimg' => 'Zonder foto', 'multi' => 'Bij beide leveranciers', 'hidden' => 'Verborgen', 'natec' => 'Prijs van Natec', 'apex' => 'Prijs van Apex', 'cheap_apex' => 'Goedkoopst bij Apex', 'cheap_natec' => 'Goedkoopst bij Natec'] as $k => $l) echo '<option value="' . $k . '"' . ($f === $k ? ' selected' : '') . '>' . $l . '</option>';
+    foreach (['shop' => 'Zichtbaar in de webshop (te koop)', 'noprice' => 'Zichtbaar zonder prijs', 'nobuy' => 'Zichtbaar zonder inkoopprijs', 'noimg' => 'Zonder foto', 'multi' => 'Bij beide leveranciers', 'hidden' => 'Verborgen', 'natec' => 'Prijs van Natec', 'apex' => 'Prijs van Apex', 'cheap_apex' => 'Goedkoopst bij Apex', 'cheap_natec' => 'Goedkoopst bij Natec'] as $k => $l) echo '<option value="' . $k . '"' . ($f === $k ? ' selected' : '') . '>' . $l . '</option>';
     echo '</select><button class="b">Filter</button></form>';
     $mode = settings()['admin_show'];
     echo '<form method="post">' . $a('quick') . '<input type="hidden" name="mode" value="' . $mode . '"><input type="hidden" name="back" value="' . h($back) . '"><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Verkoopprijs (' . $mode . ')</th><th>Inkoop excl.</th><th>Marge</th><th>Laagste concurrent</th><th title="Zichtbaar op de website">Site</th><th title="In de rekenhulp">Calc</th><th title="Uitgelicht op home">Home</th><th title="Op voorraad">Vrd</th><th title="Bovenaan in de winkel">Top</th></tr></thead><tbody>';
@@ -591,7 +608,8 @@ case 'acties':
         $i = $edit === 'new' ? null : (int)$edit; $r = $i !== null ? ($A[$i] ?? null) : null;
         $r = $r ?? ['title' => '', 'title_en' => '', 'text' => '', 'text_en' => '', 'type' => 'percent', 'value' => 10, 'start' => date('Y-m-d'), 'end' => '', 'products' => [], 'active' => true];
         echo '<form method="post" class="card">' . $a('action') . '<input type="hidden" name="i" value="' . ($i ?? '') . '"><div class="g2"><label>Titel NL<input name="title" value="' . h($r['title']) . '" required></label><label>Titel EN<input name="title_en" value="' . h($r['title_en']) . '"></label><label>Tekst NL<textarea name="text" rows="2">' . h($r['text']) . '</textarea></label><label>Tekst EN<textarea name="text_en" rows="2">' . h($r['text_en']) . '</textarea></label></div>';
-        echo '<div class="g3"><label>Soort korting<select name="type"><option value="percent"' . ($r['type'] === 'percent' ? ' selected' : '') . '>Percentage</option><option value="price"' . ($r['type'] === 'price' ? ' selected' : '') . '>Vaste actieprijs (1 product)</option></select></label><label>Waarde (% of € incl. btw)<input name="value" value="' . h((string)$r['value']) . '" inputmode="decimal"></label><label class="ck"><input type="checkbox" name="active" value="1"' . ($r['active'] ? ' checked' : '') . '> Actief</label><label>Start<input type="date" name="start" value="' . h($r['start']) . '"></label><label>Einde (leeg = tot je hem uitzet)<input type="date" name="end" value="' . h($r['end']) . '"></label></div>';
+        echo '<div class="g3"><label>Soort korting<select name="type"><option value="percent"' . ($r['type'] === 'percent' ? ' selected' : '') . '>Percentage</option><option value="price"' . ($r['type'] === 'price' ? ' selected' : '') . '>Vaste actieprijs (1 product)</option><option value="feature"' . ($r['type'] === 'feature' ? ' selected' : '') . '>Geen korting: alleen uitlichten op de actiepagina</option></select></label><label>Waarde (% of € incl. btw)<input name="value" value="' . h((string)$r['value']) . '" inputmode="decimal"></label><label class="ck"><input type="checkbox" name="active" value="1"' . ($r['active'] ? ' checked' : '') . '> Actief</label><label>Start<input type="date" name="start" value="' . h($r['start']) . '"></label><label>Einde (leeg = tot je hem uitzet)<input type="date" name="end" value="' . h($r['end']) . '"></label></div>';
+        $PO = posters(); echo '<label>Poster op de actiepagina<select name="poster"><option value="">Geen poster</option>'; foreach ($PO as $po) echo '<option value="' . h($po['file']) . '"' . (($r['poster'] ?? '') === $po['file'] ? ' selected' : '') . '>' . h($po['name']) . ' (' . date('j-n', strtotime($po['at'])) . ')</option>'; echo '</select><small class="mut">Upload of bewaar posters onder <a href="?p=posters">Posters</a>.</small></label>';
         /* alleen wat in de winkel te koop is (zichtbaar, met prijs, op voorraad), pakketten bovenaan; al gekozen producten blijven altijd staan */
         $sel = array_filter($P, fn($x) => in_array($x['id'], $r['products'], true) || (sellable($x) && in_stock($x)));
         foreach (['pakket' => 'Pakketten', '' => 'Producten'] as $grp => $lab) {
@@ -604,21 +622,28 @@ case 'acties':
         echo '<button class="b b-amb">Opslaan</button> ' . ($i !== null ? '<button class="b" name="do" value="del" data-confirm="Actie verwijderen?">Verwijderen</button>' : '') . '</form>';
     }
     if ($A) { echo '<table class="t"><thead><tr><th>Actie</th><th>Korting</th><th>Periode</th><th>Producten</th><th>Status</th><th></th></tr></thead><tbody>';
-        foreach ($A as $i => $r) echo '<tr><td><b>' . h($r['title']) . '</b></td><td>' . ($r['type'] === 'percent' ? h((string)$r['value']) . '%' : money($r['value'])) . '</td><td>' . h($r['start']) . ' – ' . h($r['end'] ?: 'open') . '</td><td>' . count($r['products']) . '</td><td>' . (action_active($r) ? '<b class="okm">loopt</b>' : 'uit') . '</td><td><a href="?p=acties&i=' . $i . '">bewerk</a> · <a href="?p=posters&act=' . $i . '">poster</a></td></tr>';
+        foreach ($A as $i => $r) echo '<tr><td><b>' . h($r['title']) . '</b></td><td>' . ($r['type'] === 'feature' ? 'geen (uitgelicht)' : ($r['type'] === 'percent' ? h((string)$r['value']) . '%' : money($r['value']))) . (!empty($r['poster']) ? ' · poster' : '') . '</td><td>' . h($r['start']) . ' – ' . h($r['end'] ?: 'open') . '</td><td>' . count($r['products']) . '</td><td>' . (action_active($r) ? '<b class="okm">loopt</b>' : 'uit') . '</td><td><a href="?p=acties&i=' . $i . '">bewerk</a> · <a href="?p=posters&act=' . $i . '">poster</a></td></tr>';
         echo '</tbody></table>'; }
     afoot(); break;
 
 case 'posters':
     ahead('Posters');
-    $items = []; foreach ($P as $x) if (sellable($x)) $items[] = ['id' => $x['id'], 'name' => p_name($x), 'brand' => $x['brand'], 'model' => $x['name'], 'cap' => (float)($x['cap_kwh'] ?? 0), 'price' => price_now($x), 'ref' => price_ref($x), 'plugin' => !empty($x['plugin']), 'img' => p_cover($x) ? '/media/' . p_cover($x) : null];
+    $items = []; foreach ($P as $x) if (sellable($x)) $items[] = ['id' => $x['id'], 'name' => p_name($x), 'brand' => $x['brand'], 'model' => $x['name'], 'cap' => (float)($x['cap_kwh'] ?? 0), 'price' => price_now($x), 'ref' => price_ref($x), 'plugin' => !empty($x['plugin']), 'img' => p_cover($x) ? '/media/' . p_cover($x) : null, 'pkg' => is_pkg($x), 'parts' => is_pkg($x) ? pkg_parts_txt($x) : ''];
     $act = isset($_GET['act']) ? (actions()[(int)$_GET['act']] ?? null) : null;
     echo '<h1>Posters voor Instagram en Facebook</h1><p class="mut">Kies een product of actie, een vorm en een stijl. De poster wordt hier in je browser getekend; download hem als PNG en plaats hem zelf.</p>';
-    echo '<div class="poster"><form class="card" id="pform"><label>Product<select name="pid">'; foreach ($items as $it) echo '<option value="' . h($it['id']) . '"' . ($act && in_array($it['id'], $act['products'], true) ? ' selected' : '') . '>' . h($it['name']) . '</option>'; echo '</select></label>';
+    echo '<div class="poster"><form class="card" id="pform"><label>Product of pakket<select name="pid">';
+    foreach (['Pakketten' => true, 'Producten' => false] as $gl => $gp) { echo '<optgroup label="' . $gl . '">'; foreach ($items as $it) if ($it['pkg'] === $gp) echo '<option value="' . h($it['id']) . '"' . ($act && in_array($it['id'], $act['products'], true) ? ' selected' : '') . '>' . h($it['name']) . '</option>'; echo '</optgroup>'; }
+    echo '</select></label>';
     echo '<label>Formaat<select name="fmt"><option value="1080x1350">Instagram-post 4:5 (1080×1350)</option><option value="1080x1080">Instagram vierkant (1080×1080)</option><option value="1080x1920">Story / Reel (1080×1920)</option><option value="1200x630">Facebook-link (1200×630)</option></select></label>';
     echo '<label>Stijl<select name="look"><option value="bar">Laadbalk: de prijs als lading</option><option value="night">Avondstroom: zon gaat onder, batterij neemt over</option><option value="cat">Volt kijkt om de hoek</option><option value="type">Alleen letters: groot en brutaal</option></select></label>';
     echo '<label>Kop<input name="head" value="' . h($act['title'] ?? 'Zonnestroom voor \'s avonds') . '" maxlength="60"></label><label>Regel eronder<input name="sub" value="' . h($act['text'] ?? 'Stekker erin, app koppelen, klaar.') . '" maxlength="90"></label>';
-    echo '<label class="ck"><input type="checkbox" name="showprice" checked> Prijs tonen</label><button type="button" class="b b-amb" id="pdl">Download PNG</button><p class="mut small">Tip: zet in je bericht dat de prijs inclusief btw is en hoe lang de actie loopt.</p></form>';
+    echo '<label>Achtergrondkleur <small class="mut">(leeg = standaard van de stijl)</small><span class="bgpick"><input type="color" name="bg" value="#000000" id="pbg"><label class="ck"><input type="checkbox" name="usebg" value="1"> eigen kleur gebruiken</label></span></label><div class="swatches">' . implode('', array_map(fn($c) => '<button type="button" class="sw" data-c="' . $c . '" style="background:' . $c . '" title="' . $c . '"></button>', ['#000000', '#0F4C5C', '#FFB800', '#F4F6F7', '#1E9E61', '#15191D', '#E8892B', '#FFFFFF'])) . '</div><label class="ck"><input type="checkbox" name="showprice" checked> Prijs tonen</label><button type="button" class="b b-amb" id="pdl">Download PNG</button> <button type="button" class="b" id="psave">Bewaar bij mijn posters</button><p class="mut small">Tip: zet in je bericht dat de prijs inclusief btw is en hoe lang de actie loopt.</p></form>';
     echo '<div class="pv"><canvas id="pc" width="1080" height="1350"></canvas></div></div>';
+    echo '<form method="post" id="psaveform" hidden>' . $a('poster_up') . '<input type="hidden" name="ajax" value="1"></form>';
+    $PO = posters();
+    echo '<h2 id="mijn">Mijn posters</h2><form method="post" enctype="multipart/form-data" class="card up">' . $a('poster_up') . '<label>Naam<input name="name" maxlength="80" placeholder="bijv. Hoymiles-pakket december"></label><label>Poster uploaden (JPG, PNG of WebP, max. 15 MB)<input type="file" name="f" accept="image/jpeg,image/png,image/webp" required></label><button class="b b-amb">Uploaden</button><p class="mut small">Gemaakt in Canva of een ander programma? Upload hem hier. Daarna kies je hem bij een actie (Acties → bewerk → Poster op de actiepagina) of download je hem voor social media.</p></form>';
+    if ($PO) { echo '<div class="plist-posters">'; foreach ($PO as $po) echo '<figure class="card"><a href="/media/' . h($po['file']) . '" target="_blank"><img src="/media/' . h($po['file']) . '" alt="' . h($po['name']) . '" loading="lazy"></a><figcaption><b>' . h($po['name']) . '</b><br><small class="mut">' . (int)$po['w'] . '×' . (int)$po['h'] . ' · ' . date('j-n-Y', strtotime($po['at'])) . '</small><br><a class="b b-sm" href="/media/' . h($po['file']) . '" download>Download</a> <form method="post" style="display:inline">' . $a('poster_del') . '<input type="hidden" name="file" value="' . h($po['file']) . '"><button class="b b-sm" data-confirm="Poster verwijderen?">Verwijderen</button></form></figcaption></figure>'; echo '</div>'; }
+    else echo '<p class="mut">Nog geen posters bewaard.</p>';
     echo '<script type="application/json" id="pdata">' . json_encode(['items' => $items, 'vat' => vat_on(), 'until' => $act['end'] ?? ''], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . '</script>';
     afoot(); break;
 

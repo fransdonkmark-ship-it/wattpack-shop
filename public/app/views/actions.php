@@ -14,6 +14,7 @@ $msg = $_GET['nl'] ?? '';
   <div class="wrap">
     <div class="act-tag"><b><?= h($title) ?></b><?php if (!empty($a['end'])): ?><span><?= t('act_until', date('j-n-Y', strtotime($a['end']))) ?></span><?php endif; ?></div>
     <?php if ($text): ?><p class="lead"><?= nl2br(h($text)) ?></p><?php endif; ?>
+    <?php if (!empty($a['poster']) && preg_match('/^poster-[a-z0-9\-]+\.(jpg|png|webp)$/', $a['poster']) && is_file(media_dir() . '/' . $a['poster'])): ?><figure class="act-poster"><img src="/media/<?= h($a['poster']) ?>" alt="<?= h($title) ?>" loading="lazy"></figure><?php endif; ?>
     <div class="grid3"><?php foreach ($ps as $p) echo product_card($p); ?></div>
   </div>
 </section>

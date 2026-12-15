@@ -98,7 +98,7 @@ function product_card(array $p): string {
     $now = price_now($p); $ref = price_ref($p); $cap = (float)($p['cap_kwh'] ?? 0);
     ob_start(); ?>
 <article class="pcard">
-  <a class="pimg" href="<?= u('product/' . $p['id']) ?>"><?= product_img($p, 'pimg-i', 400) ?><?php if (action_for($p['id'])): ?><span class="flag"><?= t('nav_actions') ?></span><?php elseif (!empty($p['promoted'])): ?><span class="flag flag-promo"><?= t('pkg_promo') ?></span><?php endif; ?></a>
+  <a class="pimg" href="<?= u('product/' . $p['id']) ?>"><?= product_img($p, 'pimg-i', 400) ?><?php $af = action_for($p['id']); if ($af && ($af['type'] ?? '') !== 'feature'): ?><span class="flag"><?= t('nav_actions') ?></span><?php elseif ($af || !empty($p['promoted'])): ?><span class="flag flag-promo"><?= t('pkg_promo') ?></span><?php endif; ?></a>
   <div class="pbody">
     <span class="pbrand"><?= h($p['brand']) ?> · <?= h(type_label($p['type'])) ?></span>
     <?php if ($p['type'] === 'uitbreiding' && !empty($p['expansion_for']) && ($bp = product($p['expansion_for']))): ?><span class="pfor"><?= t('exp_for', h(p_name($bp))) ?></span><?php endif; ?>
