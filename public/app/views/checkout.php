@@ -106,6 +106,7 @@ page_head(t('co_h') . ' · wattpack', '', 'p-checkout');
         <label class="chk terms"<?= isset($err['terms']) ? ' data-err' : '' ?>><input type="checkbox" name="terms" value="1"<?= $v['terms'] === '1' ? ' checked' : '' ?> required> <span><?= sprintf(t('co_terms'), u('voorwaarden'), u('herroeping')) ?></span></label>
         <button class="btn btn-amber btn-block" type="submit"<?= ($closed || !$open) ? ' disabled' : '' ?>><?= live() ? t('co_pay') : t('co_pay_test') ?> · <?= eur($c['total']) ?></button>
         <p class="small muted"><?= t('co_secure') ?> <?= t('co_obligation') ?></p>
+        <?php if (wwk_member()): ?><p class="co-wwk"><a href="<?= h(wwk_url()) ?>" target="_blank" rel="noopener"><?= wwk_mark(22) ?> <?= t('wwk_co') ?></a></p><?php endif; ?>
       </form>
     </div>
     <aside class="co-sum">

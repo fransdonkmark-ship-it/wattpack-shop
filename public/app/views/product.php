@@ -71,6 +71,7 @@ require_once dirname(__DIR__) . '/feed.php'; echo product_jsonld($p);
           <?php if (!empty(settings()['pickup'])): ?><li><?= t('pickup_ok') ?></li><?php endif; ?>
           <?php if (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding'], true)): ?><li><?= t('deliv_threshold') ?></li><?php endif; ?>
           <li><?= t('trust_3') ?></li>
+          <?php if (wwk_member()): ?><li class="li-wwk"><a href="<?= h(wwk_url()) ?>" target="_blank" rel="noopener"><?= wwk_mark(18) ?> <?= t('wwk_buy') ?></a></li><?php endif; ?>
           <?php if (($wl = wa_link(p_name($p))) !== ''): ?><li class="wa-ask"><a href="<?= h($wl) ?>" target="_blank" rel="noopener"><?= t('wa_ask') ?></a><?= hours_txt() !== '' ? ' <small>(' . h(hours_txt()) . ')</small>' : '' ?></li><?php endif; ?>
         </ul>
       <?php else: ?>

@@ -644,3 +644,21 @@ dl.m-num dd:not(:has(b)){font-weight:700}
 .modelform .mf-field i{flex:1;border-bottom:1px solid #9aa3ab;min-height:1.1em}
 .act-poster{margin:0 0 28px;display:flex;justify-content:center}
 .act-poster img{max-width:100%;max-height:640px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+/* ---------- WebwinkelKeur-keurmerk ---------- */
+.wwk-mark{display:inline-block;vertical-align:-4px;flex:none}
+.trust a.t-wwk{color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.trust a.t-wwk:hover{color:var(--amb)}
+.wwk-seal{display:flex;align-items:center;gap:28px;margin:36px 0 8px;padding:22px 28px;border:1px solid rgba(255,184,0,.35);border-radius:18px;background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,184,0,.06));text-decoration:none;color:#C9D0D5;transition:border-color .2s}
+.wwk-seal:hover{border-color:var(--amb)}
+.wwk-seal-logo{background:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;flex:none}
+.wwk-seal-logo img{display:block;height:auto;max-height:64px;width:auto;max-width:170px}
+.wwk-logo-t{display:inline-flex;align-items:center;gap:8px;color:#15191D}.wwk-logo-t b{color:#15191D;margin:0}
+.wwk-seal-txt{display:flex;flex-direction:column;gap:4px}
+.wwk-seal-txt b{color:#fff;font-family:var(--fh);font-size:1.15rem;margin:0}
+.wwk-seal-txt span{font-size:.92rem;line-height:1.5;max-width:70ch}
+.wwk-seal-txt em{font-style:normal;color:var(--amb);font-weight:600;font-size:.9rem}
+.li-wwk a,.co-wwk a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:inherit;font-weight:600}
+.li-wwk a:hover,.co-wwk a:hover{text-decoration:underline}
+.co-wwk{margin-top:12px;padding:10px 14px;border-radius:10px;background:#F1F8F4;font-size:.92rem}
+@media (max-width:700px){.wwk-seal{flex-direction:column;align-items:flex-start;gap:14px;padding:18px}}
+.checks li.li-wwk{padding-left:0}.checks li.li-wwk::before{display:none}
