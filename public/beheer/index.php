@@ -226,6 +226,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($_POST['sure'])) go('p=bestellingen', 'Vink eerst aan dat je ze echt wilt verwijderen.');
         $n = 0; foreach (orders() as $o) if (!empty($o['test']) && @unlink(order_file($o['code']))) $n++;
         go('p=bestellingen', $n . ' testbestelling' . ($n === 1 ? '' : 'en') . ' verwijderd.');
+    case 'stock_check':
+        require_once dirname(__DIR__) . '/app/stock.php'; @set_time_limit(300); $r = stock_check();
+        go('p=producten', 'Voorraad gecontroleerd: ' . $r['checked'] . ' Apex-artikelen. ' . (count($r['off']) ? count($r['off']) . ' uitverkocht gezet. ' : '') . (count($r['on']) ? count($r['on']) . ' weer op voorraad. ' : '') . (count($r['errors']) ? count($r['errors']) . ' niet bereikbaar.' : ''));
     case 'order_sync':
         $o = order((string)$_POST['code']); if ($o) { sync_payment($o); order_save($o); } go('p=bestelling&code=' . ($o['code'] ?? ''), 'Betaalstatus opgehaald bij Mollie.');
     case 'action':
@@ -375,6 +378,8 @@ case 'producten':
     $brands = array_unique(array_map(fn($x) => $x['brand'], $P)); sort($brands);
     $back = http_build_query(array_filter(['t' => $t, 'b' => $b, 'f' => $f, 'q' => $q]));
     echo '<div class="hd"><h1>Producten <small>' . count($list) . ' van ' . count($P) . '</small></h1>' . vat_toggle('p=producten&' . $back) . '</div>';
+    $sr = wp_read('stock_report.json', []);
+    echo '<form method="post" class="card stockbar">' . $a('stock_check') . '<b>Voorraadcheck Apex</b> ' . ($sr ? 'laatst ' . date('j-n H:i', strtotime($sr['at'])) . ': ' . (int)$sr['checked'] . ' gecontroleerd' . ($sr['off'] ? ', uitverkocht gezet: ' . h(implode(', ', $sr['off'])) : '') . ($sr['on'] ? ', weer op voorraad: ' . h(implode(', ', $sr['on'])) : '') . ($sr['errors'] ? ', ' . count($sr['errors']) . ' niet bereikbaar' : '') : 'nog niet gedaan') . '. <button class="b b-sm">Nu controleren</button><br><small class="mut">Elke ochtend automatisch. Alleen-Apex-producten die daar uitverkocht zijn, gaan vanzelf op "niet op voorraad" en weer terug als ze leverbaar zijn. Natec toont voorraad alleen in het klantportaal en wordt niet gecontroleerd. Je krijgt een mail bij elke wijziging.</small></form>';
     echo '<form class="fl" method="get"><input type="hidden" name="p" value="producten"><input type="search" name="q" value="' . h($q) . '" placeholder="Zoek…"><select name="t" data-auto><option value="">Alle soorten</option>';
     foreach (WP_TYPES as $x) echo '<option value="' . $x . '"' . ($t === $x ? ' selected' : '') . '>' . h(t('types_' . $x)) . '</option>';
     echo '</select><select name="b" data-auto><option value="">Alle merken</option>'; foreach ($brands as $x) echo '<option' . ($b === $x ? ' selected' : '') . '>' . h($x) . '</option>';
@@ -583,9 +588,16 @@ case 'acties':
         $r = $r ?? ['title' => '', 'title_en' => '', 'text' => '', 'text_en' => '', 'type' => 'percent', 'value' => 10, 'start' => date('Y-m-d'), 'end' => '', 'products' => [], 'active' => true];
         echo '<form method="post" class="card">' . $a('action') . '<input type="hidden" name="i" value="' . ($i ?? '') . '"><div class="g2"><label>Titel NL<input name="title" value="' . h($r['title']) . '" required></label><label>Titel EN<input name="title_en" value="' . h($r['title_en']) . '"></label><label>Tekst NL<textarea name="text" rows="2">' . h($r['text']) . '</textarea></label><label>Tekst EN<textarea name="text_en" rows="2">' . h($r['text_en']) . '</textarea></label></div>';
         echo '<div class="g3"><label>Soort korting<select name="type"><option value="percent"' . ($r['type'] === 'percent' ? ' selected' : '') . '>Percentage</option><option value="price"' . ($r['type'] === 'price' ? ' selected' : '') . '>Vaste actieprijs (1 product)</option></select></label><label>Waarde (% of € incl. btw)<input name="value" value="' . h((string)$r['value']) . '" inputmode="decimal"></label><label class="ck"><input type="checkbox" name="active" value="1"' . ($r['active'] ? ' checked' : '') . '> Actief</label><label>Start<input type="date" name="start" value="' . h($r['start']) . '"></label><label>Einde (leeg = tot je hem uitzet)<input type="date" name="end" value="' . h($r['end']) . '"></label></div>';
-        echo '<fieldset class="plist"><legend>Producten (alleen met prijs)</legend>';
-        foreach ($P as $x) if (base_price($x) !== null) echo '<label><input type="checkbox" name="products[]" value="' . h($x['id']) . '"' . (in_array($x['id'], $r['products'], true) ? ' checked' : '') . '> ' . h(p_name($x)) . ' <small>' . money(base_price($x)) . '</small></label>';
-        echo '</fieldset><button class="b b-amb">Opslaan</button> ' . ($i !== null ? '<button class="b" name="do" value="del" data-confirm="Actie verwijderen?">Verwijderen</button>' : '') . '</form>';
+        /* alleen wat in de winkel te koop is (zichtbaar, met prijs, op voorraad), pakketten bovenaan; al gekozen producten blijven altijd staan */
+        $sel = array_filter($P, fn($x) => in_array($x['id'], $r['products'], true) || (sellable($x) && in_stock($x)));
+        foreach (['pakket' => 'Pakketten', '' => 'Producten'] as $grp => $lab) {
+            $L = array_filter($sel, fn($x) => $grp === 'pakket' ? is_pkg($x) : !is_pkg($x)); if (!$L) continue;
+            usort($L, fn($a, $b) => [$a['type'], p_name($a)] <=> [$b['type'], p_name($b)]);
+            echo '<fieldset class="plist"><legend>' . $lab . ' (zichtbaar in de winkel en op voorraad)</legend>';
+            foreach ($L as $x) { $vis = sellable($x) && in_stock($x); echo '<label' . ($vis ? '' : ' class="dim"') . '><input type="checkbox" name="products[]" value="' . h($x['id']) . '"' . (in_array($x['id'], $r['products'], true) ? ' checked' : '') . '> ' . h(p_name($x)) . ' <small>' . money(base_price($x)) . ($vis ? '' : ' · niet meer te koop') . '</small></label>'; }
+            echo '</fieldset>';
+        }
+        echo '<button class="b b-amb">Opslaan</button> ' . ($i !== null ? '<button class="b" name="do" value="del" data-confirm="Actie verwijderen?">Verwijderen</button>' : '') . '</form>';
     }
     if ($A) { echo '<table class="t"><thead><tr><th>Actie</th><th>Korting</th><th>Periode</th><th>Producten</th><th>Status</th><th></th></tr></thead><tbody>';
         foreach ($A as $i => $r) echo '<tr><td><b>' . h($r['title']) . '</b></td><td>' . ($r['type'] === 'percent' ? h((string)$r['value']) . '%' : money($r['value'])) . '</td><td>' . h($r['start']) . ' – ' . h($r['end'] ?: 'open') . '</td><td>' . count($r['products']) . '</td><td>' . (action_active($r) ? '<b class="okm">loopt</b>' : 'uit') . '</td><td><a href="?p=acties&i=' . $i . '">bewerk</a> · <a href="?p=posters&act=' . $i . '">poster</a></td></tr>';
