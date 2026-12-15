@@ -45,7 +45,7 @@ function page_head(string $title, string $desc = '', string $bodyClass = '', arr
     </a>
     <button class="menubtn" type="button" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span><b class="sr"><?= t('menu') ?></b></button>
   </div>
-  <div class="trust"><div class="wrap"><span>✓ <?= t('trust_1') ?></span><span>✓ <?= t('trust_2') ?></span><span>✓ <?= t('trust_3') ?></span><span>✓ <?= t('trust_4') ?></span></div></div>
+  <div class="trust"><div class="wrap"><?php if (wwk_member()): ?><a class="t-wwk" href="<?= h(wwk_url()) ?>" target="_blank" rel="noopener"><?= wwk_mark(16) ?> <?= t('wwk_cert') ?></a><?php endif; ?><span>✓ <?= t('trust_1') ?></span><span>✓ <?= t('trust_2') ?></span><span>✓ <?= t('trust_3') ?></span><span>✓ <?= t('trust_4') ?></span></div></div>
 </header>
 <main id="inhoud">
 <?php
@@ -79,6 +79,7 @@ function page_foot(): void {
       <?= review_badge() ?>
     </div>
   </div>
+  <?php if (wwk_member()): ?><div class="wrap"><a class="wwk-seal" href="<?= h(wwk_url()) ?>" target="_blank" rel="noopener"><span class="wwk-seal-logo"><?= wwk_logo_html(170) ?></span><span class="wwk-seal-txt"><b><?= t('wwk_seal_h') ?></b><span><?= t('wwk_seal_p') ?></span><em><?= t('wwk_seal_link') ?> ↗</em></span></a></div><?php endif; ?>
   <div class="wrap foot-bottom">
     <span>© <?= date('Y') ?> Wattpack</span>
     <span class="pay">iDEAL · Bancontact · creditcard · via Mollie</span>

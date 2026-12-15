@@ -68,8 +68,8 @@
     var wide = W / H > 1.3, s = W / 1080, pad = 70 * s, showP = !!o.showprice && it && it.price;
     $$('.only-photo').forEach(function (e) { e.hidden = !(o.look === 'thuis' || o.look === 'som'); }); $$('.only-som').forEach(function (e) { e.hidden = o.look !== 'som'; });
     var warn = function () { var w = $('#pwarn'); if (w) w.hidden = !CUT; };
-    return Promise.all([load('/assets/img/wattpack-logo-op-zwart.svg'), load('/assets/img/kat-op-logo.webp'), load('/assets/img/kat-rond.webp'), load(it && it.img), load(o.bgimg), load(o.blogo && it && it.blogo ? it.blogo : null)]).then(function (L) {
-      var logo = L[0], cat = L[1], catR = L[2], pim = L[3], bgi = L[4], fx = (Number(o.bgx) || 50) / 100, bl = L[5];
+    return Promise.all([load('/assets/img/wattpack-logo-op-zwart.svg'), load('/assets/img/kat-op-logo.webp'), load('/assets/img/kat-rond.webp'), load(it && it.img), load(o.bgimg), load(o.blogo && it && it.blogo ? it.blogo : null), load(D.wwk ? D.wwkmark : null)]).then(function (L) {
+      var logo = L[0], cat = L[1], catR = L[2], pim = L[3], bgi = L[4], fx = (Number(o.bgx) || 50) / 100, bl = L[5], wm = L[6];
       x.textBaseline = 'alphabetic'; x.textAlign = 'left';
       /* eigen achtergrondkleur: tekst wordt automatisch licht of donker zodat hij leesbaar blijft */
       var BG = o.usebg && /^#[0-9a-f]{6}$/i.test(o.bg || '') ? o.bg : null;
@@ -95,7 +95,7 @@
       var strip = function () {
         var y0 = H - stripH; x.fillStyle = A; x.fillRect(0, y0, W, stripH); x.fillStyle = AMB; x.fillRect(0, y0, W, 6 * s);
         x.font = '600 ' + tf + 'px ' + FB;
-        tRows.forEach(function (row, r) { var X = pad + (wide ? 200 * s : 0), Y = y0 + (wide ? 56 - (tRows.length - 1) * 19 : 54) * s + r * 38 * s; row.forEach(function (t) { check(X, Y, tf); x.fillStyle = M; x.fillText(t, X + tf * 1.2, Y); X += x.measureText(t).width + tf * 1.3 + tg; }); });
+        tRows.forEach(function (row, r) { var X = pad + (wide ? 200 * s : 0), Y = y0 + (wide ? 56 - (tRows.length - 1) * 19 : 54) * s + r * 38 * s; row.forEach(function (t) { if (wm && t === 'WebwinkelKeur') x.drawImage(wm, X - 2 * s, Y - tf * .95, tf * 1.15, tf * 1.15); else check(X, Y, tf); x.fillStyle = M; x.fillText(t, X + tf * 1.2, Y); X += x.measureText(t).width + tf * 1.3 + tg; }); });
         if (logo) { var lw = (wide ? 170 : 230) * s, lh = lw * logo.height / logo.width; x.drawImage(logo, pad, wide ? y0 + (stripH - lh) / 2 + 3 * s : H - pad * .55 - lh, lw, lh); }
         x.font = '700 ' + (wide ? 22 : 28) * s + 'px ' + FB; x.fillStyle = M; x.textAlign = 'right'; var rr2 = (wide ? 38 : 54) * s;
         x.fillText('wattpack.nl', W - pad - (catR ? 2 * rr2 + 18 * s : 0), wide ? y0 + stripH / 2 + 10 * s : H - pad * .55 - 10 * s); x.textAlign = 'left';

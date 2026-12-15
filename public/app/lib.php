@@ -415,7 +415,7 @@ function action_for(string $pid): ?array {
 /* ---------- taal ---------- */
 function lang(): string { return $GLOBALS['WP_LANG'] ?? 'nl'; }
 function t(string $k, ...$a): string {
-    static $T = null; if ($T === null) { $T = require __DIR__ . '/i18n.php'; foreach (['i18n_more.php', 'i18n_r6.php', 'i18n_r7.php', 'i18n_r8.php', 'i18n_r9.php'] as $mf) { $M = require __DIR__ . '/' . $mf; foreach ($M as $L => $A) $T[$L] = $A + $T[$L]; } }
+    static $T = null; if ($T === null) { $T = require __DIR__ . '/i18n.php'; foreach (['i18n_more.php', 'i18n_r6.php', 'i18n_r7.php', 'i18n_r8.php', 'i18n_r9.php', 'i18n_r10.php'] as $mf) { $M = require __DIR__ . '/' . $mf; foreach ($M as $L => $A) $T[$L] = $A + $T[$L]; } }
     $s = $T[lang()][$k] ?? $T['nl'][$k] ?? $k;
     return $a ? vsprintf($s, $a) : $s;
 }
@@ -747,6 +747,30 @@ function p_warranty(array $p): string {
     return !empty($B['warranty_y']) ? t('war_years', (int)$B['warranty_y']) : $w;
 }
 /* echte reviews van een onafhankelijk platform, alleen als Mark ze heeft ingevuld */
+/* WebwinkelKeur-keurmerk: alleen tonen als we lid zijn. Logo staat lokaal (geen externe scripts of cookies). */
+function wwk_member(): bool { $s = settings(); return !empty($s['wwk_on']) && (string)($s['wwk_id'] ?? '') !== ''; }
+function wwk_url(): string { $s = settings(); $u = (string)($s['review_url'] ?? ''); return str_starts_with($u, 'https://www.webwinkelkeur.nl/') ? $u : 'https://www.webwinkelkeur.nl/webshop/Wattnexus_' . (int)($s['wwk_id'] ?? 0); }
+function wwk_mark(int $px = 20): string {
+    $f = is_file(media_dir() . '/wwk-beeldmerk.png') ? '/media/wwk-beeldmerk.png' : '';
+    return $f !== '' ? '<img class="wwk-mark" src="' . $f . '" alt="" width="' . $px . '" height="' . $px . '">' : '<svg class="wwk-mark" width="' . $px . '" height="' . $px . '" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#1E9E61"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function wwk_logo_html(int $w = 150): string {
+    $f = is_file(media_dir() . '/wwk-logo.png') ? '/media/wwk-logo.png' : (is_file(media_dir() . '/wwk-logo.svg') ? '/media/wwk-logo.svg' : '');
+    return $f !== '' ? '<img class="wwk-logo" src="' . $f . '" alt="WebwinkelKeur" width="' . $w . '" loading="lazy">' : '<span class="wwk-logo-t">' . wwk_mark(28) . ' <b>WebwinkelKeur</b></span>';
+}
+/* Officiële keurmerkbeelden eenmalig ophalen bij WebwinkelKeur en lokaal bewaren. */
+function wwk_fetch_logos(): array {
+    $out = []; $src = ['wwk-logo' => 'https://dashboard.webwinkelkeur.nl/trustmarks/logo/nld', 'wwk-beeldmerk' => 'https://dashboard.webwinkelkeur.nl/img/assurance_sources/icons/5/icon64_Beeldmerk-WebwinkelKeur-2019-(CMYK).png'];
+    foreach ($src as $name => $url) {
+        $ch = curl_init($url); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 4, CURLOPT_TIMEOUT => 20]);
+        $raw = curl_exec($ch); $ct = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE); curl_close($ch);
+        if (!is_string($raw) || $raw === '') { $out[$name] = 'mislukt'; continue; }
+        if (str_contains($ct, 'svg') || str_starts_with(ltrim($raw), '<svg') || str_starts_with(ltrim($raw), '<?xml')) { if (preg_match('/<script|on\w+=/i', $raw)) { $out[$name] = 'geweigerd (svg met script)'; continue; } file_put_contents(media_dir() . "/$name.svg", $raw); $out[$name] = 'svg ' . strlen($raw); continue; }
+        $im = @imagecreatefromstring($raw); if (!$im) { $out[$name] = 'geen afbeelding (' . $ct . ')'; continue; }
+        imagesavealpha($im, true); imagepng($im, media_dir() . "/$name.png"); $out[$name] = 'png ' . imagesx($im) . 'x' . imagesy($im); imagedestroy($im);
+    }
+    return $out;
+}
 function review_badge(): string {
     if (($wb = wwk_badge()) !== '') return $wb;   // echte score rechtstreeks van WebwinkelKeur
     $s = settings(); if (empty($s['review_url']) || empty($s['review_name']) || empty($s['review_count'])) return '';
