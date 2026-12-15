@@ -54,18 +54,22 @@
   }
 
   function lines(t, maxW) { var w = String(t || '').split(' '), out = [], line = ''; w.forEach(function (word) { var test = line ? line + ' ' + word : word; if (x.measureText(test).width > maxW && line) { out.push(line); line = word; } else line = test; }); if (line) out.push(line); return out; }
+  /* tekstblok dat kleiner wordt (en zo nodig regels laat vallen) tot het boven maxB past */
+  function para(t, X, Y, maxW, size, lh, maxB, wgt, fam) { var sz = size, L, r; do { x.font = wgt + ' ' + sz + 'px ' + (fam || 'Figtree, sans-serif'); L = lines(t, maxW); r = lh * sz / size; if (Y + (L.length - 1) * r <= maxB) break; sz *= .92; } while (sz > size * .42);
+    while (L.length > 1 && Y + (L.length - 1) * r > maxB) { L.pop(); CUT = true; } L.forEach(function (l, k) { x.fillText(l, X, Y + k * r); }); return Y + (L.length - 1) * r; }
   function cover(img, X, Y, W2, H2, fx) { if (!img) { x.fillStyle = '#1b2328'; x.fillRect(X, Y, W2, H2); return; } var r = Math.max(W2 / img.width, H2 / img.height), w = img.width * r, h = img.height * r; x.save(); x.beginPath(); x.rect(X, Y, W2, H2); x.clip(); x.drawImage(img, X + (W2 - w) * fx, Y + (H2 - h) / 2, w, h); x.restore(); }
   function contain(img, X, Y, W2, H2) { if (!img) return; var r = Math.min(W2 / img.width, H2 / img.height), w = img.width * r, h = img.height * r; x.drawImage(img, X + (W2 - w) / 2, Y + (H2 - h) / 2, w, h); }
   function check(X, Y, sz) { x.strokeStyle = AMB; x.lineWidth = sz * .18; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(X, Y - sz * .35); x.lineTo(X + sz * .3, Y - sz * .05); x.lineTo(X + sz * .85, Y - sz * .75); x.stroke(); }
 
-  var cur = null;
+  var cur = null, CUT = false;
   function draw(ov) {
-    var o = Object.assign(Object.fromEntries(new FormData(f)), ov || {}), it = D.items.find(function (i) { return i.id === o.pid; }) || D.items[0];
+    CUT = false; var o = Object.assign(Object.fromEntries(new FormData(f)), ov || {}), it = D.items.find(function (i) { return i.id === o.pid; }) || D.items[0];
     var wh = o.fmt.split('x').map(Number), W = wh[0], H = wh[1]; cv.width = W; cv.height = H;
     var wide = W / H > 1.3, s = W / 1080, pad = 70 * s, showP = !!o.showprice && it && it.price;
     $$('.only-photo').forEach(function (e) { e.hidden = !(o.look === 'thuis' || o.look === 'som'); }); $$('.only-som').forEach(function (e) { e.hidden = o.look !== 'som'; });
-    return Promise.all([load('/assets/img/wattpack-logo-op-zwart.svg'), load('/assets/img/kat-op-logo.webp'), load('/assets/img/kat-rond.webp'), load(it && it.img), load(o.bgimg)]).then(function (L) {
-      var logo = L[0], cat = L[1], catR = L[2], pim = L[3], bgi = L[4], fx = (Number(o.bgx) || 50) / 100;
+    var warn = function () { var w = $('#pwarn'); if (w) w.hidden = !CUT; };
+    return Promise.all([load('/assets/img/wattpack-logo-op-zwart.svg'), load('/assets/img/kat-op-logo.webp'), load('/assets/img/kat-rond.webp'), load(it && it.img), load(o.bgimg), load(o.blogo && it && it.blogo ? it.blogo : null)]).then(function (L) {
+      var logo = L[0], cat = L[1], catR = L[2], pim = L[3], bgi = L[4], fx = (Number(o.bgx) || 50) / 100, bl = L[5];
       x.textBaseline = 'alphabetic'; x.textAlign = 'left';
       /* eigen achtergrondkleur: tekst wordt automatisch licht of donker zodat hij leesbaar blijft */
       var BG = o.usebg && /^#[0-9a-f]{6}$/i.test(o.bg || '') ? o.bg : null;
@@ -97,10 +101,15 @@
         x.fillText('wattpack.nl', W - pad - (catR ? 2 * rr2 + 18 * s : 0), wide ? y0 + stripH / 2 + 10 * s : H - pad * .55 - 10 * s); x.textAlign = 'left';
         if (catR) { var cx = W - pad - rr2, cy = wide ? y0 + stripH / 2 + 3 * s : H - pad * .55 - rr2 + 4 * s; x.save(); x.beginPath(); x.arc(cx, cy, rr2, 0, 7); x.clip(); x.fillStyle = PET; x.fill(); x.drawImage(catR, cx - rr2, cy - rr2, 2 * rr2, 2 * rr2); x.restore(); x.strokeStyle = AMB; x.lineWidth = 4 * s; x.beginPath(); x.arc(cx, cy, rr2, 0, 7); x.stroke(); }
       };
-      var titleBlock = function (X, Y, maxW, big) {
-        x.fillStyle = AMB; x.font = '800 ' + 28 * s + 'px ' + FB; x.fillText((it.brand + (it.pkg ? ' · pakket' : (it.plugin ? ' · stekkerbatterij' : ' · thuisbatterij'))).toUpperCase(), X, Y);
-        x.fillStyle = '#FFFFFF'; x.font = '800 ' + big + 'px ' + FH; var Ls = lines(name, maxW).slice(0, 2); Ls.forEach(function (l, k) { x.fillText(l, X, Y + big * 1.05 * (k + 1)); });
-        var yy = Y + big * 1.05 * Ls.length; if (it.cap) { x.font = '600 ' + 30 * s + 'px ' + FB; x.fillStyle = '#E6EBEE'; x.fillText(String(it.cap).replace('.', ',') + ' kWh opslag' + (it.pkg && it.parts ? ' · ' + it.parts : ''), X, yy + 44 * s); yy += 44 * s; }
+      var pill = function (X, Y, hh, dry) { var lw = Math.min(300 * s, hh * .62 * bl.width / bl.height), lh = lw * bl.height / bl.width, pw = lw + hh * .5; if (!dry) { x.fillStyle = '#FFFFFF'; rr(X, Y, pw, hh, hh / 2); x.fill(); x.drawImage(bl, X + hh * .25, Y + (hh - lh) / 2, lw, lh); } return pw; };
+      /* kop met merk (logo of tekst), productnaam en opslag; dry = alleen meten */
+      var titleBlock = function (X, Y, maxW, big, dry) {
+        var y = Y;
+        if (bl) { pill(X, Y - 38 * s, 56 * s, dry); y = Y + 30 * s; }
+        else if (!dry) { x.fillStyle = AMB; x.font = '800 ' + 28 * s + 'px ' + FB; x.fillText((it.brand + (it.pkg ? ' · pakket' : (it.plugin ? ' · stekkerbatterij' : ' · thuisbatterij'))).toUpperCase(), X, Y); }
+        x.font = '800 ' + big + 'px ' + FH; var Ls = lines(name, maxW).slice(0, 2); if (!dry) { x.fillStyle = '#FFFFFF'; Ls.forEach(function (l, k) { x.fillText(l, X, y + big * 1.05 * (k + 1)); }); }
+        var yy = y + big * 1.05 * Ls.length;
+        if (it.cap) { x.font = '600 ' + 30 * s + 'px ' + FB; var ct = lines(String(it.cap).replace('.', ',') + ' kWh opslag' + (it.pkg && it.parts ? ' · ' + it.parts : ''), maxW)[0]; if (!dry) { x.fillStyle = '#E6EBEE'; x.fillText(ct, X, yy + 44 * s); } yy += 44 * s; }
         return yy;
       };
       var card = function (X, Y, sz) { x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 40 * s; x.shadowOffsetY = 14 * s; x.fillStyle = '#FFFFFF'; rr(X, Y, sz, sz, 28 * s); x.fill(); x.restore(); contain(pim, X + 28 * s, Y + 28 * s, sz - 56 * s, sz - 56 * s); };
@@ -115,14 +124,24 @@
       var shade = function (Y0, Y1, a0, a1) { var g = x.createLinearGradient(0, Y0, 0, Y1); g.addColorStop(0, 'rgba(0,0,0,' + a0 + ')'); g.addColorStop(1, 'rgba(0,0,0,' + a1 + ')'); x.fillStyle = g; x.fillRect(0, Y0, W, Y1 - Y0); };
 
       if (o.look === 'thuis' && !wide) {
-        x.fillStyle = K; x.fillRect(0, 0, W, H);
-        var PH = H * (H / W > 1.5 ? .64 : .6); cover(bgi, 0, 0, W, PH, fx);
-        shade(0, PH * .42, .72, 0); shade(PH * .5, PH, 0, 1);
-        var ty = titleBlock(pad, pad + 26 * s, W - 2 * pad, 76 * s);
-        var cs = W * .4, cx0 = pim ? W - pad - cs : W - pad + 30 * s, cy0 = PH - cs * .62; if (pim) card(cx0, cy0, cs);
-        x.fillStyle = '#FFFFFF'; x.font = '800 ' + 54 * s + 'px ' + FH; var hl = lines(o.head, cx0 - pad - 30 * s).slice(0, 4); hl.forEach(function (l, k) { x.fillText(l, pad, PH - 40 * s - (hl.length - 1 - k) * 60 * s); });
-        var py = PH + (pim ? (H / W > 1.5 ? 200 : 60) : 40) * s; var bh = priceBlock(pad, py, pim ? cx0 - pad - 30 * s : W * .62);
-        x.fillStyle = '#C9D0D5'; x.font = '500 ' + 30 * s + 'px ' + FB; lines(o.sub, W - 2 * pad).slice(0, 2).forEach(function (l, k) { x.fillText(l, pad, py + bh + 56 * s + k * 40 * s); });
+        /* van onder naar boven plannen: strook, dan prijs en regel eronder, dan de foto; zo valt er nooit tekst weg */
+        var lim = H - stripH - 26 * s, tall = H / W > 1.5, gap = 30 * s, pq = 200 * s;
+        x.font = '500 ' + 30 * s + 'px ' + FB; var sl = lines(o.sub, W - 2 * pad); if (sl.length > (tall ? 3 : 2)) { sl = sl.slice(0, tall ? 3 : 2); CUT = true; }
+        var ty = titleBlock(pad, pad + 26 * s, W - 2 * pad, 76 * s, true);
+        var need = gap + pq + (sl.length ? 24 * s + sl.length * 40 * s : 0);
+        var PH = Math.max(ty + 150 * s, Math.min(H * (tall ? .62 : .58), lim - need));
+        if (lim - PH < need && sl.length > 1) { sl = sl.slice(0, 1); CUT = true; need = gap + pq + 64 * s; PH = Math.max(ty + 150 * s, Math.min(H * (tall ? .62 : .58), lim - need)); }
+        x.fillStyle = K; x.fillRect(0, 0, W, H); cover(bgi, 0, 0, W, PH, fx); shade(0, Math.min(PH, ty + 60 * s), .75, .1); shade(PH * .45, PH, 0, 1);
+        titleBlock(pad, pad + 26 * s, W - 2 * pad, 76 * s);
+        var cs = pim ? Math.max(0, Math.min(W * .4, PH - ty - 30 * s + (lim - PH) * .9, (lim - PH) / .38 + 0)) : 0, cyc = pim ? Math.min(PH - cs * .62, lim - cs) : 0;
+        if (pim && cyc < ty + 20 * s) { cs = Math.max(0, cs - (ty + 20 * s - cyc)); cyc = ty + 20 * s; }
+        var cx0 = pim && cs > 140 * s ? W - pad - cs : W - pad + 30 * s; if (pim && cs > 140 * s) card(cx0, cyc, cs);
+        var hw = cx0 - pad - 30 * s, hs, hl, top = ty + 14 * s;
+        for (hs = 54; hs >= 26; hs -= 2) { x.font = '800 ' + hs * s + 'px ' + FH; hl = lines(o.head, hw); if (hl.length <= 5 && PH - 40 * s - (hl.length - 1) * (hs + 6) * s - hs * s * .8 >= top) break; }
+        hs = Math.max(hs, 26); x.fillStyle = '#FFFFFF'; x.font = '800 ' + hs * s + 'px ' + FH; hl = lines(o.head, hw); while (hl.length > 1 && PH - 40 * s - (hl.length - 1) * (hs + 6) * s - hs * s * .8 < top) { hl.pop(); CUT = true; }
+        hl.forEach(function (l, k) { x.fillText(l, pad, PH - 40 * s - (hl.length - 1 - k) * (hs + 6) * s); });
+        var py = PH + gap, bw = (pim && cs > 140 * s && cyc + cs > py ? cx0 - pad - 30 * s : W * .62), bh = priceBlock(pad, py, Math.max(bw, 420 * s));
+        x.fillStyle = '#C9D0D5'; x.font = '500 ' + 30 * s + 'px ' + FB; sl.forEach(function (l, k) { x.fillText(l, pad, py + bh + 50 * s + k * 40 * s); });
         strip();
       } else if (o.look === 'thuis' || (o.look === 'som' && wide)) {
         cover(bgi, 0, 0, W, H, fx); var g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(0,0,0,.15)'); g.addColorStop(.45, 'rgba(0,0,0,.55)'); g.addColorStop(.62, 'rgba(0,0,0,.92)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -132,14 +151,19 @@
         priceBlock(X0, ty2 + 56 * s + wl.length * 36 * s, W - X0 - pad);
         strip();
       } else if (o.look === 'som') {
-        x.fillStyle = K; x.fillRect(0, 0, W, H);
-        var PH2 = H * .36; cover(bgi, 0, 0, W, PH2, fx); shade(0, PH2 * .6, .7, .1); shade(PH2 * .55, PH2, 0, 1);
+        var lim2 = H - stripH - 26 * s, ty3 = titleBlock(pad, pad + 26 * s, W - 2 * pad, 60 * s, true), PH2 = Math.max(ty3 + 40 * s, H * .36);
+        var nf = fit(o.num || '', '800 #px ' + FH, W - 2 * pad, (H / W > 1.5 ? 300 : 240) * s), nl, notl, csz, tries = 0, total;
+        do { x.font = '700 ' + 46 * s + 'px ' + FH; nl = lines(o.numtxt, W - 2 * pad); if (nl.length > 2) { nl = nl.slice(0, 2); CUT = true; } csz = pim ? Math.min(W * .3, 260 * s) : 0;
+          x.font = '500 ' + 22 * s + 'px ' + FB; notl = lines(o.note, W - 2 * pad).slice(0, 3);
+          total = PH2 + nf * .8 + 20 * s + nl.length * 54 * s + 30 * s + 200 * s + (notl.length ? 20 * s + notl.length * 30 * s : 0);
+          if (total <= lim2) break; if (nf > 150 * s) nf *= .88; else if (PH2 > ty3 + 50 * s) PH2 = Math.max(ty3 + 40 * s, PH2 - (total - lim2)); else if (notl.length > 1) notl = notl.slice(0, 1); tries++; } while (tries < 12);
+        x.fillStyle = K; x.fillRect(0, 0, W, H); cover(bgi, 0, 0, W, PH2, fx); shade(0, PH2 * .7, .72, .15); shade(PH2 * .55, PH2, 0, 1);
         titleBlock(pad, pad + 26 * s, W - 2 * pad, 60 * s);
-        var nf = fit(o.num || '', '800 #px ' + FH, W - 2 * pad, (H / W > 1.5 ? 300 : 240) * s), ny = PH2 + nf * .78 + 10 * s; x.fillStyle = AMB; x.font = '800 ' + nf + 'px ' + FH; x.fillText(o.num || '', pad - nf * .03, ny);
-        x.fillStyle = '#FFFFFF'; x.font = '700 ' + 46 * s + 'px ' + FH; var nl = lines(o.numtxt, W - 2 * pad).slice(0, 2); nl.forEach(function (l, k) { x.fillText(l, pad, ny + 70 * s + k * 54 * s); });
-        var py2 = ny + 70 * s + nl.length * 54 * s + 30 * s, cs2 = Math.min(W * .3, H - stripH - py2 - 90 * s);
-        var bh2 = priceBlock(pad, py2, W - 2 * pad - (pim ? cs2 + 30 * s : 0)); if (pim && cs2 > 120 * s) card(W - pad - cs2, py2, cs2);
-        x.fillStyle = '#8F9AA1'; x.font = '500 ' + 22 * s + 'px ' + FB; lines(o.note, W - 2 * pad - (pim && cs2 > 120 * s ? cs2 + 30 * s : 0)).slice(0, 3).forEach(function (l, k) { x.fillText(l, pad, py2 + bh2 + 40 * s + k * 30 * s); });
+        var ny = PH2 + nf * .8; x.fillStyle = AMB; x.font = '800 ' + nf + 'px ' + FH; x.fillText(o.num || '', pad - nf * .03, ny);
+        x.fillStyle = '#FFFFFF'; x.font = '700 ' + 46 * s + 'px ' + FH; nl.forEach(function (l, k) { x.fillText(l, pad, ny + 66 * s + k * 54 * s); });
+        var py2 = ny + 20 * s + nl.length * 54 * s + 30 * s, cs2 = pim ? Math.min(csz, 200 * s) : 0;
+        var bh2 = priceBlock(pad, py2, W - 2 * pad - (cs2 ? cs2 + 30 * s : 0)); if (cs2) card(W - pad - cs2, py2, cs2);
+        x.fillStyle = '#8F9AA1'; x.font = '500 ' + 22 * s + 'px ' + FB; x.font = '500 ' + 22 * s + 'px ' + FB; notl = lines(o.note, W - 2 * pad).slice(0, notl.length); notl.forEach(function (l, k) { x.fillText(l, pad, py2 + bh2 + 40 * s + k * 30 * s); });
         strip();
       } else if (o.look === 'c1') {
         cover(bgi, 0, 0, W, H, fx); shade(0, H, .35, .85);
@@ -159,51 +183,52 @@
       } else if (o.look === 'bar') {
         x.fillStyle = BG || K; x.fillRect(0, 0, W, H);
         x.fillStyle = AMB; x.font = '700 ' + 26 * s + 'px ' + FB; x.fillText((it.brand + (it.plugin ? ' · stekkerbatterij' : '')).toUpperCase(), pad, pad + 20 * s);
-        x.fillStyle = TX; x.font = '800 ' + (wide ? 64 : 92) * s + 'px ' + FH; var n = wrap(o.head, pad, pad + (wide ? 100 : 130) * s, W - 2 * pad, (wide ? 66 : 94) * s);
+        x.fillStyle = TX; x.font = '800 ' + (wide ? 64 : 92) * s + 'px ' + FH; para(o.head, pad, pad + (wide ? 100 : 130) * s, W - 2 * pad, (wide ? 64 : 92) * s, (wide ? 66 : 94) * s, H * (wide ? .5 : .42) - 40 * s, '800', FH);
         var bw = wide ? W * .5 : W - 2 * pad - 30 * s, bh = wide ? 150 * s : 260 * s, by = wide ? H * .5 : H * .42;
         battery(pad, by, bw, bh, frac, TX);
-        x.fillStyle = K; x.font = '800 ' + bh * .3 + 'px ' + FH; x.fillText(it.cap ? String(it.cap).replace('.', ',') + ' kWh' : it.model, pad + bh * .22, by + bh * .62);
-        x.fillStyle = SUB; x.font = '500 ' + 34 * s + 'px ' + FB; wrap(o.sub, pad, by + bh + 70 * s, wide ? W * .5 : W - 2 * pad, 44 * s);
+        x.fillStyle = K; x.font = '800 ' + bh * .3 + 'px ' + FH; var bt = it.cap ? String(it.cap).replace('.', ',') + ' kWh' : it.model; x.font = '800 ' + fit(bt, '800 #px ' + FH, bw * frac > bh ? bw - bh * .5 : bw - bh * .5, bh * .3) + 'px ' + FH; x.fillText(bt, pad + bh * .22, by + bh * .62);
+        x.fillStyle = SUB; x.font = '500 ' + 34 * s + 'px ' + FB; para(o.sub, pad, by + bh + 70 * s, wide ? W * .5 : W - 2 * pad, 34 * s, 44 * s, H - pad - 110 * s, '500');
         priceLine(wide ? W * .62 : pad, wide ? by + bh * .7 : by + bh + 230 * s, (wide ? 96 : 130) * s, TX);
         if (pim && !wide) { var ih = 260 * s, iw = ih * pim.width / pim.height; x.drawImage(pim, W - pad - iw, H - pad - ih - 90 * s, iw, ih); }
         foot(!LIGHT);
       } else if (o.look === 'night') {
         var gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#FFCF4D'); gr.addColorStop(.38, '#E8892B'); gr.addColorStop(.6, PET); gr.addColorStop(1, '#03161B'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
-        var hz = H * (wide ? .62 : .48); x.fillStyle = AMB; x.beginPath(); x.arc(W * .7, hz, (wide ? 120 : 170) * s, Math.PI, 0); x.fill();
+        var hz = H * (wide ? .45 : .48); x.fillStyle = AMB; x.beginPath(); x.arc(W * .7, hz, (wide ? 120 : 170) * s, Math.PI, 0); x.fill();
         x.fillStyle = BG || '#03161B'; x.fillRect(0, hz, W, H - hz);
         x.fillStyle = 'rgba(255,255,255,.7)'; for (var i = 0; i < 40; i++) { var sy = hz + 20 + ((i * 71) % 100) / 100 * (H - hz - 140 * s); x.fillRect((i * 263) % W, sy, 2 * s, 2 * s); }
-        x.fillStyle = K; x.font = '800 ' + (wide ? 60 : 90) * s + 'px ' + FH; wrap(o.head, pad, pad + 70 * s, W * .75, (wide ? 64 : 92) * s);
+        x.fillStyle = K; x.font = '800 ' + (wide ? 60 : 90) * s + 'px ' + FH; para(o.head, pad, pad + 70 * s, W * .75, (wide ? 60 : 90) * s, (wide ? 64 : 92) * s, H * (wide ? .45 : .48) - 90 * s, '800', FH);
         x.font = '700 ' + 30 * s + 'px ' + FB; x.fillText('16:00  zon  →  21:00  batterij', pad, hz - 30 * s);
         var bw2 = wide ? W * .36 : W * .55, bh2 = bw2 * .32, bx = pad, by2 = hz + (wide ? 40 : 70) * s;
         battery(bx, by2, bw2, bh2, frac, TX);
-        x.fillStyle = K; x.font = '800 ' + bh2 * .32 + 'px ' + FH; x.fillText(it.cap ? String(it.cap).replace('.', ',') + ' kWh' : '', bx + bh2 * .25, by2 + bh2 * .62);
-        x.fillStyle = TX; x.font = '700 ' + 36 * s + 'px ' + FB; x.fillText(it.name, wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 40 * s : by2 + bh2 + 70 * s);
-        x.font = '500 ' + 30 * s + 'px ' + FB; x.fillStyle = SUB; wrap(o.sub, wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 86 * s : by2 + bh2 + 116 * s, wide ? W * .4 : W - 2 * pad, 40 * s);
-        priceLine(wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 210 * s : by2 + bh2 + 240 * s, (wide ? 80 : 96) * s, LIGHT ? K : AMB);
+        var bt2 = it.cap ? String(it.cap).replace('.', ',') + ' kWh' : ''; x.fillStyle = K; x.font = '800 ' + fit(bt2, '800 #px ' + FH, bw2 - bh2 * .5, bh2 * .32) + 'px ' + FH; x.fillText(bt2, bx + bh2 * .25, by2 + bh2 * .62);
+        x.fillStyle = TX; var nmW = wide ? W - bx - bw2 - 80 * s - pad : W - 2 * pad; x.font = '700 ' + fit(it.name, '700 #px ' + FB, nmW, 36 * s) + 'px ' + FB; x.fillText(it.name, wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 40 * s : by2 + bh2 + 70 * s);
+        x.font = '500 ' + 30 * s + 'px ' + FB; x.fillStyle = SUB; para(o.sub, wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 86 * s : by2 + bh2 + 116 * s, wide ? W - bx - bw2 - 80 * s - pad : W - 2 * pad, 30 * s, 40 * s, wide ? by2 + 130 * s : by2 + bh2 + 160 * s, '500');
+        priceLine(wide ? bx + bw2 + 80 * s : pad, wide ? by2 + 190 * s : by2 + bh2 + 240 * s, (wide ? 64 : 96) * s, LIGHT ? K : AMB);
         foot(!LIGHT);
       } else if (o.look === 'cat') {
         var CL = BG ? LIGHT : true, CT = CL ? K : M;
         x.fillStyle = BG || AMB; x.fillRect(0, 0, W, H);
         var ch = wide ? H * .7 : H * .4, cw = cat ? ch * cat.width / cat.height : 0;
         if (cat) x.drawImage(cat, W - cw - pad * .4, H - ch - pad * 1.6, cw, ch);
-        x.fillStyle = CT; x.font = '800 ' + (wide ? 66 : 104) * s + 'px ' + FH; wrap(o.head, pad, pad + 90 * s, wide ? W * .55 : W - 2 * pad, (wide ? 68 : 104) * s);
+        x.fillStyle = CT; x.font = '800 ' + (wide ? 66 : 104) * s + 'px ' + FH; para(o.head, pad, pad + 90 * s, wide ? W * .55 : W - 2 * pad, (wide ? 66 : 104) * s, (wide ? 68 : 104) * s, H * (wide ? .5 : .42) - 40 * s, '800', FH);
         var bx3 = pad, by3 = wide ? H * .5 : H * .42, bw3 = wide ? W * .52 : W * .6;
         x.fillStyle = K; rr(bx3, by3, bw3, (wide ? 200 : 330) * s, 26 * s); x.fill();
         x.fillStyle = AMB; x.font = '700 ' + 26 * s + 'px ' + FB; x.fillText(it.brand.toUpperCase(), bx3 + 34 * s, by3 + 56 * s);
         x.fillStyle = M; x.font = '800 ' + 44 * s + 'px ' + FH; wrap(it.model, bx3 + 34 * s, by3 + 108 * s, bw3 - 68 * s, 48 * s);
         if (showP) { x.fillStyle = AMB; x.font = '800 ' + (wide ? 64 : 92) * s + 'px ' + FH; x.fillText(eur(it.price), bx3 + 34 * s, by3 + (wide ? 175 : 280) * s); }
-        x.fillStyle = CT; x.font = '600 ' + 32 * s + 'px ' + FB; wrap(o.sub + (showP ? ' ' + (D.vat ? 'Incl. btw.' : '') : ''), pad, by3 + (wide ? 250 : 400) * s, wide ? W * .5 : W * .55, 42 * s);
+        x.fillStyle = CT; x.font = '600 ' + 32 * s + 'px ' + FB; para(o.sub + (showP ? ' ' + (D.vat ? 'Incl. btw.' : '') : ''), pad, by3 + (wide ? 250 : 400) * s, wide ? W * .5 : W * .55, 32 * s, 42 * s, H - pad - 110 * s, '600');
         foot(!CL);
       } else {
         x.fillStyle = BG || K; x.fillRect(0, 0, W, H);
         var big = showP ? eur(it.price).replace(',-', '') : (it.cap ? String(it.cap).replace('.', ',') + 'kWh' : 'wattpack');
         var fs = fit(big, '800 #px ' + FH, W - 2 * pad, 420 * s); x.fillStyle = LIGHT ? K : AMB; x.font = '800 ' + fs + 'px ' + FH; x.fillText(big, pad - fs * .03, H * (wide ? .7 : .55));
-        x.fillStyle = TX; x.font = '800 ' + (wide ? 54 : 80) * s + 'px ' + FH; wrap(o.head, pad, pad + 70 * s, W - 2 * pad, (wide ? 58 : 84) * s);
+        x.fillStyle = TX; x.font = '800 ' + (wide ? 54 : 80) * s + 'px ' + FH; para(o.head, pad, pad + 70 * s, W - 2 * pad, (wide ? 54 : 80) * s, (wide ? 58 : 84) * s, H * (wide ? .7 : .55) - fs * .78 - 20 * s, '800', FH);
         x.fillStyle = TX; x.font = '700 ' + 38 * s + 'px ' + FB; x.fillText(it.name, pad, H * (wide ? .7 : .55) + 80 * s);
-        x.fillStyle = SUB; x.font = '500 ' + 30 * s + 'px ' + FB; wrap(o.sub + (showP && D.vat ? ' Incl. btw.' : ''), pad, H * (wide ? .7 : .55) + 130 * s, W - 2 * pad - (wide ? 0 : 320 * s), 40 * s);
+        x.fillStyle = SUB; x.font = '500 ' + 30 * s + 'px ' + FB; para(o.sub + (showP && D.vat ? ' Incl. btw.' : ''), pad, H * (wide ? .7 : .55) + 130 * s, W - 2 * pad - (wide ? 0 : 320 * s), 30 * s, 40 * s, H - pad - 110 * s, '500');
         if (catR && !wide) { var r = 150 * s; x.save(); x.beginPath(); var cy = H - pad - r - 110 * s; x.arc(W - pad - r, cy, r, 0, 7); x.clip(); x.fillStyle = PET; x.fill(); x.drawImage(catR, W - pad - 2 * r, cy - r, 2 * r, 2 * r); x.restore(); }
         foot(!LIGHT);
       }
+      warn();
     });
   }
   Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'), document.fonts.load('600 30px Figtree'), document.fonts.load('500 30px Figtree'), document.fonts.load('700 30px Figtree')]).then(function () { draw(); }, function () { draw(); });
