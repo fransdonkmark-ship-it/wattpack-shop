@@ -28,10 +28,32 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); warranty_seed_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); warranty_seed_apply(); brand_remove_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
+}
+/* Eenmalig (wens Mark, 15-12-2026): de merken Sessy en HYXiPOWER helemaal uit de webshop.
+   Producten, merkpagina's en hun foto's gaan weg. Bestellingen blijven ongewijzigd. */
+const WP_BRAND_REMOVE = '2026-12-15-sessy-hyxi';
+function brand_remove_apply(): void {
+    $vf = wp_dir() . '/brand_remove_version.txt';
+    if (trim((string)@file_get_contents($vf)) === WP_BRAND_REMOVE) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $gone = ['Sessy', 'HYXiPOWER'];
+    $keep = []; $drop = []; $files = [];
+    foreach (wp_read('products.json') as $x) {
+        if (in_array($x['brand'] ?? '', $gone, true)) { $drop[] = $x['id']; foreach ($x['images'] ?? [] as $im) if (!empty($im['file'])) $files[$im['file']] = 1; }
+        else $keep[] = $x;
+    }
+    foreach ($keep as $x) foreach ($x['images'] ?? [] as $im) unset($files[$im['file'] ?? '']);
+    $B = wp_read('brands.json');
+    foreach ($gone as $bn) { if (!empty($B[$bn]['logo'])) $files[$B[$bn]['logo']] = 1; unset($B[$bn]); }
+    wp_write('products.json', $keep); products(true);
+    wp_write('brands.json', $B); brands(true);
+    $nf = 0; foreach (array_keys($files) as $f) { $f = basename((string)$f); if ($f !== '' && is_file(media_dir() . '/' . $f) && @unlink(media_dir() . '/' . $f)) $nf++; }
+    file_put_contents($vf, WP_BRAND_REMOVE); flock($fp, LOCK_UN); fclose($fp);
+    wp_log('merken verwijderd (Sessy, HYXiPOWER): ' . count($drop) . ' producten (' . implode(', ', $drop) . '), ' . $nf . ' foto\'s');
 }
 /* Nieuwe velden uit de meegeleverde productlijst toevoegen aan de lijst op de server,
    zonder prijzen, zichtbaarheid, foto's of andere bestaande waarden te overschrijven. */

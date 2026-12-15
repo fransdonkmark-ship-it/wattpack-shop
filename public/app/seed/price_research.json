@@ -104,37 +104,6 @@
 "price_note": "voorstel 2026-12-12: laagste marktprijs (ankersolix.com)"
 },
 {
-"id": "hyxi-halo-3",
-"comp": [
-{
-"shop": "solarin.nl",
-"price": 749,
-"url": "https://solarin.nl/products/hyxi-halo-3-kwh-stekkerbatterij",
-"date": "2026-12-12",
-"note": "incl. P1-meter"
-},
-{
-"shop": "solarkopen.nl",
-"price": 749,
-"url": "https://solarkopen.nl/products/hyxi-halo-3kwh-thuisbatterij-incl-p1-meter",
-"date": "2026-12-12",
-"note": "incl. P1-meter, uitverkocht"
-}
-],
-"price": 749.0,
-"price_note": "voorstel 2026-12-12: laagste marktprijs (solarin.nl) (let op: marge 2.3%)"
-},
-{
-"id": "sessy-5",
-"price": 3550.0,
-"price_note": "voorstel 2026-12-12: laagste marktprijs (slimster.nl)"
-},
-{
-"id": "sessy-10",
-"price": 5679.0,
-"price_note": "voorstel 2026-12-12: geen marktprijs gevonden, inkoop + ca. 20% marge"
-},
-{
 "id": "sigenstor-neo-bat-6",
 "price": 2389.0,
 "price_note": "voorstel 2026-12-12: geen marktprijs gevonden, inkoop + ca. 20% marge"
@@ -162,20 +131,6 @@
 "id": "anker-xe",
 "price": 3219.0,
 "price_note": "voorstel 2026-12-12: geen marktprijs gevonden, inkoop + ca. 20% marge"
-},
-{
-"id": "hyxi-e50b-h2",
-"comp": [
-{
-"shop": "elektramat.nl",
-"price": 1794.67,
-"url": "https://www.elektramat.nl/hyxipower-all-in-one-high-voltage-thuisbatterij-5kwh-lifepo4-lfp-hyx-e50b-h2",
-"date": "2026-12-12",
-"note": ""
-}
-],
-"price": 1794.67,
-"price_note": "voorstel 2026-12-12: laagste marktprijs (elektramat.nl)"
 }
 ]
 }
