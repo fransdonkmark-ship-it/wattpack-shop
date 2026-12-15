@@ -79,7 +79,7 @@ function page_foot(): void {
       <?= review_badge() ?>
     </div>
   </div>
-  <?php if (wwk_member()): ?><div class="wrap"><a class="wwk-seal" href="<?= h(wwk_url()) ?>" target="_blank" rel="noopener"><span class="wwk-seal-logo"><?= wwk_logo_html(170) ?></span><span class="wwk-seal-txt"><b><?= t('wwk_seal_h') ?></b><span><?= t('wwk_seal_p') ?></span><em><?= t('wwk_seal_link') ?> ↗</em></span></a></div><?php endif; ?>
+  <?php if (wwk_member()): ?><div class="wrap"><div class="wwk-seal"><a class="wwk-seal-logo" href="<?= h(wwk_url()) ?>" target="_blank" rel="noopener" title="<?= t('wwk_seal_link') ?>" aria-label="<?= t('wwk_seal_link') ?>"><?= wwk_logo_html(170) ?></a><span class="wwk-seal-txt"><b><?= t('wwk_seal_h') ?></b><span><?= t('wwk_seal_p') ?></span></span></div></div><?php endif; ?>
   <div class="wrap foot-bottom">
     <span>© <?= date('Y') ?> Wattpack</span>
     <span class="pay">iDEAL · Bancontact · creditcard · via Mollie</span>
