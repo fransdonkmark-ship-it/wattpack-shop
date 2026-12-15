@@ -662,3 +662,6 @@ dl.m-num dd:not(:has(b)){font-weight:700}
 .co-wwk{margin-top:12px;padding:10px 14px;border-radius:10px;background:#F1F8F4;font-size:.92rem}
 @media (max-width:700px){.wwk-seal{flex-direction:column;align-items:flex-start;gap:14px;padding:18px}}
 .checks li.li-wwk{padding-left:0}.checks li.li-wwk::before{display:none}
+.wwk-seal{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
+.wwk-seal:hover{border-color:rgba(255,255,255,.1)}
+a.wwk-seal-logo{transition:transform .15s,box-shadow .15s}a.wwk-seal-logo:hover{transform:translateY(-1px);box-shadow:0 0 0 2px var(--amb)}
