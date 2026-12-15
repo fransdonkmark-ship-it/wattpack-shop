@@ -339,7 +339,7 @@ function price_now(array $p): ?float {
 }
 /* Omnibus: laagste prijs van de 30 dagen vóór de actie. */
 function price_ref(array $p): ?float {
-    $a = action_for($p['id']); if (!$a) return null;
+    $a = action_for($p['id']); if (!$a || !in_array($a['type'] ?? '', ['price', 'percent'], true)) return null;
     $start = strtotime($a['start'] ?: 'today'); $from = $start - 30 * 86400;
     $low = null; $log = $p['price_log'] ?? [];
     $cur = null;
@@ -405,6 +405,7 @@ function action_active(array $a): bool {
     if (!empty($a['end']) && strtotime($a['end'] . ' 23:59:59') < $t) return false;
     return true;
 }
+function action_discount(array $a): bool { return in_array($a['type'] ?? '', ['price', 'percent'], true); }
 function action_for(string $pid): ?array {
     static $map = null;
     if ($map === null) { $map = []; foreach (actions() as $a) if (action_active($a)) foreach ($a['products'] ?? [] as $id) $map[$id] = $map[$id] ?? $a; }
