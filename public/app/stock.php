@@ -15,7 +15,12 @@ function apex_available(array $offer): ?bool {
     $ch = curl_init('https://apexpowersupplies.com/products/' . $h . '.js');
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
         CURLOPT_HTTPHEADER => ['Accept: application/json'], CURLOPT_USERAGENT => 'Wattpack-voorraadcheck/1.0']);
-    $r = curl_exec($ch); $st = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    for ($try = 0; ; $try++) {   // Shopify remt bij te veel verzoeken (429): even wachten en opnieuw
+        $r = curl_exec($ch); $st = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        if (($st !== 429 && $st < 500) || $try >= 3) break;
+        sleep(10 * ($try + 1));
+    }
+    curl_close($ch);
     if ($st === 404) return false;                 // product bestaat niet meer: niet leverbaar
     if ($st !== 200 || !$r) return null;
     $j = json_decode((string)$r, true); if (!is_array($j)) return null;
@@ -33,7 +38,7 @@ function stock_check(?callable $fetch = null): array {
         $sup = array_unique(array_column($p['offers'], 'supplier'));
         $apex = []; foreach ($p['offers'] as $k => &$o) {
             if (($o['supplier'] ?? '') !== 'apex') continue;
-            $a = $fetch($o); if ($fetch === 'apex_available') usleep(300000); $rep['checked']++;
+            $a = $fetch($o); if ($fetch === 'apex_available') usleep(1200000); $rep['checked']++;
             if ($a === null) { $rep['errors'][] = p_name($p); continue; }
             $o['stock'] = $a; $o['stock_at'] = $now; $apex[] = $a;
         } unset($o);
