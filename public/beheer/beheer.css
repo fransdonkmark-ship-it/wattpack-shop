@@ -85,3 +85,4 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pet);box
 .actform .prods{margin-top:6px}
 .t tr.dim td{opacity:.6}
 .only-photo,.only-som{display:grid;gap:10px}
+.pwarn{background:#FFF4D6;border:1px solid #FFB800;color:#5A4200;padding:8px 12px;border-radius:8px;font-size:.9rem;margin:6px 0}
