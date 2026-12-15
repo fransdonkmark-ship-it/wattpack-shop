@@ -840,3 +840,5 @@ function order_margin(array &$o): array {
     $o['margin'] = ['rev_ex' => round($rev, 2), 'cost_ex' => round($cost, 2), 'eur' => $eur, 'pct' => $rev > 0 ? round($eur / $rev * 100, 1) : 0.0, 'incomplete' => $incomplete, 'at' => date('c')];
     return $o['margin'];
 }
+/* Posters die je in beheer bewaart of uploadt (bestanden in de mediamap). */
+function posters(): array { return wp_read('posters.json', []); }
