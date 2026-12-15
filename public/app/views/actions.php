@@ -7,15 +7,17 @@ $msg = $_GET['nl'] ?? '';
   <div class="wrap"><span class="eyebrow"><?= t('act_eyebrow') ?></span><h1><?= t('act_h') ?></h1><p class="lead"><?= t('act_p') ?></p></div>
 </section>
 <?php if ($act): foreach ($act as $a):
-    $ps = array_filter(array_map('product', $a['products'] ?? []), fn($p) => $p && sellable($p)); if (!$ps) continue;
+    $ps = array_filter(array_map('product', $a['products'] ?? []), fn($p) => $p && sellable($p));
+    $poster = !empty($a['poster']) && preg_match('/^poster-[a-z0-9\-]+\.(jpg|png|webp)$/', $a['poster']) && is_file(media_dir() . '/' . $a['poster']) ? $a['poster'] : '';
+    if (!$ps && !$poster) continue;
     $title = lang() === 'en' && !empty($a['title_en']) ? $a['title_en'] : $a['title'];
     $text = lang() === 'en' && !empty($a['text_en']) ? $a['text_en'] : ($a['text'] ?? ''); ?>
 <section class="band light act">
   <div class="wrap">
-    <div class="act-tag"><b><?= h($title) ?></b><?php if (!empty($a['end'])): ?><span><?= t('act_until', date('j-n-Y', strtotime($a['end']))) ?></span><?php endif; ?></div>
+    <?php if ($title !== '' || !empty($a['end'])): ?><div class="act-tag"><?php if ($title !== ''): ?><b><?= h($title) ?></b><?php endif; ?><?php if (!empty($a['end'])): ?><span><?= t('act_until', date('j-n-Y', strtotime($a['end']))) ?></span><?php endif; ?></div><?php endif; ?>
     <?php if ($text): ?><p class="lead"><?= nl2br(h($text)) ?></p><?php endif; ?>
-    <?php if (!empty($a['poster']) && preg_match('/^poster-[a-z0-9\-]+\.(jpg|png|webp)$/', $a['poster']) && is_file(media_dir() . '/' . $a['poster'])): ?><figure class="act-poster"><img src="/media/<?= h($a['poster']) ?>" alt="<?= h($title) ?>" loading="lazy"></figure><?php endif; ?>
-    <div class="grid3"><?php foreach ($ps as $p) echo product_card($p); ?></div>
+    <?php if ($poster): ?><figure class="act-poster"><img src="/media/<?= h($poster) ?>" alt="<?= h($title !== '' ? $title : 'Wattpack actie') ?>" loading="lazy"></figure><?php endif; ?>
+    <?php if ($ps): ?><div class="grid3"><?php foreach ($ps as $p) echo product_card($p); ?></div><?php endif; ?>
   </div>
 </section>
 <?php endforeach; else: ?>

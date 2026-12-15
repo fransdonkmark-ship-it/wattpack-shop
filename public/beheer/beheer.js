@@ -142,3 +142,6 @@
     cv.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'wattpack-' + f.pid.value + '-' + f.look.value + '-' + f.fmt.value + '.png'; document.body.appendChild(a); a.click(); a.remove(); }, 'image/png');
   });
 })();
+/* actieformulier: kortingsveld alleen bij korting */
+(function () { var s = document.getElementById('atype'); if (!s) return; var d = s.form.querySelector('.only-disc');
+  function u() { d.hidden = !(s.value === 'percent' || s.value === 'price'); } s.addEventListener('change', u); u(); })();
