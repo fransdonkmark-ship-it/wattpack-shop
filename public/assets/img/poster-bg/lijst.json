@@ -1,0 +1,56 @@
+[
+ {
+  "file": "/assets/img/hero-thuisbatterij.webp",
+  "name": "Woning met thuisbatterij (homepage)",
+  "by": "Wattpack",
+  "src": "eigen"
+ },
+ {
+  "file": "/assets/img/kennis-thuis-avond.webp",
+  "name": "Gevel met thuisbatterij",
+  "by": "Wattpack",
+  "src": "eigen"
+ },
+ {
+  "file": "/assets/img/poster-bg/villa-schemer.webp",
+  "name": "Moderne villa in de schemer",
+  "by": "Arthur Baudry",
+  "src": "Unsplash"
+ },
+ {
+  "file": "/assets/img/poster-bg/baksteen-avond.webp",
+  "name": "Bakstenen huis in de avond",
+  "by": "Kay Nauwelaerts",
+  "src": "Unsplash"
+ },
+ {
+  "file": "/assets/img/poster-bg/houten-huis.webp",
+  "name": "Houten huis met tuinverlichting",
+  "by": "vu anh",
+  "src": "Unsplash"
+ },
+ {
+  "file": "/assets/img/poster-bg/hal-beton.webp",
+  "name": "Strakke hal met hout en licht",
+  "by": "Neon Wang",
+  "src": "Unsplash"
+ },
+ {
+  "file": "/assets/img/poster-bg/interieur-hout.webp",
+  "name": "Warm interieur met houten lamellen",
+  "by": "Szobota Zsuzsi",
+  "src": "Unsplash"
+ },
+ {
+  "file": "/assets/img/poster-bg/keuken-hal.webp",
+  "name": "Moderne keuken en hal",
+  "by": "iKshana Productions",
+  "src": "Unsplash"
+ },
+ {
+  "file": "/assets/img/poster-bg/zonnepanelen-dak.webp",
+  "name": "Dak met zonnepanelen",
+  "by": "Watt A Lot",
+  "src": "Unsplash"
+ }
+]
