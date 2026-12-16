@@ -29,7 +29,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); warranty_seed_apply(); brand_remove_apply(); solardeals_apply(); solardeals_imgs_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); warranty_seed_apply(); brand_remove_apply(); solardeals_apply(); solardeals_imgs_apply(); solardeals_imgs_kick(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');

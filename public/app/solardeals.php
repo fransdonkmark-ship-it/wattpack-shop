@@ -206,27 +206,58 @@ function solardeals_imgs_apply(): void {
     wp_log('SolarDeals-foto\'s als bron toegevoegd: ' . $n);
 }
 
-/* Alle nog niet overgenomen SolarDeals-foto's in één keer overnemen (beheer, Leveranciers).
-   Alleen bij producten zonder eigen foto, tenzij $all. Per keer maximaal $max foto's, zodat de server niet te lang bezig is. */
+/* Alle nog niet overgenomen SolarDeals-foto's overnemen. Alleen bij producten zonder eigen foto, tenzij $all.
+   Per keer maximaal $max foto's. De foto's krijgen een eigen naam (productnaam-foto-n) in plaats van de bestandsnaam van SolarDeals.
+   Opslaan gebeurt op een vers ingelezen productlijst, zodat een gelijktijdige wijziging in beheer niet verloren gaat. */
 function solardeals_imgs_import(string $permission, bool $all = false, int $max = 20): array {
     @set_time_limit(300);
-    $P = products(); $done = 0; $fail = 0; $left = 0;
-    foreach ($P as $id => &$x) {
-        if (is_pkg($x) || empty($x['image_sources'])) continue;
+    $lk = fopen(wp_dir() . '/solardeals_img_import.lock', 'c'); if (!$lk || !flock($lk, LOCK_EX | LOCK_NB)) return ['done' => 0, 'fail' => 0, 'left' => -1];
+    $got = []; $done = 0; $fail = 0; $left = 0;
+    foreach (wp_read('products.json') as $x) {
+        if (is_pkg($x) || empty($x['image_sources'])) continue; $id = $x['id'];
         $had = !empty($x['images']) && !array_filter($x['images'], fn($im) => str_contains((string)($im['source'] ?? ''), 'solardeals.nl'));
         if ($had && !$all) continue;
-        foreach ($x['image_sources'] as &$src) {
+        $nr = count($x['images'] ?? []);
+        foreach ($x['image_sources'] as $src) {
             if (($src['supplier'] ?? '') !== 'solardeals' || ($src['status'] ?? '') === 'geimporteerd') continue;
             if ($done + $fail >= $max) { $left++; continue; }
-            $data = img_fetch($src['url']); $f = $data ? img_store($data, $id) : null;
-            if (!$f) { $fail++; continue; }
-            $x['images'][] = ['file' => $f, 'source' => $src['url'], 'license' => 'Toestemming SolarDeals B.V. (' . $permission . ')', 'added' => date('Y-m-d')];
-            $src['status'] = 'geimporteerd'; $src['permission'] = $permission . ' · ' . date('Y-m-d'); $done++;
+            $data = img_fetch($src['url']); $f = $data ? img_store($data, $id . '-foto-' . (++$nr)) : null;
+            if (!$f) { $fail++; $nr--; continue; }
+            $got[$id][$src['url']] = $f; $done++;
         }
-        unset($src);
     }
-    unset($x);
-    products_save($P);
+    if ($got) {
+        $cur = wp_read('products.json');
+        foreach ($cur as &$x) {
+            if (empty($got[$x['id']])) continue;
+            $noimg = empty($x['images']);
+            foreach ($x['image_sources'] as &$src) {
+                if (!isset($got[$x['id']][$src['url']])) continue;
+                $x['images'][] = ['file' => $got[$x['id']][$src['url']], 'source' => $src['url'], 'license' => 'Toestemming SolarDeals B.V. (' . $permission . ')', 'added' => date('Y-m-d')];
+                $src['status'] = 'geimporteerd'; $src['permission'] = $permission . ' · ' . date('Y-m-d');
+            }
+            unset($src);
+            if ($noimg) $x['cover'] = 0;
+        }
+        unset($x);
+        wp_write('products.json', $cur); products(true);
+    }
+    flock($lk, LOCK_UN); fclose($lk);
     wp_log('SolarDeals-foto\'s overgenomen: ' . $done . ', mislukt: ' . $fail . ', nog te doen: ' . $left);
     return ['done' => $done, 'fail' => $fail, 'left' => $left];
+}
+
+/* Mark heeft toestemming van SolarDeals (16-12-2026): de foto's komen vanzelf binnen, na afloop van een paginabezoek,
+   20 per keer en hooguit één keer per minuut, tot alles binnen is. Bij alle Marstek-producten; bestaande foto's blijven staan. */
+const WP_SOLARDEALS_IMG_OK = 'Mark, toestemming SolarDeals 16-12-2026';
+function solardeals_imgs_kick(): void {
+    $done = wp_dir() . '/solardeals_img_done.txt'; if (is_file($done)) return;
+    $mk = wp_dir() . '/solardeals_img.try'; if ((int)@filemtime($mk) > time() - 60) return;
+    @touch($mk);
+    register_shutdown_function(function () use ($done) {
+        if (function_exists('litespeed_finish_request')) @litespeed_finish_request(); elseif (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+        $r = solardeals_imgs_import(WP_SOLARDEALS_IMG_OK, true, 20);
+        if ($r['left'] === 0 && $r['fail'] === 0) @file_put_contents($done, date('c'));
+        elseif ($r['left'] === 0 && $r['fail'] > 0) { $n = (int)@file_get_contents($done . '.fails') + 1; @file_put_contents($done . '.fails', (string)$n); if ($n >= 10) @file_put_contents($done, date('c') . ' (gestopt na herhaald mislukken)'); }
+    });
 }
