@@ -1,0 +1,80 @@
+/* Promoties op de openingspagina. Kleuren komen per kaart uit beheer:
+   --pb achtergrond, --pf tekst, --pa accent (label en knop), --pak tekst op het accent, --pd hoe donker de achtergrondfoto wordt. */
+.promo-band{padding:40px 0}
+.promo-band.promo-at-top{background:#000;padding:14px 0 0}
+.promos{display:grid;gap:18px;grid-template-columns:1fr}
+.promos.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.promos.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.promos.n2,.promos.n3{grid-template-columns:1fr}}
+
+.promo{container-type:inline-size;position:relative;overflow:hidden;background:var(--pb,#fff);color:var(--pf,#15191D);border:1px solid rgba(21,25,29,.08);
+  box-shadow:0 10px 30px -18px rgba(0,0,0,.35);font-family:var(--fb,Figtree,sans-serif)}
+.promo.sh-round{border-radius:22px}.promo.sh-soft{border-radius:10px}.promo.sh-square{border-radius:0}
+.promo-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:stretch;min-height:220px;height:100%}
+.promo.no-img .promo-in{grid-template-columns:1fr}
+.promo.pl-right .promo-media{order:2}
+
+.promo-media{display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(127,127,127,.07)}
+.promo-media img{max-width:100%;max-height:280px;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 14px 22px rgba(0,0,0,.18))}
+.promo-art svg{max-height:240px;width:auto}
+.promo-body{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:28px 32px}
+.promo-label{display:inline-block;background:var(--pa,#FFB800);color:var(--pak,#000);font:700 .78rem/1 var(--fb,Figtree,sans-serif);letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-radius:999px}
+.promo.sh-square .promo-label{border-radius:0}.promo.sh-soft .promo-label{border-radius:6px}
+.promo-title{font:750 clamp(1.4rem,2.6vw,2rem)/1.1 var(--fh,'Bricolage Grotesque',sans-serif);letter-spacing:-.02em;margin:2px 0 0;color:inherit}
+.promo-price{margin:0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.promo-price b{font:800 1.6rem/1 var(--fh,'Bricolage Grotesque',sans-serif)}
+.promo-price s{opacity:.65;font-size:1.05rem}
+.promo-text{margin:0;opacity:.88;max-width:40em;font-size:1rem;line-height:1.5}
+.promo-cta{margin-top:8px;display:inline-flex;align-items:center;gap:8px;font:700 .98rem/1 var(--fb,Figtree,sans-serif);text-decoration:none;color:var(--pak,#000);background:var(--pa,#FFB800);padding:13px 18px;border-radius:12px;transition:transform .12s}
+.promo.sh-square .promo-cta{border-radius:0}.promo.sh-soft .promo-cta{border-radius:7px}
+.promo-cta::after{content:"";position:absolute;inset:0;z-index:3}  /* hele kaart klikbaar */
+.promo-cta:focus-visible{outline:none}
+.promo:hover .promo-cta{transform:translateX(3px)}
+.promo:has(.promo-cta:focus-visible){outline:3px solid var(--pa,#FFB800);outline-offset:3px}
+
+/* achtergrondfoto */
+.promo-bg{position:absolute;inset:0;z-index:0}
+.promo-bg img{width:100%;height:100%;object-fit:cover;max-width:none}
+.promo-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,calc(var(--pd,.45) + .2)) 0%,rgba(0,0,0,var(--pd,.45)) 55%,rgba(0,0,0,calc(var(--pd,.45) - .15)) 100%)}
+.promo.has-bg{border-color:transparent}
+.promo.has-bg .promo-media{background:transparent}
+.promo.has-bg .promo-text{opacity:.95}
+.promo.has-bg .promo-title,.promo.has-bg .promo-text,.promo.has-bg .promo-price{text-shadow:0 1px 12px rgba(0,0,0,.35)}
+
+/* brede banner: tekst links over de foto, product rechts */
+.promo.pl-wide .promo-in{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);min-height:300px}
+.promo.pl-wide.no-img .promo-in{grid-template-columns:1fr}
+.promo.pl-wide .promo-media{order:2;background:transparent}
+.promo.pl-wide .promo-body{padding:40px 44px}
+.promo.pl-wide .promo-title{font-size:clamp(1.7rem,3.4vw,2.6rem)}
+
+/* smalle strook: alles op één regel */
+.promo.pl-strip{box-shadow:none}
+.promo.pl-strip .promo-in{display:flex;align-items:center;gap:18px;min-height:0;padding:10px 14px 10px 10px}
+.promo.pl-strip .promo-media{padding:0;width:64px;height:52px;flex:0 0 64px;border-radius:8px;background:rgba(127,127,127,.1)}
+.promo.pl-strip .promo-media img{max-height:48px;filter:none}
+.promo.pl-strip .promo-body{flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px 16px;padding:4px 0;flex:1}
+.promo.pl-strip .promo-title{font-size:1.1rem;margin:0}
+.promo.pl-strip .promo-price b{font-size:1.15rem}.promo.pl-strip .promo-price s{font-size:.9rem}
+.promo.pl-strip .promo-text{font-size:.92rem;flex:1 1 260px}
+.promo.pl-strip .promo-text br{display:none}
+.promo.pl-strip .promo-cta{margin:0 0 0 auto;padding:10px 14px;font-size:.92rem}
+.promo.pl-strip .promo-label{font-size:.7rem;padding:6px 9px}
+
+/* smalle kaart (twee of drie naast elkaar, of op de telefoon): foto boven, tekst eronder */
+@container (max-width:640px){
+  .promo-in,.promo.pl-wide .promo-in{grid-template-columns:1fr;min-height:0}
+  .promo.pl-right .promo-media,.promo.pl-wide .promo-media{order:0}
+  .promo-media{padding:20px 20px 0;background:transparent}
+  .promo-media img{max-height:190px}
+  .promo-body,.promo.pl-wide .promo-body{padding:16px 22px 24px}
+  .promo-cta{width:100%;justify-content:center}
+  .promo.pl-strip .promo-in{flex-wrap:nowrap;align-items:flex-start}
+  .promo.pl-strip .promo-title{font-size:1rem}
+  .promo.pl-strip .promo-cta{width:auto;margin-left:0}
+  .promo.pl-strip .promo-media{background:rgba(127,127,127,.1);padding:0}
+  .promo.pl-strip .promo-media img{max-height:48px}
+  .promo.pl-strip .promo-body{padding:4px 0}
+}
+@media (max-width:700px){.promo-band{padding:28px 0}}
+@media (prefers-reduced-motion:reduce){.promo-cta{transition:none}}

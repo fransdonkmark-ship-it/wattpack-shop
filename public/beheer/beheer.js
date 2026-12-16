@@ -260,3 +260,38 @@
 /* actieformulier: kortingsveld alleen bij korting */
 (function () { var s = document.getElementById('atype'); if (!s) return; var d = s.form.querySelector('.only-disc');
   function u() { d.hidden = !(s.value === 'percent' || s.value === 'price'); } s.addEventListener('change', u); u(); })();
+
+/* promoties: live voorbeeld, kleurensets en telefoon/computer-weergave */
+(function () {
+  var f = document.getElementById('promoform'), pv = document.getElementById('promo-pv');
+  if (!f || !pv) return;
+  var t = null, n = 0;
+  function refresh() {
+    clearTimeout(t);
+    t = setTimeout(function () {
+      var d = new FormData(f), my = ++n;
+      d.set('a', 'promo_preview'); d.delete('img'); d.delete('bgf'); d.delete('do');
+      fetch(location.pathname + '?p=promoties', { method: 'POST', body: d, credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.text() : null; })
+        .then(function (h) { if (h && my === n) pv.innerHTML = h; });
+    }, 200);
+  }
+  f.addEventListener('input', refresh); f.addEventListener('change', refresh);
+  Array.prototype.forEach.call(f.querySelectorAll('.th'), function (b) {
+    b.addEventListener('click', function () { f.elements.bg.value = b.getAttribute('data-bg'); f.elements.accent.value = b.getAttribute('data-ac'); refresh(); });
+  });
+  /* computer: kaart op ware breedte van de site (1136 px) en verkleind; telefoon: 380 px breed */
+  var mode = '';
+  function fit() {
+    if (mode) { pv.style.width = mode + 'px'; pv.style.zoom = ''; return; }
+    var w = pv.parentNode.clientWidth - 32; pv.style.width = '1136px'; pv.style.zoom = Math.min(1, w / 1136);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pvw]'), function (b) {
+    b.addEventListener('click', function () {
+      mode = b.getAttribute('data-pvw'); fit();
+      Array.prototype.forEach.call(document.querySelectorAll('[data-pvw]'), function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
+  window.addEventListener('resize', fit); fit();
+  pv.addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); });
+})();

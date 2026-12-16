@@ -293,6 +293,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($i !== null) foreach (['key', 'ref'] as $k) if (isset($A[$i][$k]) && $row['type'] === ($A[$i]['type'] ?? '') && $row['products'] === ($A[$i]['products'] ?? [])) $row[$k] = $A[$i][$k];
         if ($i === null) $A[] = $row; else $A[$i] = $row;
         actions_save($A); go('p=acties', 'Actie opgeslagen.');
+    case 'promo_preview': // live voorbeeld in beheer: kaart opbouwen uit het formulier zonder op te slaan
+        header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store');
+        $r = promo_from_post($P, promos()); echo promo_card($r); exit;
+    case 'promo_toggle':
+        $L = promos(); foreach ($L as &$r) if ($r['id'] === ($_POST['id'] ?? '')) { $r['active'] = empty($r['active']); $on = $r['active']; if ($on && !empty($r['end']) && strtotime($r['end'] . ' 23:59:59') < time()) $r['end'] = ''; } unset($r);
+        promos_save($L); go('p=promoties', isset($on) ? ($on ? 'Promotie staat aan.' : 'Promotie staat uit.') : 'Promotie niet gevonden.');
+    case 'promo_copy':
+        $L = promos(); foreach ($L as $r) if ($r['id'] === ($_POST['id'] ?? '')) { $r['id'] = 'promo-' . bin2hex(random_bytes(4)); $r['name'] = 'Kopie van ' . ($r['name'] ?: $r['title']); $r['active'] = false; $L[] = $r; promos_save($L); go('p=promoties&id=' . $r['id'], 'Kopie gemaakt. Hij staat nog uit.'); }
+        go('p=promoties');
+    case 'promo':
+        $L = promos(); $id = (string)($_POST['id'] ?? '');
+        if (($_POST['do'] ?? '') === 'del') { $L = array_values(array_filter($L, fn($r) => $r['id'] !== $id)); promos_save($L); go('p=promoties', 'Promotie verwijderd.'); }
+        $r = promo_from_post($P, $L); $back = 'p=promoties&id=' . urlencode($r['id'] ?: 'new');
+        if ($r['title'] === '' && $r['product'] === '') go($back, 'Kies een product of vul een titel in.');
+        if ($r['end'] !== '' && $r['end'] < $r['start']) go($back, 'De einddatum ligt voor de startdatum.');
+        if ($r['id'] === '') $r['id'] = 'promo-' . bin2hex(random_bytes(4));
+        $msg = 'Promotie opgeslagen.';
+        $tmp = $_FILES['img']['tmp_name'] ?? '';
+        if (is_string($tmp) && $tmp !== '' && is_uploaded_file($tmp)) {
+            if (($_FILES['img']['size'] ?? 0) > 15 << 20 || !($fn = img_store((string)file_get_contents($tmp), 'promo-' . $r['id'], 1200))) $msg .= ' De foto kon niet: kies een JPG, PNG of WebP van maximaal 15 MB.';
+            else { $r['image'] = $fn; }
+        }
+        $tmp = $_FILES['bgf']['tmp_name'] ?? '';
+        if (is_string($tmp) && $tmp !== '' && is_uploaded_file($tmp)) {
+            if (($_FILES['bgf']['size'] ?? 0) > 15 << 20 || !($fn = img_store((string)file_get_contents($tmp), 'bg-promo', 2000))) $msg .= ' De achtergrondfoto kon niet: kies een JPG, PNG of WebP van maximaal 15 MB.';
+            else { $BG = wp_read('poster_bgs.json', []); array_unshift($BG, ['file' => $fn, 'name' => mb_substr(pathinfo((string)($_FILES['bgf']['name'] ?? 'foto'), PATHINFO_FILENAME), 0, 60), 'at' => date('c')]); wp_write('poster_bgs.json', $BG); $r['bgimg'] = '/media/' . $fn; if ($r['layout'] === 'strip') $r['layout'] = 'wide'; }
+        }
+        $hit = false; foreach ($L as $i => $o) if ($o['id'] === $r['id']) { $L[$i] = $r; $hit = true; }
+        if (!$hit) $L[] = $r;
+        promos_save($L);
+        $st = promo_status($r);
+        go('p=promoties&id=' . urlencode($r['id']), $msg . ($st === 'zichtbaar' ? ' Hij staat nu op de openingspagina.' : ' Status: ' . $st . '.'));
     case 'settings':
         $chg = [];
         foreach (['company', 'owner', 'kvk', 'btw_nr', 'address', 'postcode_city', 'phone', 'whatsapp', 'hours', 'email', 'iban', 'delivery_days', 'mail_from', 'admin_email', 'instagram', 'facebook', 'review_name', 'review_url', 'review_score', 'review_count'] as $k) if (isset($_POST[$k])) $chg[$k] = trim((string)$_POST[$k]);
@@ -329,6 +361,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     go('');
 }
 
+/* Promotie uit het formulier (opslaan én live voorbeeld). Eigen foto's blijven staan zolang je niets anders kiest. */
+function promo_from_post(array $P, array $L): array {
+    $id = (string)($_POST['id'] ?? ''); $old = []; foreach ($L as $o) if ($o['id'] === $id) $old = $o;
+    $r = promo_defaults(); $r['id'] = $old ? $id : '';
+    foreach (['name', 'label', 'label_en', 'title', 'title_en', 'text', 'text_en', 'cta', 'cta_en', 'link'] as $k) $r[$k] = mb_substr(trim((string)($_POST[$k] ?? '')), 0, $k === 'text' || $k === 'text_en' ? 400 : 120);
+    if ($r['link'] !== '' && !preg_match('#^(https://|/)#', $r['link'])) $r['link'] = '/' . ltrim($r['link'], '/');
+    $r['active'] = !empty($_POST['active']); $r['showprice'] = !empty($_POST['showprice']);
+    foreach (['place' => promo_places(), 'layout' => promo_layouts(), 'shape' => promo_shapes()] as $k => $opts) $r[$k] = isset($opts[$_POST[$k] ?? '']) ? (string)$_POST[$k] : $r[$k];
+    $r['bg'] = promo_hex((string)($_POST['bg'] ?? ''), '#FFFFFF'); $r['accent'] = promo_hex((string)($_POST['accent'] ?? ''), '#FFB800');
+    $bgimg = (string)($_POST['bgimg'] ?? ''); $r['bgimg'] = promo_bg_ok($bgimg) ? $bgimg : '';
+    $r['dim'] = max(0, min(85, (int)($_POST['dim'] ?? 45)));
+    $pid = (string)($_POST['product'] ?? ''); $r['product'] = isset($P[$pid]) ? $pid : '';
+    $im = (string)($_POST['image'] ?? 'product');
+    $r['image'] = $im === 'none' ? 'none' : ($im === 'own' && !empty($old['image']) && !in_array($old['image'], ['', 'none'], true) ? $old['image'] : '');
+    foreach (['start', 'end'] as $k) { $d = (string)($_POST[$k] ?? ''); $r[$k] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? $d : ($k === 'start' ? date('Y-m-d') : ''); }
+    $r['sort'] = max(0, min(99, (int)($_POST['sort'] ?? 0)));
+    return $r;
+}
 function set_price(array &$x, ?float $np): void {
     $old = base_price($x);
     if ($np === $old || ($np !== null && $old !== null && abs($np - $old) < 0.005)) return;
@@ -340,6 +390,37 @@ function fix_cover(array &$p, int $a, int $b): void { $c = (int)($p['cover'] ?? 
 function store_image(string $data, string $id): ?string { return img_store($data, $id); }
 function fetch_image(string $url): ?string { return img_fetch($url); }
 
+/* ---------- menu: onderwerpen per hoofdstuk, zodat er bovenin maar zes knoppen staan ---------- */
+function amenu(): array {
+    return [
+        'dash' => ['Overzicht', ['dash' => ['Overzicht', 'Omzet, marge en wat er nog moet gebeuren']]],
+        'verkoop' => ['Verkoop', [
+            'bestellingen' => ['Bestellingen', 'Betaald, inkopen, verzenden en retouren'],
+            'export' => ['Export', 'Verkopen per maand voor de boekhouding'],
+        ]],
+        'assortiment' => ['Assortiment', [
+            'producten' => ['Producten', 'Prijzen, foto\'s, teksten en voorraad'],
+            'pakketten' => ['Pakketten', 'Batterij met modules of omvormer als één aanbieding'],
+            'merken' => ['Merken', 'Logo\'s, merkverhalen en reviews'],
+        ]],
+        'inkoop' => ['Inkoop & prijzen', [
+            'leveranciers' => ['Leveranciers', 'Apex, Natec en SolarDeals: adressen en verzendkosten'],
+            'markt' => ['Marktprijzen', 'Wat andere winkels vragen'],
+        ]],
+        'marketing' => ['Marketing', [
+            'promoties' => ['Promoties', 'Banners op de openingspagina'],
+            'acties' => ['Acties', 'Kortingen en de actiepagina'],
+            'posters' => ['Posters', 'Beelden voor Instagram en Facebook'],
+            'nieuwsbrief' => ['Nieuwsbrief', 'Aanmeldingen en export voor je mailprogramma'],
+            'bezoekers' => ['Bezoekers', 'Hoeveel mensen komen er en wat bekijken ze'],
+        ]],
+        'instellingen' => ['Instellingen', ['instellingen' => ['Instellingen', 'Bedrijf, betalen, mail en keurmerk']]],
+    ];
+}
+function amenu_alias(string $p): string { return ['product' => 'producten', 'bestelling' => 'bestellingen'][$p] ?? $p; }
+function amenu_on(string $p, string $k): bool { return amenu_alias($p) === $k; }
+function amenu_group(string $p): ?string { $p = amenu_alias($p); foreach (amenu() as $gk => [, $items]) if (isset($items[$p])) return $gk; return null; }
+
 /* ---------- opmaak ---------- */
 function ahead(string $title): void {
     $in = authed(); $p = $_GET['p'] ?? 'dash';
@@ -348,13 +429,17 @@ function ahead(string $title): void {
     header('Content-Type: text/html; charset=utf-8'); ?><!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 <title><?= h($title) ?> · wattpack beheer</title><link rel="icon" href="/assets/img/wattpack-favicon.svg">
-<link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/beheer/beheer.css?v=<?= filemtime(__DIR__ . '/beheer.css') ?>"></head>
+<link rel="stylesheet" href="/assets/fonts/fonts.css"><link rel="stylesheet" href="/beheer/beheer.css?v=<?= filemtime(__DIR__ . '/beheer.css') ?>"><link rel="stylesheet" href="/assets/css/promo.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/promo.css') ?>"></head>
 <body class="<?= $in ? 'in' : 'out' ?>">
 <?php if ($in): ?>
 <header class="bar"><a class="lg" href="/beheer/"><img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="120"><span>beheer</span></a>
-<nav><?php foreach (['dash' => 'Overzicht', 'producten' => 'Producten', 'pakketten' => 'Pakketten', 'markt' => 'Marktprijzen', 'bestellingen' => 'Bestellingen', 'export' => 'Export', 'acties' => 'Acties', 'merken' => 'Merken', 'bezoekers' => 'Bezoekers', 'posters' => 'Posters', 'nieuwsbrief' => 'Nieuwsbrief', 'leveranciers' => 'Leveranciers', 'instellingen' => 'Instellingen'] as $k => $l): ?>
-<a href="/beheer/?p=<?= $k ?>"<?= ($p === $k || ($k === 'producten' && $p === 'product') || ($k === 'bestellingen' && $p === 'bestelling')) ? ' class="on"' : '' ?>><?= $l ?></a><?php endforeach; ?>
-<a href="<?= h(shop_url()) ?>/nl/" target="_blank" rel="noopener">Winkel ↗</a><a href="/beheer/?p=uit">Uitloggen</a></nav></header>
+<?php $G = amenu(); $cur = amenu_group($p); ?>
+<nav class="nav" aria-label="Beheer"><?php foreach ($G as $gk => [$gl, $items]): $first = array_key_first($items); ?>
+<div class="ng<?= $gk === $cur ? ' on' : '' ?>"><a class="nt" href="/beheer/?p=<?= $first ?>"<?= $gk === $cur ? ' aria-current="page"' : '' ?>><?= h($gl) ?><?= count($items) > 1 ? ' <i aria-hidden="true">▾</i>' : '' ?></a>
+<?php if (count($items) > 1): ?><div class="dd"><?php foreach ($items as $k => [$l, $d]): ?><a href="/beheer/?p=<?= $k ?>"<?= amenu_on($p, $k) ? ' class="on"' : '' ?>><b><?= h($l) ?></b><small><?= h($d) ?></small></a><?php endforeach; ?></div><?php endif; ?></div>
+<?php endforeach; ?>
+<a class="nx" href="<?= h(shop_url()) ?>/nl/" target="_blank" rel="noopener">Winkel ↗</a><a class="nx" href="/beheer/?p=uit">Uitloggen</a></nav></header>
+<?php if ($cur !== null && count($G[$cur][1]) > 1): ?><nav class="subnav" aria-label="<?= h($G[$cur][0]) ?>"><span><?= h($G[$cur][0]) ?></span><?php foreach ($G[$cur][1] as $k => [$l, $d]): ?><a href="/beheer/?p=<?= $k ?>" title="<?= h($d) ?>"<?= amenu_on($p, $k) ? ' class="on"' : '' ?>><?= h($l) ?></a><?php endforeach; ?></nav><?php endif; ?>
 <?php if (!live()): ?><div class="tb">Testmodus: betalingen zijn testbetalingen<?= settings()['mollie_test_key'] ? '' : ', en er is nog geen Mollie-testsleutel' ?>.<?= legal_ready() ? '' : ' KvK en adres ontbreken nog.' ?><?php if (settings()['mollie_test_key']): ?> <a href="<?= h(shop_url()) ?>/nl/?testmodus=<?= tester_link_token() ?>" target="_blank" rel="noopener"><b>Testbestelling doen in de winkel →</b></a><?php endif; ?></div><?php endif; ?>
 <?php if (!empty($_SESSION['flash'])): ?><div class="flash" role="status"><?= h($_SESSION['flash']) ?></div><?php unset($_SESSION['flash']); endif; ?>
 <?php endif; ?>
@@ -666,8 +751,57 @@ case 'acties':
         foreach ($A as $i => $r) { $on = action_active($r);
             echo '<tr' . ($on ? '' : ' class="dim"') . '><td><b>' . h($aname($r)) . '</b></td><td>' . (isset($tl[$r['type']]) ? $tl[$r['type']] : ($r['type'] === 'percent' ? h((string)$r['value']) . '% korting' : money($r['value']))) . (!empty($r['poster']) && $r['type'] !== 'poster' ? ' · poster' : '') . '</td><td>' . h($r['start']) . ' – ' . h($r['end'] ?: 'open') . '</td><td>' . count($r['products']) . '</td>';
             echo '<td><form method="post" style="display:inline">' . $a('action_toggle') . '<input type="hidden" name="i" value="' . $i . '"><button class="b b-sm' . (!empty($r['active']) ? ' b-amb' : '') . '">' . (!empty($r['active']) ? 'Aan' : 'Uit') . '</button></form>' . (!empty($r['active']) && !$on ? ' <small class="mut">(buiten periode)</small>' : '') . '</td>';
-            echo '<td><a href="?p=acties&i=' . $i . '">bewerk</a> · <a href="?p=posters&act=' . $i . '">poster maken</a></td></tr>'; }
+            echo '<td><a href="?p=acties&i=' . $i . '">bewerk</a> · <a href="?p=posters&act=' . $i . '">poster maken</a> · <a href="?p=promoties&id=new&from=' . $i . '">promotie maken</a></td></tr>'; }
         echo '</tbody></table>'; }
+    afoot(); break;
+
+case 'promoties':
+    ahead('Promoties'); $L = promos(); $edit = $_GET['id'] ?? null;
+    usort($L, fn($x, $y) => [array_search($x['place'], array_keys(promo_places()), true), (int)$x['sort']] <=> [array_search($y['place'], array_keys(promo_places()), true), (int)$y['sort']]);
+    echo '<div class="hd"><h1>Promoties op de openingspagina</h1><a class="b b-amb" href="?p=promoties&id=new">Nieuwe promotie</a></div>';
+    echo '<p class="mut">Een rustige kaart op de openingspagina die één aanbieding uitlicht. Kies zelf de plaats, de vorm, de kleuren, het product en eventueel een achtergrondfoto. Na de einddatum verdwijnt hij vanzelf, en een product dat niet meer te koop is wordt niet gepromoot. Hooguit ' . WP_PROMO_MAX . ' kaarten per plek; op de telefoon staan ze onder elkaar.</p>';
+    if ($edit !== null) {
+        $r = null; foreach ($L as $o) if ($o['id'] === $edit) $r = $o;
+        $r = ($r ?? []) + promo_defaults();
+        if ($edit === 'new' && isset($_GET['from']) && ($ac = actions()[(int)$_GET['from']] ?? null)) { // promotie maken vanuit een actie
+            $r['product'] = $ac['products'][0] ?? ''; $r['title'] = $ac['title'] ?? ''; $r['title_en'] = $ac['title_en'] ?? ''; $r['text'] = $ac['text'] ?? ''; $r['text_en'] = $ac['text_en'] ?? '';
+            $r['label'] = action_discount($ac) ? 'Actie' : ''; $r['label_en'] = action_discount($ac) ? 'Offer' : ''; $r['start'] = max(date('Y-m-d'), (string)($ac['start'] ?? '')); $r['end'] = (string)($ac['end'] ?? ''); $r['active'] = true;
+            if (count($ac['products'] ?? []) !== 1) $r['link'] = '/nl/acties';
+        }
+        $sel = array_filter($P, fn($x) => $x['id'] === $r['product'] || (sellable($x) && in_stock($x)));
+        $opt = fn(array $o, string $cur) => implode('', array_map(fn($k) => '<option value="' . h($k) . '"' . ((string)$k === $cur ? ' selected' : '') . '>' . h($o[$k]) . '</option>', array_keys($o)));
+        echo '<div class="promo-ed"><form method="post" enctype="multipart/form-data" class="card" id="promoform">' . $a('promo') . '<input type="hidden" name="id" value="' . h($r['id']) . '">';
+        echo '<div class="g2"><label>Naam (alleen voor jezelf)<input name="name" value="' . h($r['name']) . '" maxlength="120" placeholder="bijv. Pre-order Venus E 4.0"></label><label class="ck big"><input type="checkbox" name="active" value="1"' . (!empty($r['active']) ? ' checked' : '') . '> Aan (zichtbaar op de site binnen de periode)</label></div>';
+        echo '<fieldset class="pf"><legend>1. Wat promoot je?</legend><label>Product of pakket<select name="product"><option value="">Geen product, alleen tekst</option>';
+        foreach (['Pakketten' => true, 'Producten' => false] as $gl => $gp) { $G2 = array_filter($sel, fn($x) => is_pkg($x) === $gp); usort($G2, fn($x, $y) => p_name($x) <=> p_name($y)); if (!$G2) continue; echo '<optgroup label="' . $gl . '">'; foreach ($G2 as $x) { $af = action_for($x['id']); echo '<option value="' . h($x['id']) . '"' . ($x['id'] === $r['product'] ? ' selected' : '') . '>' . h(p_name($x)) . ' · ' . money(price_now($x)) . ($af && action_discount($af) ? ' (in actie)' : '') . '</option>'; } echo '</optgroup>'; }
+        echo '</select><small class="mut">De prijs komt vanzelf uit de winkel. Loopt er een actie op het product, dan zie je de oude prijs doorgestreept.</small></label>';
+        echo '<label class="ck"><input type="checkbox" name="showprice" value="1"' . (!empty($r['showprice']) ? ' checked' : '') . '> Prijs tonen</label></fieldset>';
+        echo '<fieldset class="pf"><legend>2. Plaats en vorm</legend><div class="g2"><label>Plaats op de openingspagina<select name="place">' . $opt(promo_places(), $r['place']) . '</select></label><label>Volgorde op die plek<input type="number" name="sort" min="0" max="99" value="' . (int)$r['sort'] . '"><small class="mut">Laagste nummer staat links of bovenaan.</small></label></div>';
+        echo '<div class="lay">'; foreach (promo_layouts() as $k => $l) echo '<label class="lay-o"><input type="radio" name="layout" value="' . $k . '"' . ($r['layout'] === $k ? ' checked' : '') . '><span class="lay-i lay-' . $k . '" aria-hidden="true"><i></i><i></i></span>' . h($l) . '</label>'; echo '</div>';
+        echo '<label>Hoeken<select name="shape">' . $opt(promo_shapes(), $r['shape']) . '</select></label></fieldset>';
+        echo '<fieldset class="pf"><legend>3. Kleuren</legend><div class="themes">'; foreach (promo_themes() as $k => [$l, $bg, $ac]) echo '<button type="button" class="th" data-bg="' . $bg . '" data-ac="' . $ac . '" style="background:' . $bg . ';color:' . promo_ink($bg) . '"><i style="background:' . $ac . '"></i>' . h($l) . '</button>'; echo '</div>';
+        echo '<div class="g2"><label>Achtergrondkleur<input type="color" name="bg" value="' . h($r['bg']) . '"></label><label>Accentkleur (label en knop)<input type="color" name="accent" value="' . h($r['accent']) . '"></label></div><p class="mut small">De tekstkleur kiest de site zelf: zwart op lichte, wit op donkere achtergronden, zodat het altijd leesbaar blijft.</p></fieldset>';
+        $ownImg = !in_array($r['image'], ['', 'none'], true);
+        echo '<fieldset class="pf"><legend>4. Foto\'s</legend><div class="g2"><label>Productfoto<select name="image"><option value="product"' . ($r['image'] === '' ? ' selected' : '') . '>Foto van het product uit de winkel</option>' . ($ownImg ? '<option value="own" selected>Mijn eigen foto (geüpload)</option>' : '') . '<option value="none"' . ($r['image'] === 'none' ? ' selected' : '') . '>Geen foto</option></select></label><label>Of upload een eigen foto<input type="file" name="img" accept="image/jpeg,image/png,image/webp"><small class="mut">Bijv. een vrijstaande productfoto (PNG zonder achtergrond werkt het mooist).</small></label></div>';
+        echo '<div class="g2"><label>Achtergrondfoto<select name="bgimg"><option value="">Geen, alleen de achtergrondkleur</option>' . $opt(promo_bg_choices(), $r['bgimg']) . '</select><small class="mut">Dezelfde fotobibliotheek als bij Posters. Met een foto wordt de tekst wit.</small></label><label>Of upload een achtergrondfoto<input type="file" name="bgf" accept="image/jpeg,image/png,image/webp"></label></div>';
+        echo '<label>Foto donkerder maken (voor leesbare tekst) <input type="range" name="dim" min="0" max="85" value="' . (int)$r['dim'] . '"></label></fieldset>';
+        echo '<fieldset class="pf"><legend>5. Tekst</legend><div class="g2"><label>Label (klein, in de accentkleur)<input name="label" value="' . h($r['label']) . '" maxlength="120" placeholder="bijv. Pre-order · € 50 extra korting"></label><label>Titel<input name="title" value="' . h($r['title']) . '" maxlength="120" placeholder="Leeg = productnaam"></label></div>';
+        echo '<label>Tekst (één of twee korte zinnen)<textarea name="text" rows="3" maxlength="400">' . h($r['text']) . '</textarea></label><div class="g2"><label>Tekst op de knop<input name="cta" value="' . h($r['cta']) . '" maxlength="120"></label><label>Knop gaat naar <small class="mut">(leeg = productpagina)</small><input name="link" value="' . h($r['link']) . '" placeholder="bijv. /nl/acties of /nl/shop?brand[]=Marstek"></label></div>';
+        echo '<details class="more"' . ($r['title_en'] . $r['text_en'] . $r['label_en'] !== '' ? '' : '') . '><summary>Engelse tekst (voor bezoekers van de Engelse site)</summary><div class="g2"><label>Label EN<input name="label_en" value="' . h($r['label_en']) . '" maxlength="120"></label><label>Titel EN<input name="title_en" value="' . h($r['title_en']) . '" maxlength="120"></label><label>Tekst EN<textarea name="text_en" rows="3" maxlength="400">' . h($r['text_en']) . '</textarea></label><label>Knop EN<input name="cta_en" value="' . h($r['cta_en']) . '" maxlength="120"></label></div></details></fieldset>';
+        echo '<fieldset class="pf"><legend>6. Periode</legend><div class="g2"><label>Start<input type="date" name="start" value="' . h($r['start']) . '"></label><label>Einde <small class="mut">(leeg = tot je hem uitzet)</small><input type="date" name="end" value="' . h($r['end']) . '"></label></div></fieldset>';
+        echo '<div class="sticky"><button class="b b-amb">Opslaan</button> ' . ($r['id'] !== '' ? '<a class="b" href="' . h(shop_url()) . '/nl/?promo=' . h(rawurlencode($r['id'])) . '#p-' . h($r['id']) . '" target="_blank" rel="noopener">Bekijk op de site ↗</a> <button class="b" name="do" value="del" data-confirm="Promotie verwijderen?" formnovalidate>Verwijderen</button>' : '') . '</div></form>';
+        echo '<aside class="promo-pv"><div class="pv-h"><b>Voorbeeld</b><span class="tog"><button type="button" class="on" data-pvw="">Computer</button><button type="button" data-pvw="380">Telefoon</button></span></div><div class="pv-frame" id="promo-pv">' . promo_card($r) . '</div><p class="mut small">Het voorbeeld verandert mee terwijl je kiest. Een nieuw geüploade foto zie je na Opslaan.' . ($r['id'] !== '' ? ' Met "Bekijk op de site" zie je hem op de echte pagina, ook als hij nog uit staat (alleen voor jou).' : '') . '</p></aside></div>';
+    }
+    if ($L) {
+        echo '<h2>Alle promoties</h2><div class="tw"><table class="t"><thead><tr><th>Promotie</th><th>Plaats</th><th>Vorm</th><th>Periode</th><th>Status</th><th>Aan/uit</th><th></th></tr></thead><tbody>';
+        $pl = ['top' => 'Bovenaan', 'hero' => 'Onder openingsfoto', 'feat' => 'Boven uitgelichte producten', 'how' => 'Boven Hoe het werkt', 'sald' => 'Boven Salderen stopt', 'end' => 'Onderaan'];
+        foreach ($L as $r) { $r += promo_defaults(); $st = promo_status($r);
+            echo '<tr' . ($st === 'zichtbaar' ? '' : ' class="dim"') . '><td><span class="sw-mini" style="background:' . h($r['bg']) . ';border-color:' . h($r['accent']) . '"></span><b>' . h($r['name'] ?: $r['title'] ?: 'Promotie') . '</b>' . ($r['product'] !== '' && isset($P[$r['product']]) ? '<br><small class="mut">' . h(p_name($P[$r['product']])) . '</small>' : '') . '</td><td>' . h($pl[$r['place']] ?? $r['place']) . ($r['sort'] ? ' · ' . (int)$r['sort'] : '') . '</td><td>' . h(promo_layouts()[$r['layout']] ?? '') . '</td><td class="nw">' . h($r['start']) . ' – ' . h($r['end'] ?: 'open') . '</td><td><span class="pst pst-' . h(str_replace(' ', '-', $st)) . '">' . h($st) . '</span></td>';
+            echo '<td><form method="post" style="display:inline">' . $a('promo_toggle') . '<input type="hidden" name="id" value="' . h($r['id']) . '"><button class="b b-sm' . (!empty($r['active']) ? ' b-amb' : '') . '">' . (!empty($r['active']) ? 'Aan' : 'Uit') . '</button></form></td>';
+            echo '<td class="nw"><a href="?p=promoties&id=' . h(rawurlencode($r['id'])) . '">bewerk</a> · <form method="post" style="display:inline">' . $a('promo_copy') . '<input type="hidden" name="id" value="' . h($r['id']) . '"><button class="linkb">kopie</button></form></td></tr>'; }
+        echo '</tbody></table></div>';
+    } elseif ($edit === null) echo '<p class="mut">Nog geen promoties. Maak er een met de knop hierboven.</p>';
+    echo '<div class="card tips"><h2>Zo blijft een promotie vriendelijk</h2><ul><li>Eén boodschap per kaart: één product, één voordeel, één knop.</li><li>Direct onder de openingsfoto wordt het meest gezien, zonder dat het de openingsfoto wegdrukt.</li><li>Gebruik de accentkleur spaarzaam: alleen voor het label en de knop.</li><li>Zet altijd een einddatum, dan staat er nooit een verlopen aanbieding op de site.</li><li>Een korting? Maak eerst de actie onder <a href="?p=acties">Acties</a>; dan toont de kaart vanzelf de doorgestreepte prijs (ACM-regel).</li></ul></div>';
     afoot(); break;
 
 case 'posters':

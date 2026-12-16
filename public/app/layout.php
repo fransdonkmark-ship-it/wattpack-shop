@@ -23,6 +23,7 @@ function page_head(string $title, string $desc = '', string $bodyClass = '', arr
 <link rel="preload" href="/assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts/fonts.css?v=<?= WP_VERSION ?>">
 <link rel="stylesheet" href="/assets/css/shop.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/shop.css') ?>">
+<link rel="stylesheet" href="/assets/css/promo.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/promo.css') ?>">
 </head>
 <body class="<?= h($bodyClass) ?>" data-lang="<?= $l ?>" data-csrf="<?= h(csrf()) ?>">
 <a class="skip" href="#inhoud"><?= t('skip') ?></a>

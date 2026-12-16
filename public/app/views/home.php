@@ -8,6 +8,7 @@ sort($brands);
 $tp = [];
 foreach (['stekker', 'thuis'] as $ty) { $ps = array_filter(products(), fn($p) => $p['type'] === $ty && sellable($p) && !empty($p['visible'])); $pr = array_filter(array_map('price_now', $ps), fn($x) => $x !== null); $tp[$ty] = [count($ps), $pr ? min($pr) : null]; }
 ?>
+<?= promo_block('top') ?>
 <section class="hero hero-photo-bg">
   <div class="hero-bg" aria-hidden="true"><img src="/assets/img/hero-thuisbatterij.webp" srcset="/assets/img/hero-thuisbatterij-1200.webp 1200w, /assets/img/hero-thuisbatterij.webp 1920w" sizes="100vw" alt="" width="1920" height="1008" fetchpriority="high"></div>
   <div class="wrap hero-in">
@@ -43,6 +44,7 @@ foreach (['stekker', 'thuis'] as $ty) { $ps = array_filter(products(), fn($p) =>
     <?php endif; ?>
   </div>
 </section>
+<?= promo_block('hero') ?>
 
 <section class="band pick">
   <div class="wrap">
@@ -60,6 +62,7 @@ foreach (['stekker', 'thuis'] as $ty) { $ps = array_filter(products(), fn($p) =>
   </div>
 </section>
 
+<?= promo_block('feat') ?>
 <section class="band light">
   <div class="wrap">
     <div class="sec-head"><h2 class="h2"><?= t('feat_h') ?></h2><p class="muted"><?= t('feat_p') ?></p></div>
@@ -81,6 +84,7 @@ foreach (['stekker', 'thuis'] as $ty) { $ps = array_filter(products(), fn($p) =>
 </section>
 <?php endif; ?>
 
+<?= promo_block('how') ?>
 <section class="band how">
   <div class="wrap">
     <h2 class="h2"><?= t('how_h') ?></h2>
@@ -93,6 +97,7 @@ foreach (['stekker', 'thuis'] as $ty) { $ps = array_filter(products(), fn($p) =>
   </div>
 </section>
 
+<?= promo_block('sald') ?>
 <section class="band petrol sald">
   <div class="wrap sald-in">
     <div class="sald-date"><b>1</b><span>jan<br>2027</span></div>
@@ -116,6 +121,7 @@ foreach (['stekker', 'thuis'] as $ty) { $ps = array_filter(products(), fn($p) =>
     <?= volt_tip('800') ?>
   </div>
 </section>
+<?= promo_block('end') ?>
 <section class="band light nl-band">
   <div class="wrap narrow"><h2 class="h2"><?= t('nl_h') ?></h2><p><?= t('nl_p') ?></p><?= newsletter_form('home') ?></div>
 </section>
