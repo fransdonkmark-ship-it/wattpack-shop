@@ -358,6 +358,7 @@ output{font-weight:800;color:var(--pet)}
 .bd-exp{background:#7A3E9D;color:#fff}
 .pinst{font-size:.8rem;color:var(--mut);margin:0}
 .pfor{display:block;font-size:.8rem;color:#7A3E9D;font-weight:600;margin-top:2px}
+.ppre{display:block;font-size:.8rem;color:#9A5B00;font-weight:700;margin-top:2px}.checks li.preorder{color:#9A5B00}
 .note-exp{border-left:4px solid #7A3E9D;background:#F3ECF7;padding:10px 14px;border-radius:0 10px 10px 0;font-size:.95rem;margin:0 0 18px;color:var(--a)}
 .note-exp a{font-weight:700}
 .buybox .badges{margin:-4px 0 12px}

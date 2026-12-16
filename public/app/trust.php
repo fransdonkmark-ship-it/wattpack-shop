@@ -21,6 +21,7 @@ function hours_txt(): string { return trim((string)(settings()['hours'] ?? ''));
 /* ---------- levertijd ---------- */
 /* Levertijd van de leverancier die het product levert; anders de algemene levertijd uit de instellingen. */
 function p_delivery_days(array $p): string {
+    if (($po = p_preorder($p)) !== null) return $po;
     $o = best_offer($p); $d = $o ? trim((string)(suppliers()[$o['supplier']]['delivery_days'] ?? '')) : '';
     return $d !== '' ? $d : (string)settings()['delivery_days'];
 }

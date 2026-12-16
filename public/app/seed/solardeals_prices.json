@@ -1,0 +1,204 @@
+{
+  "date": "2026-12-16",
+  "source": "SolarDeals partneraccount (solardeals.nl, ingelogd), prijzen per stuk excl. btw",
+  "items": [
+    {
+      "id": "marstek-venus-e-4",
+      "sku": "marstek-venus-e-4.0",
+      "handle": "marstek-venus-e-4-0-plug-play-5-kwh",
+      "buy_ex": 990,
+      "note": "pre-order, leverbaar vanaf 18-1-2027 volgens SolarDeals",
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/08/4_59ea9f7e-b428-43eb-ae89-dc905f9336ef-2.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/08/3_d6a132b6-0780-41da-9c12-598f3a19ff77-2.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/08/2_6201ebe4-2765-4438-a780-f9f474903989-1.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/08/marstek-venus-e-4.0-hot-and-cold.webp"
+      ]
+    },
+    {
+      "id": "marstek-venus-e-3",
+      "sku": "marstek-venus-e-3.0",
+      "handle": "marstek-venus-e-3-0-plug-lay-5-12-kwh-incl-p1-meter",
+      "buy_ex": 730,
+      "note": "incl. P1-meter",
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2025/12/MRS-4-002-scaled-1.jpg",
+        "https://solardeals.nl/wp-content/uploads/2025/12/MRS-4-003-scaled-1.jpg",
+        "https://solardeals.nl/wp-content/uploads/2025/12/3-1-2.jpg",
+        "https://solardeals.nl/wp-content/uploads/2025/12/3-5.jpg",
+        "https://solardeals.nl/wp-content/uploads/2025/12/MRS-4-001-scaled-1.jpg"
+      ]
+    },
+    {
+      "id": "marstek-venus-e-mini",
+      "sku": "marstek-venus-e-mini",
+      "handle": "marstek-venus-e-mini-plug-play-2-kwh",
+      "buy_ex": 395,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/08/Venus-B-LinksVoor.png",
+        "https://solardeals.nl/wp-content/uploads/2026/08/Venus-B-Achterkant.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/08/Venus-B-Linkerkant-scaled-1.png",
+        "https://solardeals.nl/wp-content/uploads/2026/08/Venus-B-Rechterkant-scaled-1.png",
+        "https://solardeals.nl/wp-content/uploads/2026/08/5-1.webp"
+      ]
+    },
+    {
+      "id": "marstek-venus-e-max",
+      "sku": "marstek-venus-e-max",
+      "handle": "marstek-venus-e-max-plug-play-10-kwh",
+      "buy_ex": 1550,
+      "note": "pre-order, leverbaar vanaf 23-12-2026 volgens SolarDeals",
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/08/独立站主图3-2.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/08/独立站主图4-2.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/08/独立站主图2.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/08/独立站主图6.webp"
+      ]
+    },
+    {
+      "id": "marstek-p1-ct003",
+      "sku": "ct003-p1-meter",
+      "handle": "marstek-ct003-p1-meter",
+      "buy_ex": 19,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/02/marstek-ct003-p1-meter-solardeals.png"
+      ]
+    },
+    {
+      "id": "marstek-ct002",
+      "sku": "ct002-smart-meter",
+      "handle": "marstek-ct002-smart-meter",
+      "buy_ex": 44,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/02/marstek-ct002-smart-meter-solardeals.png"
+      ]
+    },
+    {
+      "id": "marstek-venus-a",
+      "sku": "marstek-venus-a-bat",
+      "handle": "marstek-venus-a-plug-play-batterij-systeem-2-12-kwh-1-2-kw",
+      "buy_ex": 399,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/02/5-5.webp"
+      ]
+    },
+    {
+      "id": "marstek-venus-a-module",
+      "sku": "marstek-venus-a-los",
+      "handle": "marstek-venus-a-losse-module-2-12-kwh",
+      "buy_ex": 299,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/02/venus-a-los-solardeals.png"
+      ]
+    },
+    {
+      "id": "marstek-venus-d",
+      "sku": "marstek-venus-d-omvormer",
+      "handle": "marstek-venus-d-plug-play-omvormer-module-2-2-kw",
+      "buy_ex": 365,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/02/venus-d-batterij-los-solardeals.png"
+      ]
+    },
+    {
+      "id": "marstek-venus-d-module",
+      "sku": "marstek-venus-d-los",
+      "handle": "marstek-venus-d-losse-module-2-56-kwh",
+      "buy_ex": 365,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/02/venus-d-omvormer-los-solardeals.png"
+      ]
+    },
+    {
+      "id": "marstek-venus-x",
+      "sku": "MARS-VENUS-X",
+      "handle": "marstek-venus-x-thuisbatterij-10-kwh-1-fase",
+      "buy_ex": 1860,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/09/1_33c39623-cf45-41a9-923b-82a3f14af2da.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/09/2_4f9ad567-78d6-4b60-a61e-d2e3e736f109.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/09/4_3a6dbd30-4f71-4eb2-a617-9446782576db.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/09/3_a7e239dd-b609-4619-8a47-08e769189b10.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/09/5_b9393567-d404-42bf-b7bd-4748b5f590e3.webp"
+      ]
+    },
+    {
+      "id": "marstek-venus-g-inv-5",
+      "sku": "MARS-VENUS-G-INV-1-PHASE",
+      "handle": "marstek-venus-g-dc-omvormermodule-5-kw-1-fase",
+      "buy_ex": 720,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/12/Marstek-omvormer-1080x1080-1.png",
+        "https://solardeals.nl/wp-content/uploads/2026/12/6af198f1879564f8402f40d8_7_c2253635-4222-4c08-ade0-be68d67e08d2.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/12/6af198f47161e1bc899e008b_1_b0abb4c5-f02f-406b-89a6-d42ad54a7f5a.webp"
+      ]
+    },
+    {
+      "id": "marstek-venus-g-inv-10",
+      "sku": "MARS-VENUS-G-INV-3-PHASE",
+      "handle": "marstek-venus-g-dc-omvormermodule-10-kw-3-fase",
+      "buy_ex": 950,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/12/Marstek-omvormer-1080x1080-1.png",
+        "https://solardeals.nl/wp-content/uploads/2026/12/6af198f1879564f8402f40d8_7_c2253635-4222-4c08-ade0-be68d67e08d2.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/12/6af198f47161e1bc899e008b_1_b0abb4c5-f02f-406b-89a6-d42ad54a7f5a.webp"
+      ]
+    },
+    {
+      "id": "marstek-venus-g-bat",
+      "sku": "MARS-VENUS-G-BAT-MOD",
+      "handle": "marstek-venus-g-dc-batterijmodule-5-kwh",
+      "buy_ex": 880,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/12/Marstek-onderste-module-1080x1080-1.png",
+        "https://solardeals.nl/wp-content/uploads/2026/12/6af198f1879564f8402f40d8_7_c2253635-4222-4c08-ade0-be68d67e08d2.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/12/6af198f47161e1bc899e008b_1_b0abb4c5-f02f-406b-89a6-d42ad54a7f5a.webp"
+      ]
+    },
+    {
+      "id": "marstek-mars-1-plus-inv-6",
+      "sku": "marstek-mars-1-plus-1-fase",
+      "handle": "marstek-mars-i-plus-omvormer-6-kw-1-fase",
+      "buy_ex": 780,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/09/MarsIplusOmvormer-1.png",
+        "https://solardeals.nl/wp-content/uploads/2026/09/2_4f5dd6d2-9d5a-41e0-8f5d-4277c8519d3f.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/09/3_1e5601ff-9b92-4f27-9bff-b9a4ec618a8b.webp"
+      ]
+    },
+    {
+      "id": "marstek-mars-1-plus-inv-12",
+      "sku": "marstek-mars-1-plus-3-fase",
+      "handle": "marstek-mars-i-plus-omvormer-12-kw-3-fase",
+      "buy_ex": 1180,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/09/MarsIplusomvormer.png",
+        "https://solardeals.nl/wp-content/uploads/2026/09/2_4f5dd6d2-9d5a-41e0-8f5d-4277c8519d3f.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/09/3_1e5601ff-9b92-4f27-9bff-b9a4ec618a8b.webp"
+      ]
+    },
+    {
+      "id": "marstek-mars-1-plus-bat",
+      "sku": "MST-MARS-I-PLUS-5.0KBAT",
+      "handle": "marstek-mars-i-plus-batterijmodule-5-12-kwh-hoogspanning",
+      "buy_ex": 960,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/09/mst-mars_i_plus-5.0kbat_1_.png",
+        "https://solardeals.nl/wp-content/uploads/2026/09/2_4f5dd6d2-9d5a-41e0-8f5d-4277c8519d3f.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/09/3_1e5601ff-9b92-4f27-9bff-b9a4ec618a8b.webp"
+      ]
+    },
+    {
+      "id": "marstek-smartbox-1f",
+      "sku": "DB63S",
+      "handle": "marstek-smartbox-1-fase-noodstroom",
+      "buy_ex": 185,
+      "images": [
+        "https://solardeals.nl/wp-content/uploads/2026/09/Marstek-SmartBox-_0003_00.jpg",
+        "https://solardeals.nl/wp-content/uploads/2026/09/Single-Phase-2-scaled-1.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/09/Single-Phase-scaled-1.webp",
+        "https://solardeals.nl/wp-content/uploads/2026/09/Single-Phase-1-scaled-1.webp"
+      ]
+    }
+  ]
+}
