@@ -207,6 +207,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($do === 'down' && $i < count($im) - 1) { [$im[$i + 1], $im[$i]] = [$im[$i], $im[$i + 1]]; fix_cover($P[$id], $i, $i + 1); }
         if ($do === 'del') { @unlink(media_dir() . '/' . basename($im[$i]['file'])); array_splice($im, $i, 1); $c = (int)($P[$id]['cover'] ?? 0); if ($c >= $i && $c > 0) $P[$id]['cover'] = $c - 1; }
         unset($im); products_save($P); go('p=product&id=' . urlencode($id) . '#fotos');
+    case 'sd_imgs': // alle SolarDeals-foto's in één keer overnemen
+        if (empty($_POST['ok']) || trim((string)($_POST['note'] ?? '')) === '') go('p=leveranciers#solardeals', 'Vink aan dat je toestemming hebt en vul in van wie en wanneer.');
+        $r = solardeals_imgs_import(trim((string)$_POST['note']), !empty($_POST['all']));
+        go('p=leveranciers#solardeals', $r['done'] . ' foto\'s overgenomen' . ($r['fail'] ? ', ' . $r['fail'] . ' lukten niet' : '') . ($r['left'] ? '. Nog ' . $r['left'] . ' te gaan: klik nog een keer.' : '.'));
     case 'supplier':
         $S = suppliers(); $k = (string)$_POST['k']; if (!isset($S[$k])) go('p=leveranciers');
         foreach (['address', 'phone', 'email', 'web', 'account', 'dropship', 'notes', 'delivery_days'] as $f) if (isset($_POST[$f])) $S[$k][$f] = trim((string)$_POST[$f]);
@@ -519,7 +523,7 @@ case 'product':
     if (empty($x['images'])) echo '<p class="mut">Nog geen foto. De winkel toont nu een getekende illustratie.</p>';
     echo '</div><form method="post" enctype="multipart/form-data" class="up">' . $a('img_up') . '<input type="hidden" name="id" value="' . $id . '"><label>Foto\'s toevoegen<input type="file" name="f[]" accept="image/jpeg,image/png,image/webp" multiple required></label><label>Bron<input name="source" placeholder="bijv. eigen foto, of perskit Marstek"></label><label>Licentie / toestemming<input name="license" placeholder="bijv. mail Natec 12-12-2026"></label><button class="b">Uploaden</button></form>';
     if (!empty($x['image_sources'])) {
-        echo '<h3>Foto\'s van de leveranciers</h3><p class="mut">Deze foto\'s staan op de sites van Apex en Natec. Ze zijn van de fabrikant en mogen alleen gebruikt worden met toestemming. Vraag die (een mail is genoeg), vink aan en neem de foto over.</p><div class="imgs">';
+        echo '<h3>Foto\'s van de leveranciers</h3><p class="mut">Deze foto\'s staan op de sites van je leveranciers. Ze zijn van de fabrikant en mogen alleen gebruikt worden met toestemming. Vraag die (een mail is genoeg), vink aan en neem de foto over.</p><div class="imgs">';
         foreach ($x['image_sources'] as $i => $src) {
             echo '<figure class="im src"><img src="' . h($src['url']) . '" alt="" loading="lazy" referrerpolicy="no-referrer"><figcaption><small>' . h(supplier_name($src['supplier'])) . ' · ' . ($src['status'] === 'geimporteerd' ? 'overgenomen' : 'toestemming nodig') . '</small>';
             if ($src['status'] !== 'geimporteerd') echo '<form method="post">' . $a('img_import') . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="i" value="' . $i . '"><label class="sm"><input type="checkbox" name="ok" value="1" required> Ik heb toestemming</label><input name="note" placeholder="van wie / wanneer" required><button class="b b-sm">Overnemen</button></form>';
@@ -770,6 +774,10 @@ case 'leveranciers':
     ahead('Leveranciers');
     echo '<h1>Leveranciers</h1><p class="mut">Inkoopadressen en voorwaarden voor het rechtstreeks laten bezorgen bij de klant.</p>';
     foreach (suppliers() as $k => $x) {
+        if ($k === 'solardeals') {
+            $todo = 0; $prods = 0; foreach ($P as $y) { $c0 = 0; foreach ($y['image_sources'] ?? [] as $s0) if (($s0['supplier'] ?? '') === 'solardeals' && ($s0['status'] ?? '') !== 'geimporteerd') $c0++; $todo += $c0; if ($c0) $prods++; }
+            if ($todo) echo '<form method="post" class="card" id="solardeals">' . $a('sd_imgs') . '<h2>Productfoto\'s van SolarDeals</h2><p>Er staan <b>' . $todo . '</b> productfoto\'s van SolarDeals klaar bij ' . $prods . ' Marstek-producten. Ze zijn van de fabrikant; gebruik ze alleen met toestemming van SolarDeals (een mail is genoeg). Daarna neem je ze hier in één keer over, maximaal 20 per klik.</p><label class="sm"><input type="checkbox" name="ok" value="1" required> Ik heb toestemming</label> <input name="note" placeholder="van wie / wanneer, bijv. mail SolarDeals 16-12-2026" required style="min-width:300px"> <label class="sm"><input type="checkbox" name="all" value="1"> ook bij producten die al een foto hebben</label> <button class="b b-amb">Foto\'s overnemen</button></form>';
+        }
         echo '<form method="post" class="card">' . $a('supplier') . '<input type="hidden" name="k" value="' . h($k) . '"><h2><span class="sup sup-' . h($k) . '">' . h($x['name']) . '</span></h2><div class="g3">';
         foreach (['address' => 'Inkoopadres', 'phone' => 'Telefoon', 'email' => 'E-mail', 'web' => 'Website', 'account' => 'Klantnummer / account', 'delivery_days' => 'Levertijd naar de klant (bijv. 3 tot 5 werkdagen; leeg = algemene levertijd)'] as $f => $l) echo '<label>' . $l . '<input name="' . $f . '" value="' . h($x[$f] ?? '') . '"></label>';
         foreach (['ship_ex' => 'Verzending per order / 1e batterij (excl.)', 'ship_extra_ex' => 'Per extra batterij', 'ship_heavy_ex' => 'Batterij > 65 kg', 'ship_heavy_extra_ex' => 'Per extra zware batterij', 'ship_inverter_ex' => 'Omvormer toeslag'] as $f => $l) if (array_key_exists($f, $x)) echo '<label>' . $l . '<input name="' . $f . '" value="' . h((string)$x[$f]) . '" inputmode="decimal"></label>';

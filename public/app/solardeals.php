@@ -185,3 +185,48 @@ function solardeals_apply(): void {
     file_put_contents($vf, WP_SOLARDEALS); flock($fp, LOCK_UN); fclose($fp);
     wp_log('SolarDeals ' . $ver . ': ' . implode(', ', $log) . '; nieuwe producten: ' . implode(', ', $new) . '; pakketten: ' . $np);
 }
+
+/* Productfoto's van SolarDeals (16-12-2026) als fotobron bij de Marstek-producten.
+   Overnemen gebeurt in beheer (per foto, of in één keer onder Leveranciers), met vastgelegde toestemming. */
+const WP_SOLARDEALS_IMG = '2026-12-16-solardeals-fotos';
+function solardeals_imgs_apply(): void {
+    $vf = wp_dir() . '/solardeals_img_version.txt';
+    if (trim((string)@file_get_contents($vf)) === WP_SOLARDEALS_IMG) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $L = json_decode((string)@file_get_contents(__DIR__ . '/seed/solardeals_prices.json'), true) ?: ['items' => []];
+    $cur = []; foreach (wp_read('products.json') as $x) $cur[$x['id']] = $x; $n = 0;
+    foreach ($L['items'] as $it) {
+        if (!isset($cur[$it['id']]) || empty($it['images'])) continue; $x = &$cur[$it['id']];
+        $have = array_column($x['image_sources'] ?? [], 'url');
+        foreach ($it['images'] as $u) if (!in_array($u, $have, true)) { $x['image_sources'][] = ['url' => $u, 'supplier' => 'solardeals', 'status' => 'toestemming_nodig']; $n++; }
+        unset($x);
+    }
+    wp_write('products.json', array_values($cur)); products(true);
+    file_put_contents($vf, WP_SOLARDEALS_IMG); flock($fp, LOCK_UN); fclose($fp);
+    wp_log('SolarDeals-foto\'s als bron toegevoegd: ' . $n);
+}
+
+/* Alle nog niet overgenomen SolarDeals-foto's in één keer overnemen (beheer, Leveranciers).
+   Alleen bij producten zonder eigen foto, tenzij $all. Per keer maximaal $max foto's, zodat de server niet te lang bezig is. */
+function solardeals_imgs_import(string $permission, bool $all = false, int $max = 20): array {
+    @set_time_limit(300);
+    $P = products(); $done = 0; $fail = 0; $left = 0;
+    foreach ($P as $id => &$x) {
+        if (is_pkg($x) || empty($x['image_sources'])) continue;
+        $had = !empty($x['images']) && !array_filter($x['images'], fn($im) => str_contains((string)($im['source'] ?? ''), 'solardeals.nl'));
+        if ($had && !$all) continue;
+        foreach ($x['image_sources'] as &$src) {
+            if (($src['supplier'] ?? '') !== 'solardeals' || ($src['status'] ?? '') === 'geimporteerd') continue;
+            if ($done + $fail >= $max) { $left++; continue; }
+            $data = img_fetch($src['url']); $f = $data ? img_store($data, $id) : null;
+            if (!$f) { $fail++; continue; }
+            $x['images'][] = ['file' => $f, 'source' => $src['url'], 'license' => 'Toestemming SolarDeals B.V. (' . $permission . ')', 'added' => date('Y-m-d')];
+            $src['status'] = 'geimporteerd'; $src['permission'] = $permission . ' · ' . date('Y-m-d'); $done++;
+        }
+        unset($src);
+    }
+    unset($x);
+    products_save($P);
+    wp_log('SolarDeals-foto\'s overgenomen: ' . $done . ', mislukt: ' . $fail . ', nog te doen: ' . $left);
+    return ['done' => $done, 'fail' => $fail, 'left' => $left];
+}

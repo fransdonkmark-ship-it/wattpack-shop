@@ -29,7 +29,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); warranty_seed_apply(); brand_remove_apply(); solardeals_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); warranty_seed_apply(); brand_remove_apply(); solardeals_apply(); solardeals_imgs_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -873,7 +873,7 @@ function img_store(string $data, string $id, int $max = 1400): ?string {
 }
 function img_fetch(string $url): ?string {
     $pu = parse_url($url); $h = strtolower((string)($pu['host'] ?? ''));
-    if (($pu['scheme'] ?? '') !== 'https' || !preg_match('/(^|\.)(cdn\.shopify\.com|natec\.com|apexpowersupplies\.com)$/', $h) && $h !== 'images.unsplash.com') return null;
+    if (($pu['scheme'] ?? '') !== 'https' || !preg_match('/(^|\.)(cdn\.shopify\.com|natec\.com|apexpowersupplies\.com|solardeals\.nl)$/', $h) && $h !== 'images.unsplash.com') return null;
     $path = implode('/', array_map(fn($s) => preg_match('/[^\x21-\x7e]/', $s) ? rawurlencode($s) : $s, explode('/', $pu['path'] ?? '/')));
     $url = 'https://' . $h . $path . (isset($pu['query']) ? '?' . $pu['query'] : '');
     $ch = curl_init($url); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_MAXFILESIZE => 15 << 20, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'Mozilla/5.0 (wattpack beheer)']);
