@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-16",
+  "source": "SolarDeals partneraccount (solardeals.nl, ingelogd), prijzen per stuk excl. btw",
+  "items": [
+    {"id": "marstek-venus-e-4", "sku": "marstek-venus-e-4.0", "handle": "marstek-venus-e-4-0-plug-play-5-kwh", "buy_ex": 990, "note": "pre-order, leverbaar vanaf 18-1-2027 volgens SolarDeals"},
+    {"id": "marstek-venus-e-3", "sku": "marstek-venus-e-3.0", "handle": "marstek-venus-e-3-0-plug-lay-5-12-kwh-incl-p1-meter", "buy_ex": 730, "note": "incl. P1-meter"},
+    {"id": "marstek-venus-e-mini", "sku": "marstek-venus-e-mini", "handle": "marstek-venus-e-mini-plug-play-2-kwh", "buy_ex": 395},
+    {"id": "marstek-venus-e-max", "sku": "marstek-venus-e-max", "handle": "marstek-venus-e-max-plug-play-10-kwh", "buy_ex": 1550, "note": "pre-order, leverbaar vanaf 23-12-2026 volgens SolarDeals"},
+    {"id": "marstek-p1-ct003", "sku": "ct003-p1-meter", "handle": "marstek-ct003-p1-meter", "buy_ex": 19},
+    {"id": "marstek-ct002", "sku": "ct002-smart-meter", "handle": "marstek-ct002-smart-meter", "buy_ex": 44},
+    {"id": "marstek-venus-a", "sku": "marstek-venus-a-bat", "handle": "marstek-venus-a-plug-play-batterij-systeem-2-12-kwh-1-2-kw", "buy_ex": 399},
+    {"id": "marstek-venus-a-module", "sku": "marstek-venus-a-los", "handle": "marstek-venus-a-losse-module-2-12-kwh", "buy_ex": 299},
+    {"id": "marstek-venus-d", "sku": "marstek-venus-d-omvormer", "handle": "marstek-venus-d-plug-play-omvormer-module-2-2-kw", "buy_ex": 365},
+    {"id": "marstek-venus-d-module", "sku": "marstek-venus-d-los", "handle": "marstek-venus-d-losse-module-2-56-kwh", "buy_ex": 365},
+    {"id": "marstek-venus-x", "sku": "MARS-VENUS-X", "handle": "marstek-venus-x-thuisbatterij-10-kwh-1-fase", "buy_ex": 1860},
+    {"id": "marstek-venus-g-inv-5", "sku": "MARS-VENUS-G-INV-1-PHASE", "handle": "marstek-venus-g-dc-omvormermodule-5-kw-1-fase", "buy_ex": 720},
+    {"id": "marstek-venus-g-inv-10", "sku": "MARS-VENUS-G-INV-3-PHASE", "handle": "marstek-venus-g-dc-omvormermodule-10-kw-3-fase", "buy_ex": 950},
+    {"id": "marstek-venus-g-bat", "sku": "MARS-VENUS-G-BAT-MOD", "handle": "marstek-venus-g-dc-batterijmodule-5-kwh", "buy_ex": 880},
+    {"id": "marstek-mars-1-plus-inv-6", "sku": "marstek-mars-1-plus-1-fase", "handle": "marstek-mars-i-plus-omvormer-6-kw-1-fase", "buy_ex": 780},
+    {"id": "marstek-mars-1-plus-inv-12", "sku": "marstek-mars-1-plus-3-fase", "handle": "marstek-mars-i-plus-omvormer-12-kw-3-fase", "buy_ex": 1180},
+    {"id": "marstek-mars-1-plus-bat", "sku": "MST-MARS-I-PLUS-5.0KBAT", "handle": "marstek-mars-i-plus-batterijmodule-5-12-kwh-hoogspanning", "buy_ex": 960},
+    {"id": "marstek-smartbox-1f", "sku": "DB63S", "handle": "marstek-smartbox-1-fase-noodstroom", "buy_ex": 185}
+  ]
+}

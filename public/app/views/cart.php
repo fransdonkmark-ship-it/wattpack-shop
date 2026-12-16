@@ -16,7 +16,7 @@ page_head(t('cart_h') . ' · wattpack', '', 'p-cart');
         <tbody>
         <?php foreach ($c['lines'] as $l): $p = $l['p']; ?>
           <tr>
-            <td><a class="cprod" href="<?= u('product/' . $p['id']) ?>"><span class="cthumb"><?= product_img($p, '', 96) ?></span><span><b><?= h(p_name($p)) ?></b><small><?= eur($l['price']) ?></small></span></a></td>
+            <td><a class="cprod" href="<?= u('product/' . $p['id']) ?>"><span class="cthumb"><?= product_img($p, '', 96) ?></span><span><b><?= h(p_name($p)) ?></b><small><?= eur($l['price']) ?></small><?php if (($po = p_preorder($p)) !== null): ?><small class="ppre"><?= h($po) ?></small><?php endif; ?></span></a></td>
             <td><label class="qty"><span class="sr"><?= t('qty') ?></span><input type="number" name="set[<?= h($p['id']) ?>]" value="<?= (int)$l['qty'] ?>" min="0" max="20" data-qtysubmit></label></td>
             <td class="r"><?= eur($l['sum']) ?></td>
             <td><button class="linkbtn" type="submit" name="del" value="<?= h($p['id']) ?>" aria-label="<?= t('remove') ?> <?= h(p_name($p)) ?>">×</button></td>

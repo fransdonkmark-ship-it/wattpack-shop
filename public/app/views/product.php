@@ -66,7 +66,7 @@ require_once dirname(__DIR__) . '/feed.php'; echo product_jsonld($p);
           <button class="btn btn-amber" type="submit"><?= t('add') ?></button>
         </form>
         <ul class="checks">
-          <li class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?> · <?= t('stock', h(p_delivery_txt($p))) ?><?php if (in_stock($p) && ($ex = p_delivery_expect($p)) !== ''): ?><br><b><?= h(t('exp_date', $ex)) ?></b><?php endif; ?></li>
+          <?php if (($po = p_preorder($p)) !== null): ?><li class="instock preorder"><b><?= h($po) ?></b></li><?php else: ?><li class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?> · <?= t('stock', h(p_delivery_txt($p))) ?><?php if (in_stock($p) && ($ex = p_delivery_expect($p)) !== ''): ?><br><b><?= h(t('exp_date', $ex)) ?></b><?php endif; ?></li><?php endif; ?>
           <?php if (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding', 'pakket', 'omvormer'], true) && ($w = p_warranty($p)) !== ''): ?><li><b><?= h($w) ?></b> · <?= t('war_claim') ?></li><?php endif; ?>
           <?php if (!empty(settings()['pickup'])): ?><li><?= t('pickup_ok') ?></li><?php endif; ?>
           <?php if (in_array($p['type'], ['stekker', 'thuis', 'uitbreiding'], true)): ?><li><?= t('deliv_threshold') ?></li><?php endif; ?>

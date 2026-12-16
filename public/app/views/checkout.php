@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $items = [];
         foreach ($c['lines'] as $l) {
             $p = $l['p']; $o = best_offer($p) ?? [];
-            $items[] = ['id' => $p['id'], 'sku_own' => $p['sku_own'] ?? '', 'name' => p_name($p), 'qty' => $l['qty'], 'price' => $l['price'], 'supplier' => $o['supplier'] ?? '', 'sku' => $o['sku'] ?? '',
+            $items[] = ['id' => $p['id'], 'sku_own' => $p['sku_own'] ?? '', 'name' => p_name($p) . (($po = p_preorder($p)) !== null ? ' (' . $po . ')' : ''), 'qty' => $l['qty'], 'price' => $l['price'], 'supplier' => $o['supplier'] ?? '', 'sku' => $o['sku'] ?? '',
                 'buy_ex' => $o['buy_ex'] ?? null, 'smart_delivery' => !empty($o['smart_delivery']), 'supplier_url' => $o['url'] ?? ''];
         }
         $code = order_code();
@@ -111,13 +111,13 @@ page_head(t('co_h') . ' · wattpack', '', 'p-checkout');
     </div>
     <aside class="co-sum">
       <h2 class="h3"><?= t('co_summary') ?></h2>
-      <ul class="sumlist"><?php foreach ($c['lines'] as $l): ?><li><span><?= (int)$l['qty'] ?> × <?= h(p_name($l['p'])) ?></span><b><?= eur($l['sum']) ?></b></li><?php endforeach; ?></ul>
+      <ul class="sumlist"><?php foreach ($c['lines'] as $l): ?><li><span><?= (int)$l['qty'] ?> × <?= h(p_name($l['p'])) ?><?php if (($po = p_preorder($l['p'])) !== null): ?><small class="ppre"><?= h($po) ?></small><?php endif; ?></span><b><?= eur($l['sum']) ?></b></li><?php endforeach; ?></ul>
       <div class="totals">
         <div><span><?= t('shipping') ?></span><span data-shipcost><?= $v['fulfil'] === 'pickup' ? t('co_pickup') : ($c['ship'] > 0 ? eur($c['ship']) : t('free')) ?></span></div>
         <div class="tot"><span><?= t('total') ?></span><span><?= eur($c['total']) ?></span></div>
         <div class="muted small"><span><?= vat_on() ? t('incl_vat') : t('no_vat') ?></span><span><?= vat_on() ? eur($c['vat']) : '' ?></span></div>
       </div>
-      <ul class="checks"><li><?= t('trust_2') ?></li><li><?= t('trust_3') ?></li><li><?= t('stock', h(delivery_txt())) ?></li></ul>
+      <ul class="checks"><li><?= t('trust_2') ?></li><li><?= t('trust_3') ?></li><li><?php $pre = array_filter(array_map(fn($l) => p_preorder($l['p']), $c['lines'])); echo $pre ? h(reset($pre)) : t('stock', h(delivery_txt())); ?></li></ul>
     </aside>
   </div>
 </section>

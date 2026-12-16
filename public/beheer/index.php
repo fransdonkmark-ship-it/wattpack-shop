@@ -118,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $parts = [];
         foreach ((array)($_POST['part'] ?? []) as $i => $pid) { $pid = (string)$pid; $q = max(1, min(10, (int)($_POST['qty'][$i] ?? 1))); if ($pid !== '' && isset($P[$pid]) && !is_pkg($P[$pid])) $parts[] = ['id' => $pid, 'qty' => $q]; }
         if ($name === '' || count($parts) < 2) go('p=pakketten&edit=' . urlencode($id ?: 'new'), 'Geef het pakket een naam en kies minstens twee onderdelen.');
-        $sup = in_array($_POST['supplier'] ?? '', ['apex', 'natec'], true) ? $_POST['supplier'] : 'apex';
+        $sup = isset(suppliers()[$_POST['supplier'] ?? '']) ? (string)$_POST['supplier'] : 'apex';
         $np = fnum($_POST['price'] ?? '');
         if ($id === '' || !isset($P[$id])) {
             $id = 'pakket-' . trim(preg_replace('/[^a-z0-9]+/', '-', mb_strtolower($name)), '-'); $base = $id; $n = 2; while (isset($P[$id])) $id = $base . '-' . $n++;
@@ -286,6 +286,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($row['type'] === 'price' && count($row['products']) > 1) go($back, 'Een vaste actieprijs kan maar voor één product. Kies een percentage voor meer producten.');
         if (action_discount($row)) foreach ($row['products'] as $id) { $bp = base_price($P[$id]); $np = $row['type'] === 'price' ? $row['value'] : ($bp ?? 0) * (1 - $row['value'] / 100);
             if ($bp === null || $np >= $bp) go($back, 'De actieprijs van ' . p_name($P[$id]) . ' is niet lager dan de gewone prijs. Dat mag geen actie heten.'); }
+        if ($i !== null) foreach (['key', 'ref'] as $k) if (isset($A[$i][$k]) && $row['type'] === ($A[$i]['type'] ?? '') && $row['products'] === ($A[$i]['products'] ?? [])) $row[$k] = $A[$i][$k];
         if ($i === null) $A[] = $row; else $A[$i] = $row;
         actions_save($A); go('p=acties', 'Actie opgeslagen.');
     case 'settings':
@@ -418,7 +419,8 @@ case 'producten':
         if ($f === 'hidden' && !empty($x['visible'])) return false;
         if ($f === 'natec' && !natec_price($x)) return false;
         if ($f === 'apex' && !apex_price($x)) return false;
-        if (($f === 'cheap_apex' || $f === 'cheap_natec') && cheapest_supplier($x) !== substr($f, 6)) return false;
+        if ($f === 'solardeals' && !array_filter($x['offers'] ?? [], fn($o) => $o['supplier'] === 'solardeals' && $o['buy_ex'] !== null)) return false;
+        if (in_array($f, ['cheap_apex', 'cheap_natec', 'cheap_solardeals'], true) && cheapest_supplier($x) !== substr($f, 6)) return false;
         return true; });
     uasort($list, fn($a, $b) => [array_search($a['type'], WP_TYPES), $a['brand'], $a['name']] <=> [array_search($b['type'], WP_TYPES), $b['brand'], $b['name']]);
     $brands = array_unique(array_map(fn($x) => $x['brand'], $P)); sort($brands);
@@ -430,7 +432,7 @@ case 'producten':
     foreach (WP_TYPES as $x) echo '<option value="' . $x . '"' . ($t === $x ? ' selected' : '') . '>' . h(t('types_' . $x)) . '</option>';
     echo '</select><select name="b" data-auto><option value="">Alle merken</option>'; foreach ($brands as $x) echo '<option' . ($b === $x ? ' selected' : '') . '>' . h($x) . '</option>';
     echo '</select><select name="f" data-auto><option value="">Alles</option>';
-    foreach (['shop' => 'Zichtbaar in de webshop (te koop)', 'noprice' => 'Zichtbaar zonder prijs', 'nobuy' => 'Zichtbaar zonder inkoopprijs', 'noimg' => 'Zonder foto', 'multi' => 'Bij beide leveranciers', 'hidden' => 'Verborgen', 'natec' => 'Prijs van Natec', 'apex' => 'Prijs van Apex', 'cheap_apex' => 'Goedkoopst bij Apex', 'cheap_natec' => 'Goedkoopst bij Natec'] as $k => $l) echo '<option value="' . $k . '"' . ($f === $k ? ' selected' : '') . '>' . $l . '</option>';
+    foreach (['shop' => 'Zichtbaar in de webshop (te koop)', 'noprice' => 'Zichtbaar zonder prijs', 'nobuy' => 'Zichtbaar zonder inkoopprijs', 'noimg' => 'Zonder foto', 'multi' => 'Bij meer leveranciers', 'hidden' => 'Verborgen', 'natec' => 'Prijs van Natec', 'apex' => 'Prijs van Apex', 'solardeals' => 'Inkoop bij SolarDeals', 'cheap_apex' => 'Goedkoopst bij Apex', 'cheap_natec' => 'Goedkoopst bij Natec', 'cheap_solardeals' => 'Goedkoopst bij SolarDeals'] as $k => $l) echo '<option value="' . $k . '"' . ($f === $k ? ' selected' : '') . '>' . $l . '</option>';
     echo '</select><button class="b">Filter</button></form>';
     $mode = settings()['admin_show'];
     echo '<form method="post">' . $a('quick') . '<input type="hidden" name="mode" value="' . $mode . '"><input type="hidden" name="back" value="' . h($back) . '"><div class="tw"><table class="t"><thead><tr><th>Product</th><th>Verkoopprijs (' . $mode . ')</th><th>Inkoop excl.</th><th>Marge</th><th>Laagste concurrent</th><th title="Zichtbaar op de website">Site</th><th title="In de rekenhulp">Calc</th><th title="Uitgelicht op home">Home</th><th title="Op voorraad">Vrd</th><th title="Bovenaan in de winkel">Top</th></tr></thead><tbody>';
@@ -476,7 +478,7 @@ case 'product':
         echo '<tr' . $cl2 . '><td><span class="sup sup-' . h($o['supplier']) . '">' . h(supplier_name($o['supplier'])) . '</span>' . ($cl2 ? '<br><small><b>' . ($o['supplier'] === $cs ? 'goedkoopst' : 'duurder') . '</b></small>' : '') . (offer_src($o) && $o['supplier'] === 'apex' ? '<br><small class="src-apex">Apex-prijs</small>' : '') . '<br><a href="' . h($o['url']) . '" target="_blank" rel="noopener noreferrer"><small>productpagina ↗</small></a></td>'
             . '<td><input name="sku[' . $i . ']" value="' . h($o['sku']) . '" placeholder="artikelnr. leverancier"><br><small>' . h($o['ref']) . '</small></td>'
             . '<td><input name="buy[' . $i . ']" value="' . ($o['buy_ex'] === null ? '' : number_format((float)$o['buy_ex'], 2, ',', '')) . '" inputmode="decimal" placeholder="€">' . (!empty($o['buy_note']) ? '<br><small>' . h($o['buy_note']) . '</small>' : '') . '</td>'
-            . '<td>' . ($mm === null ? '–' : money($mm)) . '</td><td class="c"><input type="checkbox" name="sd[' . $i . ']" value="1"' . (!empty($o['smart_delivery']) ? ' checked' : '') . '>' . ($o['supplier'] === 'natec' ? '<br><small>Smart Delivery</small>' : '<br><small>dropship € 80</small>') . '</td></tr>';
+            . '<td>' . ($mm === null ? '–' : money($mm)) . '</td><td class="c"><input type="checkbox" name="sd[' . $i . ']" value="1"' . (!empty($o['smart_delivery']) ? ' checked' : '') . '>' . ($o['supplier'] === 'natec' ? '<br><small>Smart Delivery</small>' : '<br><small>' . ($o['supplier'] === 'solardeals' ? 'levering navragen' : 'dropship') . ' € ' . h(number_format((float)(suppliers()[$o['supplier']]['ship_ex'] ?? 80), 0, ',', '.')) . '</small>') . '</td></tr>';
     }
     echo '</tbody></table>';
     if (count($x['offers'] ?? []) > 1) { echo '<label class="inl">Bestel bij <select name="supplier_pref"><option value="">goedkoopste inkoop</option>'; foreach ($x['offers'] as $o) echo '<option value="' . h($o['supplier']) . '"' . (($x['supplier_pref'] ?? '') === $o['supplier'] ? ' selected' : '') . '>' . h(supplier_name($o['supplier'])) . '</option>'; echo '</select></label>'; }
@@ -568,6 +570,8 @@ case 'bestelling':
             echo '<h4>Gegevens voor het drempelleveringsformulier</h4><p class="mut">Kopieer per veld naar <a href="' . h($cfg['form'] ?? 'https://natec.com/drempelleveringen/') . '" target="_blank" rel="noopener noreferrer">natec.com/drempelleveringen ↗</a>. Levering binnen 7 werkdagen, alleen NL. Klant moet thuis zijn; anders extra kosten en de levertijd begint opnieuw.</p><dl class="copy">';
             foreach ($lines as $k => $v) echo '<div><dt>' . h($k) . '</dt><dd><span>' . h($v) . '</span>' . ($v !== '' ? '<button type="button" class="cp" data-copy="' . h($v) . '">kopieer</button>' : '') . '</dd></div>';
             echo '</dl>';
+        } elseif ($sup === 'solardeals') {
+            echo '<h4>Bestelling SolarDeals</h4><p class="mut">Bestel in je partneraccount op <a href="' . h($cfg['order_url'] ?? 'https://solardeals.nl/mijn-account/') . '" target="_blank" rel="noopener noreferrer">solardeals.nl ↗</a>. Of SolarDeals rechtstreeks bij de klant bezorgt, en wat dat kost, staat nog niet vast: vraag het na (085 080 5902). Lukt dat niet, laat het dan naar jouw adres leveren of haal het op in Zwijndrecht. Controleer de levering meteen: schade binnen één dag schriftelijk melden. Pre-orders levert SolarDeals pas als de voorraad binnen is.</p><pre class="copyblock" data-copyblock>' . h($c['name'] . "\n" . $c['street'] . "\n" . $c['postcode'] . ' ' . $c['city'] . "\nTel. " . $c['phone'] . "\n" . ($d['ground'] ? 'Begane grond' : 'Verdieping ' . $d['floor'] . ', lift ' . ($d['lift'] ? 'ja' : 'nee')) . "\nReferentie " . $o['code']) . '</pre><button type="button" class="b b-sm cp" data-copy-pre>Kopieer adresblok</button>';
         } else {
             echo '<h4>Dropship-bestelling Apex</h4><p class="mut">Bestel in je Apex-account met als afleveradres de klant hieronder. Verzendkosten dropship € 80 excl. btw per order. De klant moet op de afleverdatum thuis zijn.</p><pre class="copyblock" data-copyblock>' . h($c['name'] . "\n" . $c['street'] . "\n" . $c['postcode'] . ' ' . $c['city'] . "\nTel. " . $c['phone'] . "\n" . ($d['ground'] ? 'Begane grond' : 'Verdieping ' . $d['floor'] . ', lift ' . ($d['lift'] ? 'ja' : 'nee')) . "\nReferentie " . $o['code']) . '</pre><button type="button" class="b b-sm cp" data-copy-pre>Kopieer adresblok</button>';
         }
@@ -595,7 +599,7 @@ case 'pakketten':
         uasort($opts, fn($m, $n) => [array_search($m['type'], WP_TYPES), $m['brand'], $m['name']] <=> [array_search($n['type'], WP_TYPES), $n['brand'], $n['name']]);
         echo '<form method="post" class="card">' . $a('pkg_save') . '<input type="hidden" name="id" value="' . h($x['id']) . '"><h2>' . ($x['id'] ? 'Pakket wijzigen' : 'Nieuw pakket') . '</h2>';
         echo '<div class="g3"><label>Naam<input name="name" value="' . h($x['name']) . '" required placeholder="bijv. SolarCube Pro 6 + 3 kWh-uitbreiding (9 kWh)"></label><label>Leverancier<select name="supplier">';
-        foreach (['apex' => 'Apex', 'natec' => 'Natec'] as $k => $l) echo '<option value="' . $k . '"' . (($x['supplier_pref'] ?? '') === $k ? ' selected' : '') . '>' . $l . '</option>';
+        foreach (suppliers() as $k => $sx) echo '<option value="' . h($k) . '"' . (($x['supplier_pref'] ?? '') === $k ? ' selected' : '') . '>' . h($sx['name'] ?? $k) . '</option>';
         echo '</select></label><label>Verkoopprijs incl. btw<input name="price" value="' . ($x['price'] !== null ? number_format((float)$x['price'], 2, ',', '') : '') . '" inputmode="decimal"></label></div><fieldset><legend>Onderdelen (het eerste onderdeel bepaalt het merk)</legend>';
         $rows = $x['bundle']; while (count($rows) < 6) $rows[] = ['id' => '', 'qty' => 1];
         foreach ($rows as $i => $b) {

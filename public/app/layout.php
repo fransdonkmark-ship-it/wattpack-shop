@@ -104,6 +104,7 @@ function product_card(array $p): string {
     <span class="pbrand"><?= h($p['brand']) ?> · <?= h(type_label($p['type'])) ?></span>
     <?php if ($p['type'] === 'uitbreiding' && !empty($p['expansion_for']) && ($bp = product($p['expansion_for']))): ?><span class="pfor"><?= t('exp_for', h(p_name($bp))) ?></span><?php endif; ?>
     <h3><a href="<?= u('product/' . $p['id']) ?>"><?= h($p['name']) ?></a></h3>
+    <?php if (($po = p_preorder($p)) !== null): ?><span class="pfor ppre"><?= h($po) ?></span><?php endif; ?>
     <?php if ($cap > 0): ?>
     <div class="capbar" aria-label="<?= num($cap, 2) ?> kWh"><span style="--f:<?= min(100, round($cap / 10 * 100)) ?>%"></span><em><?= num($cap, 2) ?> kWh</em></div>
     <?php endif; ?>
@@ -126,7 +127,7 @@ function product_card(array $p): string {
     <dl class="cspec"><?php foreach ($rows as [$k, $v]): ?><div><dt><?= h($k) ?></dt><dd><?= h($v) ?></dd></div><?php endforeach; ?></dl>
     <?php endif; ?>
     <?= p_badges($p) ?>
-    <p class="pinst"><span class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= in_stock($p) ? t('in_stock') : t('no_stock') ?></span><?php if (!empty($p['installer'])): ?> · <?= t('needs_installer') ?><?php endif; ?></p>
+    <p class="pinst"><span class="<?= in_stock($p) ? 'instock' : 'nostock' ?>"><?= p_preorder($p) !== null ? 'Pre-order' : (in_stock($p) ? t('in_stock') : t('no_stock')) ?></span><?php if (!empty($p['installer'])): ?> · <?= t('needs_installer') ?><?php endif; ?></p>
     <div class="pbuy">
       <?php if ($now !== null): ?>
         <div class="price"><?php if ($ref): ?><s title="<?= t('from_price') ?>"><?= eur($ref) ?></s><?php endif; ?><b><?= eur($now) ?></b><?php if (is_pkg($p) && ($sv = pkg_saving($p))): ?><small class="pkg-save"><?= t('pkg_save', eur($sv)) ?></small><?php endif; ?></div>

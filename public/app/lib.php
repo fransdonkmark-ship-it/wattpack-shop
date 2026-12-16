@@ -15,6 +15,7 @@ require_once __DIR__ . '/market.php';
 require_once __DIR__ . '/packages.php';
 require_once __DIR__ . '/trust.php';
 require_once __DIR__ . '/wwk.php';
+require_once __DIR__ . '/solardeals.php';
 
 /* ---------- opslag ---------- */
 function wp_dir(): string {
@@ -28,7 +29,7 @@ function wp_dir(): string {
             if (!is_file("$c/products.json")) @copy(__DIR__ . '/seed/products.json', "$c/products.json");
             if (!is_file("$c/suppliers.json")) @copy(__DIR__ . '/seed/suppliers.json', "$c/suppliers.json");
             if (!is_file("$c/brands.json")) @copy(__DIR__ . '/seed/brands.json', "$c/brands.json");
-            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); warranty_seed_apply(); brand_remove_apply(); return $d;
+            $d = $c; seed_migrate(); natec_prices_apply(); apex_prices_apply(); price_research_apply(); margin_rule_apply(); market_prices_apply(); margin_rule2_apply(); margin_rule3_apply(); pkg_seed_apply(); warranty_seed_apply(); brand_remove_apply(); solardeals_apply(); return $d;
         }
     }
     http_response_code(500); exit('Gegevensmap niet schrijfbaar.');
@@ -369,6 +370,8 @@ function price_ref(array $p): ?float {
     if ($cur !== null) $low = $cur;
     foreach ($log as $e) { $t = strtotime($e['d']); if ($t > $from && $t < $start) $low = $low === null ? (float)$e['p'] : min($low, (float)$e['p']); }
     if ($low === null) $low = base_price($p);
+    /* nieuw product zonder eerdere verkoopprijs (zoals een pre-order): de actie noemt zelf de gewone prijs */
+    if (isset($a['ref']) && (float)$a['ref'] > 0) $low = (float)$a['ref'];
     $now = price_now($p);
     return ($low !== null && $now !== null && $low > $now + 0.009) ? $low : null;
 }
@@ -523,6 +526,8 @@ function supplier_plan(array $o): array {
             if ($inv > 0) $cost += $cfg['ship_inverter_ex'] ?? 10;
             $pl['ship_ex'] = $cost; $pl['method'] = 'Natec Smart Delivery (drempellevering)';
             $pl['all_sd'] = !array_filter($pl['items'], fn($i) => empty($i['sd']));
+        } elseif ($sup === 'solardeals') {
+            $pl['ship_ex'] = (float)($cfg['ship_ex'] ?? 80); $pl['method'] = 'SolarDeals: bestellen in het partneraccount';
         } else {
             $pl['ship_ex'] = (float)($cfg['ship_ex'] ?? 80); $pl['method'] = 'Apex dropship naar eindklant';
         }
