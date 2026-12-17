@@ -959,6 +959,7 @@ case 'bezoekers':
     $tbl('Landen', $S['countries'], fn($k) => h(country_name($k)), 15, 'bezoekers');
     $tbl('Waar komen ze vandaan', $S['refs'], fn($k) => h($k === '(direct)' ? 'Direct of onbekend' : $k), 15, 'bezoekers');
     $tbl('Apparaat', $S['devices'], fn($k) => h(ucfirst($k)), 5, 'bezoekers');
+    $tbl('Advertentiecampagnes', $S['camps'], fn($k) => h($k), 15, 'aankomsten via een advertentielink');
     echo '</div><p class="mut small">Landen worden bepaald met de vrije IP-landentabel geo-whois-asn-country (CC0). Bij mobiel internet of een VPN kan het land soms afwijken.</p>';
     afoot(); break;
 
