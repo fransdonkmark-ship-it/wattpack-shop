@@ -85,6 +85,17 @@ function stats_track(string $page, string $arg): void {
     flock($fp, LOCK_UN); fclose($fp);
 }
 
+/* Een betaalde bestelling die binnenkwam via een advertentiecampagne (campagnenaam bewaard in de browser van de klant). */
+function stats_order(string $camp, float $total): void {
+    $dir = stats_dir(); $fp = fopen($dir . '/.lock', 'c'); if (!$fp) return; flock($fp, LOCK_EX);
+    $f = $dir . '/' . date('Y-m-d') . '.json';
+    $d = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+    $d['camp_orders'][$camp] = ($d['camp_orders'][$camp] ?? 0) + 1;
+    $d['camp_rev'][$camp] = round(($d['camp_rev'][$camp] ?? 0) + $total, 2);
+    file_put_contents($f . '.tmp', json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); rename($f . '.tmp', $f);
+    flock($fp, LOCK_UN); fclose($fp);
+}
+
 /* Telt de dagen van een periode op. */
 function stats_range(int $days): array {
     $sum = ['views' => 0, 'visitors' => 0, 'daily' => []];
@@ -93,9 +104,9 @@ function stats_range(int $days): array {
         $d = wp_read('stats/' . $day . '.json', []);
         $sum['daily'][$day] = [(int)($d['visitors'] ?? 0), (int)($d['views'] ?? 0)];
         $sum['views'] += (int)($d['views'] ?? 0); $sum['visitors'] += (int)($d['visitors'] ?? 0);
-        foreach (['pages', 'brands', 'products', 'countries', 'devices', 'refs', 'lang', 'camps'] as $g) foreach ($d[$g] ?? [] as $k => $n) $sum[$g][$k] = ($sum[$g][$k] ?? 0) + $n;
+        foreach (['pages', 'brands', 'products', 'countries', 'devices', 'refs', 'lang', 'camps', 'camp_orders', 'camp_rev'] as $g) foreach ($d[$g] ?? [] as $k => $n) $sum[$g][$k] = ($sum[$g][$k] ?? 0) + $n;
     }
-    foreach (['pages', 'brands', 'products', 'countries', 'devices', 'refs', 'lang', 'camps'] as $g) { $sum[$g] = $sum[$g] ?? []; arsort($sum[$g]); }
+    foreach (['pages', 'brands', 'products', 'countries', 'devices', 'refs', 'lang', 'camps', 'camp_orders', 'camp_rev'] as $g) { $sum[$g] = $sum[$g] ?? []; arsort($sum[$g]); }
     return $sum;
 }
 

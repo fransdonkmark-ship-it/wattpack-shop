@@ -38,7 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'items' => $items, 'sub' => $c['sub'], 'ship' => $c['ship'], 'total' => round($c['total'], 2), 'vat' => round($c['vat'], 2), 'vat_mode' => $s['vat_mode'],
             'customer' => ['name' => $v['name'], 'email' => $v['email'], 'phone' => $v['phone'], 'street' => $v['street'], 'postcode' => $v['postcode'], 'city' => $v['city'], 'country' => 'NL'],
             'delivery' => ['ground' => $v['ground'] === '1', 'floor' => $v['floor'], 'lift' => $v['lift'] === '1'], 'note' => mb_substr($v['note'], 0, 1000), 'pickup' => $v['fulfil'] === 'pickup',
-            'mollie_key_mode' => live() ? 'live' : 'test', 'test' => !live()];
+            'mollie_key_mode' => live() ? 'live' : 'test', 'test' => !live(),
+            'camp' => mb_substr(preg_replace('/[^a-z0-9\-_. ·]/u', '', (string)($_POST['camp'] ?? '')), 0, 80)];
         $host = $_SERVER['HTTP_HOST'] ?? '';
         $body = ['amount' => ['currency' => 'EUR', 'value' => number_format($ord['total'], 2, '.', '')], 'description' => 'wattpack ' . $code,
             'redirectUrl' => base_url() . u('bedankt') . '?o=' . $code . '&t=' . $ord['token'], 'locale' => lang() === 'en' ? 'en_US' : 'nl_NL', 'metadata' => ['order' => $code]];

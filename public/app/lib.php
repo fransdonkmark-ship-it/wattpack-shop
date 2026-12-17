@@ -572,6 +572,7 @@ function sync_payment(array &$o): void {
         $o['paid_at'] = date('c'); $o['status'] = 'betaald';
         require_once __DIR__ . '/invoice.php'; invoice_assign($o);
         order_margin($o); mail_order_confirm($o); mail_admin_new($o); wwk_invite($o);
+        if (($o['camp'] ?? '') !== '' && empty($o['test'])) { require_once __DIR__ . '/stats.php'; stats_order((string)$o['camp'], (float)$o['total']); }
     } elseif (in_array($o['pay_status'], ['canceled', 'expired', 'failed'], true) && $o['status'] === 'open') {
         $o['status'] = 'niet_betaald';
     }
