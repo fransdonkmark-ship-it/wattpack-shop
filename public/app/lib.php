@@ -315,7 +315,26 @@ function settings(): array {
     /* contact op de site gaat via het wattpack-adres (wens Mark, 14-12-2026) */
     if (strcasecmp((string)$s['email'], 'info@wattnexus.nl') === 0) $s['email'] = 'info@wattpack.nl';
     if (strcasecmp((string)$s['mail_from'], 'info@wattnexus.nl') === 0) $s['mail_from'] = 'info@wattpack.nl';
+    /* sociale kanalen van Wattpack (Mark, 18-12-2026); in Beheer > Instellingen te overschrijven */
+    if (trim((string)$s['instagram']) === '') $s['instagram'] = 'https://www.instagram.com/wattpack.nl/';
+    if (trim((string)$s['facebook']) === '') $s['facebook'] = 'https://www.facebook.com/profile.php?id=61597443217830';
     return $s;
+}
+/* Facebook- en Instagram-icoon met link, voor de footer. Alleen https-adressen; geen externe scripts. */
+function social_links(): string {
+    $s = settings();
+    $ico = [
+        'facebook' => ['Facebook', '<path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21z"/>'],
+        'instagram' => ['Instagram', '<path d="M12 3c-2.4 0-2.7 0-3.7.1-1 0-1.6.2-2.2.4-.6.2-1.1.6-1.6 1.1S3.7 5.6 3.5 6.1c-.2.6-.4 1.2-.4 2.2C3 9.3 3 9.6 3 12s0 2.7.1 3.7c0 1 .2 1.6.4 2.2.2.6.6 1.1 1.1 1.6s1 .8 1.6 1.1c.6.2 1.2.4 2.2.4 1 .1 1.3.1 3.7.1s2.7 0 3.7-.1c1 0 1.6-.2 2.2-.4.6-.2 1.1-.6 1.6-1.1s.8-1 1.1-1.6c.2-.6.4-1.2.4-2.2.1-1 .1-1.3.1-3.7s0-2.7-.1-3.7c0-1-.2-1.6-.4-2.2-.2-.6-.6-1.1-1.1-1.6s-1-.8-1.6-1.1c-.6-.2-1.2-.4-2.2-.4C14.7 3 14.4 3 12 3zm0 1.6c2.4 0 2.7 0 3.6.1.9 0 1.4.2 1.7.3.4.2.7.4 1 .7.3.3.5.6.7 1 .1.3.3.8.3 1.7.1.9.1 1.2.1 3.6s0 2.7-.1 3.6c0 .9-.2 1.4-.3 1.7-.2.4-.4.7-.7 1-.3.3-.6.5-1 .7-.3.1-.8.3-1.7.3-.9.1-1.2.1-3.6.1s-2.7 0-3.6-.1c-.9 0-1.4-.2-1.7-.3-.4-.2-.7-.4-1-.7-.3-.3-.5-.6-.7-1-.1-.3-.3-.8-.3-1.7-.1-.9-.1-1.2-.1-3.6s0-2.7.1-3.6c0-.9.2-1.4.3-1.7.2-.4.4-.7.7-1 .3-.3.6-.5 1-.7.3-.1.8-.3 1.7-.3.9-.1 1.2-.1 3.6-.1zm0 2.8a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2zM12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm5.9-7.8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0z"/>'],
+    ];
+    $out = '';
+    foreach ($ico as $k => [$name, $path]) {
+        $url = trim((string)($s[$k] ?? ''));
+        if (!preg_match('~^https://~i', $url)) continue;
+        $label = 'Wattpack op ' . $name;
+        $out .= '<a href="' . h($url) . '" target="_blank" rel="noopener" aria-label="' . h($label) . '" title="' . h($label) . '"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">' . $path . '</svg></a>';
+    }
+    return $out !== '' ? '<div class="foot-social">' . $out . '</div>' : '';
 }
 function settings_save(array $s): void { wp_write('settings.json', $s); }
 function vat_on(): bool { return settings()['vat_mode'] !== 'kor'; }
