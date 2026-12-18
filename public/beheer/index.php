@@ -325,6 +325,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         promos_save($L);
         $st = promo_status($r);
         go('p=promoties&id=' . urlencode($r['id']), $msg . ($st === 'zichtbaar' ? ' Hij staat nu op de openingspagina.' : ' Status: ' . $st . '.'));
+    case 'camp_spent': // uitgegeven per campagne bijwerken (overgenomen uit Google Ads en Meta Ads Manager)
+        require_once dirname(__DIR__) . '/app/campaigns.php';
+        $L = campaigns(); $n = 0;
+        foreach ($L as &$c) { $v = fnum($_POST['spent'][$c['id']] ?? ''); if ($v !== null && abs($v - (float)$c['spent']) > 0.004) { $c['spent'] = round(max(0, $v), 2); $c['spent_at'] = date('Y-m-d H:i'); $n++; } } unset($c);
+        campaigns_save($L); go('p=campagnes', $n ? 'Uitgaven bijgewerkt.' : 'Niets veranderd.');
+    case 'camp_save':
+        require_once dirname(__DIR__) . '/app/campaigns.php';
+        $L = campaigns(); $id = (string)($_POST['id'] ?? '');
+        if (($_POST['do'] ?? '') === 'del') { $L = array_values(array_filter($L, fn($c) => $c['id'] !== $id)); campaigns_save($L); go('p=campagnes', 'Campagne verwijderd.'); }
+        $c = ['id' => $id, 'code' => mb_substr(trim((string)($_POST['code'] ?? '')), 0, 12), 'platform' => isset(camp_platforms()[$_POST['platform'] ?? '']) ? (string)$_POST['platform'] : 'google',
+            'name' => mb_substr(trim((string)($_POST['name'] ?? '')), 0, 120), 'budget' => round(max(0, fnum($_POST['budget'] ?? '') ?? 0), 2), 'spent' => round(max(0, fnum($_POST['spent'] ?? '') ?? 0), 2),
+            'match' => mb_substr(trim(preg_replace('/\s*,\s*/', ', ', strtolower((string)($_POST['match'] ?? '')))), 0, 200), 'note' => mb_substr(trim((string)($_POST['note'] ?? '')), 0, 300), 'paused' => !empty($_POST['paused'])];
+        foreach (['start', 'end'] as $k) { $d = (string)($_POST[$k] ?? ''); $c[$k] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? $d : ''; }
+        if ($c['name'] === '') go('p=campagnes&id=' . urlencode($id ?: 'new'), 'Geef de campagne een naam.');
+        if ($c['start'] !== '' && $c['end'] !== '' && $c['end'] < $c['start']) go('p=campagnes&id=' . urlencode($id ?: 'new'), 'De einddatum ligt voor de startdatum.');
+        $old = null; foreach ($L as $o) if ($o['id'] === $id) $old = $o;
+        $c['spent_at'] = $old ? (abs((float)$old['spent'] - $c['spent']) < 0.005 ? (string)($old['spent_at'] ?? '') : date('Y-m-d H:i')) : ($c['spent'] > 0 ? date('Y-m-d H:i') : '');
+        if (!$old) { $c['id'] = 'c-' . bin2hex(random_bytes(4)); $L[] = $c; } else foreach ($L as $i => $o) if ($o['id'] === $id) $L[$i] = $c;
+        campaigns_save($L); go('p=campagnes', 'Campagne ' . ($c['code'] !== '' ? $c['code'] . ' ' : '') . 'opgeslagen.');
     case 'settings':
         $chg = [];
         foreach (['company', 'owner', 'kvk', 'btw_nr', 'address', 'postcode_city', 'phone', 'whatsapp', 'hours', 'email', 'iban', 'delivery_days', 'mail_from', 'admin_email', 'instagram', 'facebook', 'review_name', 'review_url', 'review_score', 'review_count'] as $k) if (isset($_POST[$k])) $chg[$k] = trim((string)$_POST[$k]);
@@ -412,6 +431,7 @@ function amenu(): array {
             'acties' => ['Acties', 'Kortingen en de actiepagina'],
             'posters' => ['Posters', 'Beelden voor Instagram en Facebook'],
             'nieuwsbrief' => ['Nieuwsbrief', 'Aanmeldingen en export voor je mailprogramma'],
+            'campagnes' => ['Campagnes', 'Google en Meta bij elkaar: budget, uitgaven en resultaat'],
             'bezoekers' => ['Bezoekers', 'Hoeveel mensen komen er en wat bekijken ze'],
         ]],
         'instellingen' => ['Instellingen', ['instellingen' => ['Instellingen', 'Bedrijf, betalen, mail en keurmerk']]],
@@ -469,6 +489,8 @@ case 'dash':
     echo '<a class="tile" href="?p=producten&f=noprice"><b>' . count($noPrice) . '</b>batterijen zichtbaar zonder prijs</a>';
     echo '<a class="tile" href="?p=producten&f=nobuy"><b>' . count($noBuy) . '</b>met prijs maar zonder inkoopprijs</a>';
     echo '<a class="tile" href="?p=producten&f=noimg"><b>' . count($imgs) . '</b>zichtbaar zonder foto</a>';
+    require_once dirname(__DIR__) . '/app/campaigns.php'; $CO = camp_overview()['total'];
+    echo '<a class="tile" href="?p=campagnes"><b>' . number_format($CO['visits'], 0, ',', '.') . '</b>bezoeken via Google en Meta · € ' . number_format($CO['spent'], 0, ',', '.') . ' van € ' . number_format($CO['budget'], 0, ',', '.') . ' uitgegeven →</a>';
     echo '</div>';
     /* omzetteller en marge: alleen echte (niet-test) betaalde bestellingen; marge wordt per bestelling vastgelegd */
     $real = array_filter($paid, fn($o) => empty($o['test'])); $tot = ['n' => 0, 'inc' => 0.0, 'rev' => 0.0, 'm' => 0.0]; $mon = []; $thisM = date('Y-m'); $inc = 0;
@@ -931,10 +953,77 @@ case 'export':
     }
     afoot(); break;
 
+case 'campagnes':
+    require_once dirname(__DIR__) . '/app/campaigns.php';
+    ahead('Campagnes'); $O = camp_overview(); $PL = camp_platforms(); $edit = $_GET['id'] ?? null;
+    $eur = fn($x) => '€ ' . number_format((float)$x, 2, ',', '.');
+    $per = fn($cost, $n) => $n > 0 && $cost > 0 ? $eur($cost / $n) : '–';
+    $roas = fn($rev, $cost) => $cost > 0 ? number_format($rev / $cost, 1, ',', '') . '×' : '–';
+    $dt = fn($d) => $d === '' ? '…' : date('j-n-Y', strtotime($d));
+    $T = $O['total'];
+    echo '<div class="hd"><h1>Campagnes <small>Google en Meta bij elkaar</small></h1><a class="b b-amb" href="?p=campagnes&id=new">Campagne toevoegen</a></div>';
+    echo '<p class="mut">Budget en uitgaven vul je hier zelf in (overnemen uit Google Ads en Meta Ads Manager). Bezoeken, bestellingen en omzet meet de webshop zelf, zonder cookies en zonder code van Google of Meta op de site. Gemeten vanaf ' . h($dt($O['from'])) . '.</p>';
+    echo '<p class="camp-links">'
+        . '<a class="b b-sm" href="https://ads.google.com/aw/campaigns" target="_blank" rel="noopener noreferrer">Google Ads ↗</a> '
+        . '<a class="b b-sm" href="https://merchants.google.com/" target="_blank" rel="noopener noreferrer">Google Merchant Center ↗</a> '
+        . '<a class="b b-sm" href="https://adsmanager.facebook.com/adsmanager/manage/campaigns" target="_blank" rel="noopener noreferrer">Meta Ads Manager ↗</a> '
+        . '<a class="b b-sm" href="https://business.facebook.com/latest/insights/" target="_blank" rel="noopener noreferrer">Meta Business Suite: statistieken Facebook en Instagram ↗</a> '
+        . '<a class="b b-sm" href="?p=bezoekers">Bezoekers op de webshop</a></p>';
+    echo '<div class="tiles">'
+        . '<div class="tile"><b>' . $eur($T['spent']) . '</b>uitgegeven van ' . $eur($T['budget']) . ' budget</div>'
+        . '<div class="tile"><b>' . number_format($T['visits'], 0, ',', '.') . '</b>bezoeken via advertenties</div>'
+        . '<div class="tile"><b>' . $T['orders'] . '</b>bestelling' . ($T['orders'] === 1 ? '' : 'en') . ' via advertenties · ' . $eur($T['rev']) . '</div>'
+        . '<div class="tile"><b>' . $per($T['spent'], $T['visits']) . '</b>kosten per bezoek</div></div>';
+    /* per platform */
+    echo '<h2>Per platform</h2><div class="tw"><table class="t"><thead><tr><th>Platform</th><th class="r">Budget</th><th class="r">Uitgegeven</th><th class="r">Bezoeken</th><th class="r">Kosten per bezoek</th><th class="r">Bestellingen</th><th class="r">Omzet</th><th class="r">Omzet per € advertentie</th><th></th></tr></thead><tbody>';
+    foreach ($O['platforms'] as $k => $r) {
+        if ($k === 'overig' && !$r['visits'] && !$r['orders'] && !$r['n']) continue;
+        echo '<tr><td><b>' . h($PL[$k][0] ?? 'Overig') . '</b></td><td class="r nw">' . $eur($r['budget']) . '</td><td class="r nw">' . $eur($r['spent']) . '</td><td class="r nw">' . $r['visits'] . '</td><td class="r nw">' . $per($r['spent'], $r['visits']) . '</td><td class="r nw">' . $r['orders'] . '</td><td class="r nw">' . $eur($r['rev']) . '</td><td class="r nw">' . $roas($r['rev'], $r['spent']) . '</td><td class="nw">' . (isset($PL[$k]) ? '<a href="' . h($PL[$k][1]) . '" target="_blank" rel="noopener noreferrer">open ↗</a>' : '') . '</td></tr>';
+    }
+    echo '</tbody></table></div>';
+    /* per campagne, met uitgaven direct aan te passen */
+    echo '<h2>Per campagne</h2>';
+    if (!$O['list']) echo '<p class="mut">Nog geen campagnes. Voeg er een toe met de knop bovenaan.</p>';
+    else {
+        echo '<form method="post">' . $a('camp_spent') . '<div class="tw"><table class="t camp"><thead><tr><th>Campagne</th><th>Periode</th><th>Status</th><th class="r">Budget</th><th>Uitgegeven</th><th>Verbruik</th><th class="r">Bezoeken</th><th class="r">Per bezoek</th><th class="r">Bestellingen</th><th class="r">Omzet</th><th></th></tr></thead><tbody>';
+        foreach ($O['list'] as $c) {
+            $sh = (float)$c['budget'] > 0 ? min(1.0, (float)$c['spent'] / (float)$c['budget']) : 0.0;
+            $warn = $c['status'] === 'loopt' && $sh > $c['tshare'] + 0.2;
+            echo '<tr' . (in_array($c['status'], ['afgelopen', 'gepauzeerd'], true) ? ' class="dim"' : '') . '><td><span class="camp-pf camp-' . h($c['platform']) . '">' . h($c['platform'] === 'meta' ? 'Meta' : 'Google') . '</span> <b>' . h(trim($c['code'] . ' ' . $c['name'])) . '</b>'
+                . ($c['note'] !== '' ? '<br><small class="mut">' . h($c['note']) . '</small>' : '')
+                . '<br><small class="mut">Meet: ' . ($c['names'] ? h(implode(', ', $c['names'])) : ($c['match'] !== '' ? 'nog geen bezoeken met „' . h($c['match']) . '”' : 'niets gekoppeld')) . '</small></td>'
+                . '<td class="nw">' . h($dt($c['start'])) . ' – ' . h($dt($c['end'])) . '</td><td><span class="camp-st camp-st-' . h($c['status']) . '">' . h($c['status']) . '</span></td>'
+                . '<td class="r nw">' . $eur($c['budget']) . '</td>'
+                . '<td class="nw"><input class="camp-in" name="spent[' . h($c['id']) . ']" value="' . h(number_format((float)$c['spent'], 2, ',', '')) . '" inputmode="decimal" aria-label="Uitgegeven ' . h($c['code']) . '">' . ($c['spent_at'] !== '' ? '<br><small class="mut">bijgewerkt ' . h(date('j-n H:i', strtotime($c['spent_at']))) . '</small>' : '') . '</td>'
+                . '<td class="nw"><div class="camp-bar" title="' . round($sh * 100) . '% van het budget, ' . round($c['tshare'] * 100) . '% van de looptijd"><i style="width:' . round($sh * 100) . '%"' . ($warn ? ' class="hot"' : '') . '></i><s style="left:' . round($c['tshare'] * 100) . '%"></s></div><small class="mut">' . round($sh * 100) . '% budget · ' . round($c['tshare'] * 100) . '% tijd</small></td>'
+                . '<td class="r nw">' . $c['visits'] . '</td><td class="r nw">' . $per((float)$c['spent'], $c['visits']) . '</td><td class="r nw">' . $c['orders'] . '</td><td class="r nw">' . $eur($c['rev']) . '</td>'
+                . '<td class="nw"><a href="?p=campagnes&id=' . h(rawurlencode($c['id'])) . '">bewerk</a></td></tr>';
+        }
+        echo '</tbody></table></div><p><button class="b b-amb">Uitgaven opslaan</button> <small class="mut">Het streepje in de balk is hoe ver de looptijd is. Loopt het budget ver voor op de tijd, dan kleurt de balk rood.</small></p></form>';
+    }
+    if ($O['loose']) {
+        echo '<section class="card"><h2>Gemeten, maar aan geen campagne gekoppeld</h2><table class="t"><thead><tr><th>Gemeten als</th><th>Platform</th><th class="r">Bezoeken</th><th class="r">Bestellingen</th><th class="r">Omzet</th></tr></thead><tbody>';
+        foreach ($O['loose'] as $nm => $r) echo '<tr><td>' . h((string)$nm) . '</td><td>' . h($PL[$r['platform']][0] ?? 'Overig') . '</td><td class="r">' . $r['visits'] . '</td><td class="r">' . $r['orders'] . '</td><td class="r nw">' . $eur($r['rev']) . '</td></tr>';
+        echo '</tbody></table><p class="mut small">Deze tellen wel mee per platform. <b>google · advertentie</b> is een klik op een Google-advertentie zonder campagnenaam in de link: dan weet de webshop niet of het G1 of G2 was. Zet in Google Ads per campagne bij <i>Achtervoegsel definitieve URL</i> bijvoorbeeld <code>utm_source=google&amp;utm_campaign=g1-shopping</code>, dan komt hij hier vanzelf bij de goede campagne.</p></section>';
+    }
+    if ($edit !== null) {
+        $c = null; foreach ($O['list'] as $o) if ($o['id'] === $edit) $c = $o;
+        $c ??= ['id' => '', 'code' => '', 'platform' => 'meta', 'name' => '', 'start' => date('Y-m-d'), 'end' => '', 'budget' => 0, 'spent' => 0, 'match' => '', 'note' => '', 'paused' => false];
+        echo '<form method="post" class="card" id="campform">' . $a('camp_save') . '<input type="hidden" name="id" value="' . h($c['id']) . '"><h2>' . ($c['id'] === '' ? 'Nieuwe campagne' : 'Campagne bewerken') . '</h2>';
+        echo '<div class="g3"><label>Platform<select name="platform">'; foreach ($PL as $k => [$l]) echo '<option value="' . $k . '"' . ($c['platform'] === $k ? ' selected' : '') . '>' . h($l) . '</option>'; echo '</select></label>';
+        echo '<label>Code<input name="code" value="' . h($c['code']) . '" maxlength="12" placeholder="bijv. M0"></label><label>Naam<input name="name" value="' . h($c['name']) . '" maxlength="120" required></label></div>';
+        echo '<div class="g3"><label>Start<input type="date" name="start" value="' . h($c['start']) . '"></label><label>Einde<input type="date" name="end" value="' . h($c['end']) . '"></label><label>Budget (totaal)<input name="budget" value="' . h(number_format((float)$c['budget'], 2, ',', '')) . '" inputmode="decimal"></label></div>';
+        echo '<div class="g3"><label>Uitgegeven tot nu<input name="spent" value="' . h(number_format((float)$c['spent'], 2, ',', '')) . '" inputmode="decimal"></label><label>Meet bezoeken met<input name="match" value="' . h($c['match']) . '" maxlength="200" placeholder="bijv. m0, kerst"><small class="mut">Stukje van de campagnenaam in de link (utm_campaign). Meerdere met komma\'s.</small></label><label class="ck"><input type="checkbox" name="paused" value="1"' . (!empty($c['paused']) ? ' checked' : '') . '> Gepauzeerd</label></div>';
+        echo '<label>Notitie<input name="note" value="' . h($c['note']) . '" maxlength="300"></label>';
+        echo '<p><button class="b b-amb">Opslaan</button> <a class="b" href="?p=campagnes">Annuleren</a>' . ($c['id'] !== '' ? ' <button class="b" name="do" value="del" data-confirm="Campagne uit het overzicht verwijderen? In Google of Meta verandert er niets." formnovalidate>Verwijderen</button>' : '') . '</p></form>';
+    }
+    echo '<div class="card tips"><h2>Zo houd je het bij</h2><ul><li>Neem één of twee keer per week het bedrag over dat Google Ads en Meta Ads Manager bij <i>Kosten</i> of <i>Besteed bedrag</i> tonen. Meer is niet nodig: de budgetten zijn harde limieten.</li><li>Geef elke advertentielink een campagnenaam mee, bijvoorbeeld <code>?utm_source=facebook&amp;utm_campaign=m1-verkeer</code>. Dan zie je hier per campagne wat hij oplevert.</li><li>Bestellingen tellen mee als ze binnen 30 dagen na de klik betaald zijn, in dezelfde browser. Wie op de telefoon klikt en later op de computer bestelt, zie je dus niet: de echte opbrengst is meestal iets hoger.</li></ul></div>';
+    afoot(); break;
+
 case 'bezoekers':
     require_once dirname(__DIR__) . '/app/stats.php';
     ahead('Bezoekers'); $days = in_array((int)($_GET['d'] ?? 30), [1, 7, 30, 90, 365], true) ? (int)($_GET['d'] ?? 30) : 30; $S = stats_range($days);
-    echo '<h1>Bezoekers</h1><p class="mut">Geteld zonder cookies en zonder IP-adressen op te slaan. Zoekmachines, bots en jijzelf (ingelogd in beheer) tellen niet mee. Een bezoeker telt één keer per dag.</p>';
+    echo '<div class="hd"><h1>Bezoekers</h1><a class="b" href="?p=campagnes">Campagnes Google en Meta →</a></div><p class="mut">Geteld zonder cookies en zonder IP-adressen op te slaan. Zoekmachines, bots en jijzelf (ingelogd in beheer) tellen niet mee. Een bezoeker telt één keer per dag.</p>';
     echo '<p class="per">'; foreach ([1 => 'Vandaag', 7 => '7 dagen', 30 => '30 dagen', 90 => '90 dagen', 365 => 'Jaar'] as $k => $l) echo '<a class="b b-sm' . ($k === $days ? ' b-amb' : '') . '" href="?p=bezoekers&d=' . $k . '">' . $l . '</a> '; echo '</p>';
     echo '<div class="tiles"><div class="tile"><b>' . number_format($S['visitors'], 0, ',', '.') . '</b>bezoekers</div><div class="tile"><b>' . number_format($S['views'], 0, ',', '.') . '</b>paginaweergaven</div><div class="tile"><b>' . ($S['visitors'] ? number_format($S['views'] / $S['visitors'], 1, ',', '.') : '0') . '</b>pagina\'s per bezoeker</div></div>';
     if ($days > 1) {
@@ -959,6 +1048,15 @@ case 'bezoekers':
     $tbl('Landen', $S['countries'], fn($k) => h(country_name($k)), 15, 'bezoekers');
     $tbl('Waar komen ze vandaan', $S['refs'], fn($k) => h($k === '(direct)' ? 'Direct of onbekend' : $k), 15, 'bezoekers');
     $tbl('Apparaat', $S['devices'], fn($k) => h(ucfirst($k)), 5, 'bezoekers');
+    echo '<section class="card"><h2>Advertentiecampagnes</h2>';
+    if (!$S['camps'] && !$S['camp_orders']) echo '<p class="mut">Nog geen gegevens.</p>';
+    else {
+        echo '<table class="t"><thead><tr><th>Campagne</th><th class="r">Bezoeken</th><th class="r">Bestellingen</th><th class="r">Omzet</th></tr></thead><tbody>';
+        foreach (array_unique(array_merge(array_keys($S['camps']), array_keys($S['camp_orders']))) as $k)
+            echo '<tr><td>' . h((string)$k) . '</td><td class="r nw">' . (int)($S['camps'][$k] ?? 0) . '</td><td class="r nw">' . (int)($S['camp_orders'][$k] ?? 0) . '</td><td class="r nw">€ ' . number_format((float)($S['camp_rev'][$k] ?? 0), 2, ',', '.') . '</td></tr>';
+        echo '</tbody></table>';
+    }
+    echo '<p class="mut small">Bezoeken: aankomsten via een advertentielink. Bestellingen en omzet: betaalde bestellingen (incl. btw) binnen 30 dagen na die klik, in dezelfde browser.</p></section>';
     echo '</div><p class="mut small">Landen worden bepaald met de vrije IP-landentabel geo-whois-asn-country (CC0). Bij mobiel internet of een VPN kan het land soms afwijken.</p>';
     afoot(); break;
 

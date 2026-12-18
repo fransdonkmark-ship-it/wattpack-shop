@@ -128,15 +128,17 @@ function legal_page(string $page): void {
                  : ['Modelformulier voor herroeping', "<p class=\"lead\">Wil je per e-mail of post afzien van je aankoop? Dan mag je dit formulier gebruiken. Online gaat sneller: gebruik het <a href=\"" . u('herroeping') . "#retour\">herroepingsformulier op onze site</a>.</p><p><a class=\"btn btn-amber\" href=\"$pdf\" download>Download als PDF</a></p>" . modelform_html(false) . "<p>Stuur het ingevulde formulier naar $mail of per post naar het retouradres op de <a href=\"" . u('herroeping') . "\">herroepingspagina</a>.</p>"];
         break;
     case 'cookies':
-        $T = $en ? ['Cookies', "<p class=\"lead\">wattpack uses no tracking cookies, no analytics and no advertising cookies. That is why we do not ask for permission.</p>
+        $T = $en ? ['Cookies', "<p class=\"lead\">wattpack uses no tracking cookies and no advertising cookies, and shares nothing with Google, Meta or anyone else. That is why we do not ask for permission.</p>
 <table class=\"ctable\"><thead><tr><th>Name</th><th>Purpose</th><th>Lifetime</th></tr></thead><tbody>
 <tr><td>wp_sess</td><td>Keeps your cart and protects forms (functional, necessary)</td><td>until you close the browser</td></tr>
-<tr><td>wp_cookie_ok</td><td>Remembers that you closed the cookie notice (stored in your browser)</td><td>1 year</td></tr></tbody></table>
+<tr><td>wp_cookie_ok</td><td>Remembers that you closed the cookie notice (stored in your browser)</td><td>1 year</td></tr>
+<tr><td>wp_camp</td><td>Only if you arrive through one of our ads: the name of that campaign, so we can count which ad leads to orders. Nothing about you, not shared with anyone (stored in your browser)</td><td>30 days</td></tr></tbody></table>
 <p>Fonts and images are served from our own server. Only during payment you go to Mollie, which has its own <a href=\"https://www.mollie.com/privacy\" rel=\"noopener\">privacy and cookie policy</a>.</p>"]
-        : ['Cookies', "<p class=\"lead\">wattpack gebruikt geen trackingcookies, geen analysecookies en geen advertentiecookies. Daarom vragen we ook geen toestemming.</p>
+        : ['Cookies', "<p class=\"lead\">wattpack gebruikt geen trackingcookies en geen advertentiecookies, en deelt niets met Google, Meta of andere partijen. Daarom vragen we ook geen toestemming.</p>
 <table class=\"ctable\"><thead><tr><th>Naam</th><th>Doel</th><th>Bewaartijd</th></tr></thead><tbody>
 <tr><td>wp_sess</td><td>Onthoudt je winkelmand en beveiligt formulieren (functioneel, noodzakelijk)</td><td>tot je de browser sluit</td></tr>
-<tr><td>wp_cookie_ok</td><td>Onthoudt dat je de cookiemelding hebt gesloten (opgeslagen in je browser)</td><td>1 jaar</td></tr></tbody></table>
+<tr><td>wp_cookie_ok</td><td>Onthoudt dat je de cookiemelding hebt gesloten (opgeslagen in je browser)</td><td>1 jaar</td></tr>
+<tr><td>wp_camp</td><td>Alleen als je via een advertentie van ons binnenkomt: de naam van die campagne, zodat wij kunnen tellen welke advertentie tot bestellingen leidt. Niets over jou, niet gedeeld met anderen (opgeslagen in je browser)</td><td>30 dagen</td></tr></tbody></table>
 <p>Lettertypes en afbeeldingen komen van onze eigen server. Alleen tijdens het betalen ga je naar Mollie, dat een eigen <a href=\"https://www.mollie.com/nl/privacy\" rel=\"noopener\">privacy- en cookiebeleid</a> heeft.</p>"];
         break;
     }
