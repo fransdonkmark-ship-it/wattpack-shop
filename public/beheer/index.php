@@ -959,6 +959,15 @@ case 'bezoekers':
     $tbl('Landen', $S['countries'], fn($k) => h(country_name($k)), 15, 'bezoekers');
     $tbl('Waar komen ze vandaan', $S['refs'], fn($k) => h($k === '(direct)' ? 'Direct of onbekend' : $k), 15, 'bezoekers');
     $tbl('Apparaat', $S['devices'], fn($k) => h(ucfirst($k)), 5, 'bezoekers');
+    echo '<section class="card"><h2>Advertentiecampagnes</h2>';
+    if (!$S['camps'] && !$S['camp_orders']) echo '<p class="mut">Nog geen gegevens.</p>';
+    else {
+        echo '<table class="t"><thead><tr><th>Campagne</th><th class="r">Bezoeken</th><th class="r">Bestellingen</th><th class="r">Omzet</th></tr></thead><tbody>';
+        foreach (array_unique(array_merge(array_keys($S['camps']), array_keys($S['camp_orders']))) as $k)
+            echo '<tr><td>' . h((string)$k) . '</td><td class="r nw">' . (int)($S['camps'][$k] ?? 0) . '</td><td class="r nw">' . (int)($S['camp_orders'][$k] ?? 0) . '</td><td class="r nw">€ ' . number_format((float)($S['camp_rev'][$k] ?? 0), 2, ',', '.') . '</td></tr>';
+        echo '</tbody></table>';
+    }
+    echo '<p class="mut small">Bezoeken: aankomsten via een advertentielink. Bestellingen en omzet: betaalde bestellingen (incl. btw) binnen 30 dagen na die klik, in dezelfde browser.</p></section>';
     echo '</div><p class="mut small">Landen worden bepaald met de vrije IP-landentabel geo-whois-asn-country (CC0). Bij mobiel internet of een VPN kan het land soms afwijken.</p>';
     afoot(); break;
 

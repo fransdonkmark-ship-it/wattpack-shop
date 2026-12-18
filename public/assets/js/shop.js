@@ -74,6 +74,18 @@
     ful.forEach(function (r) { r.addEventListener('change', fsync); }); fsync();
   }
 
+  /* advertentiecampagne: bewaart 30 dagen alleen de campagnenaam (bijv. "google · advertentie") in deze browser,
+     zodat de winkel kan tellen welke campagne bestellingen oplevert. Geen bezoekersgegevens, niets naar derden. */
+  try {
+    var qs = new URLSearchParams(location.search), clean = function (x) { return String(x || '').toLowerCase().replace(/[^a-z0-9\-_.]/g, ''); };
+    var cc = clean(qs.get('utm_campaign')), cs = clean(qs.get('utm_source')), lab = '';
+    if (cc) lab = (cs ? cs + ' · ' : '') + cc; else if (qs.get('gclid') || qs.get('gbraid') || qs.get('wbraid')) lab = 'google · advertentie';
+    if (lab) localStorage.setItem('wp_camp', JSON.stringify({ c: lab.slice(0, 80), t: Date.now() }));
+    var cf = $('form.coform'), cv = JSON.parse(localStorage.getItem('wp_camp') || 'null');
+    if (cv && Date.now() - cv.t > 30 * 864e5) { localStorage.removeItem('wp_camp'); cv = null; }
+    if (cf && cv) { var hi = document.createElement('input'); hi.type = 'hidden'; hi.name = 'camp'; hi.value = cv.c; cf.appendChild(hi); }
+  } catch (e) {}
+
   /* cookiemelding: alleen informatief, er zijn geen tracking-cookies */
   var ck = $('#ckbar');
   try {

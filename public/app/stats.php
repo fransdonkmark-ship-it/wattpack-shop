@@ -64,6 +64,12 @@ function stats_track(string $page, string $arg): void {
     if ($page === 'kennis' || $page === 'product' || $page === 'merk' || $page === '' || preg_match('/^[a-z0-9\-]+$/', $page)) $inc('pages', mb_substr($path, 0, 120));
     if ($page === 'merk') { $b = brand_by_slug($arg); if ($b) $inc('brands', $b); }
     if ($page === 'product') { $p = product($arg); if ($p) { $inc('products', (string)$p['id']); if (!empty($p['brand'])) $inc('brands', (string)$p['brand']); } }
+    /* Advertentiecampagnes: een bezoek dat binnenkomt via een link met utm_campaign (of Googles gclid) telt als
+       één aankomst uit die campagne. Alleen de campagnenaam wordt geteld, niets over de bezoeker. */
+    $camp = preg_replace('/[^a-z0-9\-_.]/', '', strtolower((string)($_GET['utm_campaign'] ?? '')));
+    $src = preg_replace('/[^a-z0-9\-_.]/', '', strtolower((string)($_GET['utm_source'] ?? '')));
+    if ($camp !== '') $inc('camps', mb_substr(($src !== '' ? $src . ' · ' : '') . $camp, 0, 80));
+    elseif (isset($_GET['gclid']) || isset($_GET['gbraid']) || isset($_GET['wbraid'])) $inc('camps', 'google · advertentie');
     if ($new) {
         $d['visitors'] = ($d['visitors'] ?? 0) + 1;
         $inc('countries', geo_country(ip()) ?: '??');
@@ -74,7 +80,18 @@ function stats_track(string $page, string $arg): void {
         $own = ['wattpack.nl', 'wattpack.eu', 'deepskyblue-panther-977781.hostingersite.com'];
         $inc('refs', $ref === '' || in_array($ref, $own, true) ? '(direct)' : mb_substr($ref, 0, 80));
     }
-    foreach (['pages' => 300, 'refs' => 200, 'products' => 300] as $g => $max) if (isset($d[$g]) && count($d[$g]) > $max) { arsort($d[$g]); $d[$g] = array_slice($d[$g], 0, $max, true); }
+    foreach (['pages' => 300, 'refs' => 200, 'products' => 300, 'camps' => 100] as $g => $max) if (isset($d[$g]) && count($d[$g]) > $max) { arsort($d[$g]); $d[$g] = array_slice($d[$g], 0, $max, true); }
+    file_put_contents($f . '.tmp', json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); rename($f . '.tmp', $f);
+    flock($fp, LOCK_UN); fclose($fp);
+}
+
+/* Een betaalde bestelling die binnenkwam via een advertentiecampagne (campagnenaam bewaard in de browser van de klant). */
+function stats_order(string $camp, float $total): void {
+    $dir = stats_dir(); $fp = fopen($dir . '/.lock', 'c'); if (!$fp) return; flock($fp, LOCK_EX);
+    $f = $dir . '/' . date('Y-m-d') . '.json';
+    $d = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+    $d['camp_orders'][$camp] = ($d['camp_orders'][$camp] ?? 0) + 1;
+    $d['camp_rev'][$camp] = round(($d['camp_rev'][$camp] ?? 0) + $total, 2);
     file_put_contents($f . '.tmp', json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); rename($f . '.tmp', $f);
     flock($fp, LOCK_UN); fclose($fp);
 }
@@ -87,9 +104,9 @@ function stats_range(int $days): array {
         $d = wp_read('stats/' . $day . '.json', []);
         $sum['daily'][$day] = [(int)($d['visitors'] ?? 0), (int)($d['views'] ?? 0)];
         $sum['views'] += (int)($d['views'] ?? 0); $sum['visitors'] += (int)($d['visitors'] ?? 0);
-        foreach (['pages', 'brands', 'products', 'countries', 'devices', 'refs', 'lang'] as $g) foreach ($d[$g] ?? [] as $k => $n) $sum[$g][$k] = ($sum[$g][$k] ?? 0) + $n;
+        foreach (['pages', 'brands', 'products', 'countries', 'devices', 'refs', 'lang', 'camps', 'camp_orders', 'camp_rev'] as $g) foreach ($d[$g] ?? [] as $k => $n) $sum[$g][$k] = ($sum[$g][$k] ?? 0) + $n;
     }
-    foreach (['pages', 'brands', 'products', 'countries', 'devices', 'refs', 'lang'] as $g) { $sum[$g] = $sum[$g] ?? []; arsort($sum[$g]); }
+    foreach (['pages', 'brands', 'products', 'countries', 'devices', 'refs', 'lang', 'camps', 'camp_orders', 'camp_rev'] as $g) { $sum[$g] = $sum[$g] ?? []; arsort($sum[$g]); }
     return $sum;
 }
 
