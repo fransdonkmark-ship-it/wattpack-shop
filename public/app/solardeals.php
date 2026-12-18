@@ -8,13 +8,14 @@ declare(strict_types=1);
 if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'solardeals.php') { http_response_code(404); exit; }
 
 const WP_SOLARDEALS = '2026-12-16-solardeals-marstek';
+const WP_SOLARDEALS_SHIP = '2026-12-18-solardeals-bezorgkosten';
+const SD_DROPSHIP = 'Bezorgkosten SolarDeals: € 80 excl. btw per levering (definitief, 18-12-2026). Levering vanaf het magazijn in Zwijndrecht, bij voorraad 24 tot 48 uur; afhalen in het magazijn is gratis. Schade of tekorten binnen één dag na levering schriftelijk melden. Retour alleen na toestemming en ongeopend.';
 
-/* Gegevens van SolarDeals voor beheer. Verzendkosten naar de klant staan niet op hun site:
-   tot het bekend is rekent de marge met € 80 excl. btw per order, net als bij Apex. */
+/* Gegevens van SolarDeals voor beheer. Bezorgkosten: € 80 excl. btw per levering, definitief (Mark, 18-12-2026). */
 function solardeals_supplier(): array {
     return ['name' => 'SolarDeals B.V.', 'address' => 'Fruiteniersstraat 16, 3334 KA Zwijndrecht', 'phone' => '+31 85 080 5902', 'web' => 'https://solardeals.nl',
         'email' => 'info@solardeals.nl', 'account' => '', 'kvk' => '91406463',
-        'dropship' => 'Nog navragen bij SolarDeals: rechtstreeks bezorgen bij de particuliere klant en wat dat kost. Hun verzendbeleid (16-12-2026) noemt geen vaste verzendkosten. Levering vanaf het magazijn in Zwijndrecht, bij voorraad 24 tot 48 uur; afhalen in het magazijn is gratis. Schade of tekorten binnen één dag na levering schriftelijk melden. Retour alleen na toestemming en ongeopend. Tot het bekend is, rekent de marge met € 80 excl. btw per order.',
+        'dropship' => SD_DROPSHIP,
         'ship_ex' => 80, 'order_url' => 'https://solardeals.nl/mijn-account/'];
 }
 
@@ -88,7 +89,24 @@ function solardeals_rule_price(array $p): ?float {
     return max($r20, (float)(min_price($p) ?? 0));
 }
 
+/* Bezorgkosten SolarDeals definitief: € 80 excl. btw per levering. Zet het bedrag vast en vervangt de oude tekst "nog navragen"
+   (een tekst die Mark zelf al had aangepast blijft staan). De prijzen rekenden al met € 80, dus die veranderen niet. */
+function solardeals_ship_apply(): void {
+    $vf = wp_dir() . '/solardeals_ship_version.txt';
+    if (trim((string)@file_get_contents($vf)) === WP_SOLARDEALS_SHIP) return;
+    $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
+    $S = wp_read('suppliers.json');
+    if (isset($S['solardeals'])) {
+        $S['solardeals']['ship_ex'] = 80;
+        if (str_starts_with((string)($S['solardeals']['dropship'] ?? ''), 'Nog navragen') || trim((string)($S['solardeals']['dropship'] ?? '')) === '') $S['solardeals']['dropship'] = SD_DROPSHIP;
+        wp_write('suppliers.json', $S);
+        wp_log('SolarDeals: bezorgkosten definitief € 80 excl. btw per levering');
+    }
+    file_put_contents($vf, WP_SOLARDEALS_SHIP); flock($fp, LOCK_UN); fclose($fp);
+}
+
 function solardeals_apply(): void {
+    solardeals_ship_apply();
     $vf = wp_dir() . '/solardeals_version.txt';
     if (trim((string)@file_get_contents($vf)) === WP_SOLARDEALS) return;
     $fp = fopen($vf . '.lock', 'c'); if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) return;
