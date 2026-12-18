@@ -62,6 +62,7 @@ function page_foot(): void {
     <div>
       <img src="/assets/img/wattpack-logo-op-zwart.svg" alt="wattpack" width="140" height="38">
       <p class="muted"><?= h(t('footer_about', 'Wattpack')) ?></p>
+      <?= social_links() ?>
     </div>
     <nav aria-label="<?= t('f_shop') ?>"><b><?= t('f_shop') ?></b>
       <a href="<?= u('shop?type=stekker') ?>"><?= t('types_stekker') ?></a><a href="<?= u('shop?type=thuis') ?>"><?= t('types_thuis') ?></a><a href="<?= u('shop?type=accessoire') ?>"><?= t('types_accessoire') ?></a><a href="<?= u('calculator') ?>"><?= t('nav_calc') ?></a><a href="<?= u('acties') ?>"><?= t('nav_actions') ?></a><a href="<?= u('kennis') ?>"><?= t('nav_know') ?></a><a href="<?= u('waarom-wattpack') ?>"><?= t('nav_why') ?></a><a href="<?= u('over-ons') ?>"><?= t('nav_about') ?></a>
@@ -77,7 +78,6 @@ function page_foot(): void {
       <?php if (($wl = wa_link()) !== ''): ?><a href="<?= h($wl) ?>" target="_blank" rel="noopener"><?= t('wa_short') ?></a><?php endif; ?>
       <?php if (hours_txt() !== ''): ?><span><?= h(t('hours_lbl', hours_txt())) ?></span><?php endif; ?>
       <span><?= t('kvk') ?> <?= h($kvk) ?><?= $s['btw_nr'] ? ' · btw ' . h($s['btw_nr']) : '' ?></span>
-      <?php foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook'] as $sk => $sn): $su = trim((string)($s[$sk] ?? '')); if (preg_match('~^https://~i', $su)): ?><a href="<?= h($su) ?>" target="_blank" rel="noopener"><?= $sn ?></a><?php endif; endforeach; ?>
       <?= review_badge() ?>
     </div>
   </div>

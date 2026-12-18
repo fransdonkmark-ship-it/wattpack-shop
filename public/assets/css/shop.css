@@ -309,6 +309,7 @@ output{font-weight:800;color:var(--pet)}
 .foot-grid>*{display:flex;flex-direction:column;gap:7px}
 .foot b{color:#fff;font-family:var(--fh);font-size:1.05rem;margin-bottom:4px}
 .foot a{text-decoration:none}.foot a:hover{color:var(--amb)}
+.foot-social{display:flex;flex-direction:row;gap:10px;margin-top:6px}.foot-social a{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.22);color:#fff}.foot-social a:hover{border-color:var(--amb);color:var(--amb)}
 .foot-bottom{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #22292F;margin-top:36px;padding-top:18px;font-size:.84rem;flex-wrap:wrap}
 .ckbar{position:fixed;left:16px;bottom:16px;max-width:420px;background:var(--a);color:var(--m);border-radius:var(--r);padding:16px 18px;display:flex;gap:14px;align-items:center;z-index:60;box-shadow:0 14px 40px rgba(0,0,0,.35);font-size:.9rem}
 .ckbar[hidden]{display:none}.ckbar p{margin:0}.ckbar a{color:var(--pet2)}
