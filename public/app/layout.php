@@ -77,6 +77,7 @@ function page_foot(): void {
       <?php if (($wl = wa_link()) !== ''): ?><a href="<?= h($wl) ?>" target="_blank" rel="noopener"><?= t('wa_short') ?></a><?php endif; ?>
       <?php if (hours_txt() !== ''): ?><span><?= h(t('hours_lbl', hours_txt())) ?></span><?php endif; ?>
       <span><?= t('kvk') ?> <?= h($kvk) ?><?= $s['btw_nr'] ? ' · btw ' . h($s['btw_nr']) : '' ?></span>
+      <?php foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook'] as $sk => $sn): $su = trim((string)($s[$sk] ?? '')); if (preg_match('~^https://~i', $su)): ?><a href="<?= h($su) ?>" target="_blank" rel="noopener"><?= $sn ?></a><?php endif; endforeach; ?>
       <?= review_badge() ?>
     </div>
   </div>
