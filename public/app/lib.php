@@ -390,8 +390,10 @@ function price_ref(array $p): ?float {
     if ($cur !== null) $low = $cur;
     foreach ($log as $e) { $t = strtotime($e['d']); if ($t > $from && $t < $start) $low = $low === null ? (float)$e['p'] : min($low, (float)$e['p']); }
     if ($low === null) $low = base_price($p);
-    /* nieuw product zonder eerdere verkoopprijs (zoals een pre-order): de actie noemt zelf de gewone prijs */
-    if (isset($a['ref']) && (float)$a['ref'] > 0) $low = (float)$a['ref'];
+    /* Geen doorgestreepte prijs bij een pre-order of nieuw product dat nooit voor de gewone prijs verkocht is:
+       Google (beleid Verkeerde voorstelling) en de ACM eisen dat de 'van'-prijs echt gevraagd is. Een zelf genoemde
+       'ref' of adviesprijs telt daarom niet; de actieprijs staat dan als gewone prijs. */
+    if ((function_exists('p_preorder') && p_preorder($p) !== null) || (isset($a['ref']) && (float)$a['ref'] > 0)) return null;
     $now = price_now($p);
     return ($low !== null && $now !== null && $low > $now + 0.009) ? $low : null;
 }
