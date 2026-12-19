@@ -14,6 +14,12 @@ function feed_items(): array {
     return [$in, $out];
 }
 
+/* Pre-order: Google wil availability 'preorder' plus de datum waarop het product leverbaar is (ISO 8601). */
+function feed_preorder_date(array $p): ?string {
+    if (!function_exists('p_preorder') || p_preorder($p) === null) return null;
+    $t = strtotime((string)($p['preorder']['until'] ?? '')); return $t ? date('Y-m-d', $t) . 'T00:00+01:00' : null;
+}
+
 function feed_money(float $x): string { return number_format($x, 2, '.', '') . ' EUR'; }
 
 function feed_desc(array $p): string {
@@ -45,10 +51,14 @@ function feed_xml(): string {
             . '<g:link>' . $x($base . u('product/' . $p['id'])) . '</g:link>'
             . '<g:image_link>' . $x($base . '/media/' . $cover) . '</g:image_link>';
         foreach ($extra as $f) $o .= '<g:additional_image_link>' . $x($base . '/media/' . $f) . '</g:additional_image_link>';
-        $o .= '<g:availability>' . (in_stock($p) ? 'in_stock' : 'out_of_stock') . '</g:availability>'
+        $pre = feed_preorder_date($p);
+        $o .= '<g:availability>' . ($pre ? 'preorder' : (in_stock($p) ? 'in_stock' : 'out_of_stock')) . '</g:availability>'
+            . ($pre ? '<g:availability_date>' . $pre . '</g:availability_date>' : '')
             . '<g:condition>new</g:condition>'
             . '<g:brand>' . $x($p['brand']) . '</g:brand>';
-        if ($reg !== null && $now !== null && $now < $reg - 0.009) $o .= '<g:price>' . feed_money($reg) . '</g:price><g:sale_price>' . feed_money($now) . '</g:sale_price>';
+        /* Alleen een sale_price als de 'van'-prijs echt gevraagd is (zelfde regel als de doorgestreepte prijs op de site). */
+        $ref = price_ref($p);
+        if ($ref !== null && $now !== null) $o .= '<g:price>' . feed_money($ref) . '</g:price><g:sale_price>' . feed_money($now) . '</g:sale_price>';
         else $o .= '<g:price>' . feed_money((float)$now) . '</g:price>';
         if ($ean !== '') $o .= '<g:gtin>' . $x($ean) . '</g:gtin>';
         else $o .= '<g:identifier_exists>no</g:identifier_exists>';
@@ -69,7 +79,7 @@ function product_jsonld(array $p): string {
     $d = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => p_name($p), 'description' => mb_substr(p_intro($p), 0, 500),
         'sku' => $p['sku_own'] ?: $p['id'], 'brand' => ['@type' => 'Brand', 'name' => $p['brand']],
         'offers' => ['@type' => 'Offer', 'url' => $base . u('product/' . $p['id']), 'priceCurrency' => 'EUR', 'price' => number_format($now, 2, '.', ''),
-            'availability' => in_stock($p) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', 'itemCondition' => 'https://schema.org/NewCondition',
+            'availability' => feed_preorder_date($p) ? 'https://schema.org/PreOrder' : (in_stock($p) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'), 'itemCondition' => 'https://schema.org/NewCondition',
             'seller' => ['@type' => 'Organization', 'name' => 'Wattpack'],
             'hasMerchantReturnPolicy' => ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'NL', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow', 'merchantReturnDays' => 14, 'returnMethod' => 'https://schema.org/ReturnByMail', 'returnFees' => 'https://schema.org/ReturnShippingFees']]];
     if ($cover) $d['image'] = [$base . '/media/' . $cover];
