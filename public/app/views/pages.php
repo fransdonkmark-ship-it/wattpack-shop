@@ -6,7 +6,7 @@ function legal_page(string $page): void {
     $kvk = $s['kvk'] ? h($s['kvk']) : '<em>' . t('missing') . '</em>';
     $addr = $s['address'] ? h($s['address']) . ', ' . h($s['postcode_city']) : '<em>' . t('missing') . '</em>';
     $ret = eur($s['return_cost']); $redel = eur($s['redelivery_max']); $days = h($s['delivery_days']);
-    $id = "<p class=\"idcard\"><b>$co</b><br>$addr<br>KvK $kvk" . ($s['btw_nr'] ? '<br>btw ' . h($s['btw_nr']) : '') . "<br>$mail" . ($s['phone'] ? '<br>' . h($s['phone']) : '') . (wa_link() !== '' ? '<br><a href="' . h(wa_link()) . '" target="_blank" rel="noopener">WhatsApp</a>' : '') . (hours_txt() !== '' ? '<br>' . h(t('hours_lbl', hours_txt())) : '') . '</p>';
+    $id = "<p class=\"idcard\"><b>$co</b> (" . ($en ? 'a trading name of Wattnexus' : 'handelsnaam van Wattnexus') . ")<br>$addr<br>KvK $kvk" . ($s['btw_nr'] ? '<br>btw ' . h($s['btw_nr']) : '') . "<br>$mail" . ($s['phone'] ? '<br>' . h($s['phone']) : '') . (wa_link() !== '' ? '<br><a href="' . h(wa_link()) . '" target="_blank" rel="noopener">WhatsApp</a>' : '') . (hours_txt() !== '' ? '<br>' . h(t('hours_lbl', hours_txt())) : '') . '</p>';
     $wwk = !empty($s['wwk_on']);   // lid van WebwinkelKeur: pas dan de verwijzingen tonen
     $wwkGeschil = 'https://www.webwinkelkeur.nl/kennisbank/consumenten/geschil';
     $retAddr = $s['address'] ? 'Wattpack, ' . h($s['address']) . ', ' . h($s['postcode_city']) : '<em>' . t('missing') . '</em>';
