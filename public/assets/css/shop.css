@@ -667,3 +667,29 @@ dl.m-num dd:not(:has(b)){font-weight:700}
 .wwk-seal{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
 .wwk-seal:hover{border-color:rgba(255,255,255,.1)}
 a.wwk-seal-logo{transition:transform .15s,box-shadow .15s}a.wwk-seal-logo:hover{transform:translateY(-1px);box-shadow:0 0 0 2px var(--amb)}
+/* productreviews van klanten */
+.rvline{display:inline-flex;align-items:center;gap:6px;margin:-4px 0 12px;text-decoration:none;font-size:.95rem}.rvline span{color:var(--mut);text-decoration:underline;text-underline-offset:3px}
+.rv-band{background:#fff}
+.rv-grid{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:40px;align-items:start}
+.rv-big{font-size:1.5rem;margin:0}.rv-big b{font:800 2rem var(--fh)}.rv-big .rvstars{font-size:1.2em}
+.rv-dist{list-style:none;padding:0;margin:12px 0 16px;font-size:.88rem}
+.rv-dist li{display:grid;grid-template-columns:34px 1fr 24px;align-items:center;gap:8px;margin:3px 0}
+.rv-dist i{display:block;height:8px;border-radius:4px;background:#E8ECEE;position:relative;overflow:hidden}.rv-dist i::before{content:'';position:absolute;inset:0;width:var(--f);background:#F2B300}
+.rv-how{line-height:1.45}
+.rv-item{border-bottom:1px solid #E8ECEE;padding:0 0 18px;margin:0 0 18px}.rv-item:last-child{border:0}
+.rv-item header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.rv-item p{margin:0 0 .5em}
+.rv-ver{color:var(--g);font-weight:600}
+.rv-reply{margin-top:10px;padding:10px 14px;border-left:4px solid var(--pet);background:var(--m);border-radius:0 10px 10px 0;font-size:.95rem}.rv-reply p{margin:.2em 0 0}
+.rvform{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:22px;margin:0 0 22px}
+.rvf-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}.rvf-head .rvf-img,.rvf-head img,.rvf-head svg{width:72px;height:72px;object-fit:contain;flex:none}.rvf-head h2{margin:0}
+.rvform label{display:block;margin:0 0 14px;font-weight:600}.rvform label.ck{display:flex;gap:10px;align-items:flex-start;font-weight:400}.rvform label.ck input{margin-top:5px}
+.rvform input[type=text],.rvform textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:10px 12px;border:1px solid #C7CED3;border-radius:10px;background:#fff}
+.rvform textarea{resize:vertical}.rvform small{display:block;font-weight:400}
+.rv-pick{border:0;padding:0;margin:0 0 14px}.rv-pick legend{font-weight:600;padding:0;margin-bottom:4px}
+.rv-stars-in{display:inline-flex;flex-direction:row-reverse;gap:2px}
+.rv-stars-in input{position:absolute;opacity:0;width:1px;height:1px}
+.rv-stars-in label{margin:0;font-size:2.2rem;line-height:1;color:#D5DADF;cursor:pointer;padding:0 2px}
+.rv-stars-in label:hover,.rv-stars-in label:hover~label,.rv-stars-in input:checked~label{color:#F2B300}
+.rv-stars-in input:focus-visible+label{outline:3px solid var(--amb);outline-offset:2px;border-radius:4px}
+.rv-err{display:block;color:#C0392B;font-weight:600;font-size:.9rem;margin-top:4px}
+@media (max-width:800px){.rv-grid{grid-template-columns:1fr;gap:20px}}

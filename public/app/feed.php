@@ -84,5 +84,7 @@ function product_jsonld(array $p): string {
             'hasMerchantReturnPolicy' => ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'NL', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow', 'merchantReturnDays' => 14, 'returnMethod' => 'https://schema.org/ReturnByMail', 'returnFees' => 'https://schema.org/ReturnShippingFees']]];
     if ($cover) $d['image'] = [$base . '/media/' . $cover];
     if ($ean !== '') $d['gtin'] = $ean;
+    /* sterren en reviews alleen als er echte, goedgekeurde klantreviews zijn */
+    require_once __DIR__ . '/reviews.php'; $d += review_schema($p);
     return '<script type="application/ld+json">' . json_encode($d, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . '</script>';
 }
