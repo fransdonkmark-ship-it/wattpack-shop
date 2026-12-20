@@ -13,7 +13,7 @@ if ($uri === '/') {
 /* ---------- robots.txt en sitemap voor Google ---------- */
 if ($uri === '/robots.txt') {
     header('Content-Type: text/plain; charset=utf-8');
-    echo site_open() && !settings()['noindex'] ? "User-agent: *\nDisallow: /beheer/\nDisallow: /nl/winkelmand\nDisallow: /en/winkelmand\nDisallow: /nl/afrekenen\nDisallow: /en/afrekenen\n\nSitemap: " . shop_url() . "/sitemap.xml\n" : "User-agent: *\nDisallow: /\n";
+    echo site_open() && !settings()['noindex'] ? "User-agent: *\nDisallow: /beheer/\nDisallow: /nl/winkelmand\nDisallow: /en/winkelmand\nDisallow: /nl/afrekenen\nDisallow: /en/afrekenen\nDisallow: /nl/review\nDisallow: /en/review\n\nSitemap: " . shop_url() . "/sitemap.xml\n" : "User-agent: *\nDisallow: /\n";
     exit;
 }
 if ($uri === '/sitemap.xml') {
@@ -130,6 +130,7 @@ switch ($page) {
     case 'winkelmand': require $views . 'cart.php'; break;
     case 'afrekenen': require $views . 'checkout.php'; break;
     case 'bedankt': require $views . 'thanks.php'; break;
+    case 'review': require_once __DIR__ . '/app/reviews.php'; review_route(); break;
     case 'over-ons': case 'contact': case 'voorwaarden': case 'herroeping': case 'privacy': case 'cookies': case 'bezorging': case 'klachten': case 'modelformulier':
         require $views . 'pages.php'; legal_page($page); break;
     default: not_found();

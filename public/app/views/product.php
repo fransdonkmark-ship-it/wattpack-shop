@@ -46,6 +46,7 @@ require_once dirname(__DIR__) . '/feed.php'; echo product_jsonld($p);
     <div class="buybox">
       <div class="bb-top"><a class="bb-logo" href="<?= brand_url($p['brand']) ?>" title="<?= h($p['brand']) ?>"><?= brand_logo($p['brand']) ?></a><span class="pbrand"><?= h(type_label($p['type'])) ?></span></div>
       <h1><?= h($p['name']) ?></h1>
+      <?php require_once dirname(__DIR__) . '/reviews.php'; echo review_line($p); ?>
       <?= p_badges($p) ?>
       <p class="lead"><?= h(p_intro($p)) ?></p>
       <?php if ($p['type'] === 'uitbreiding'): ?><p class="note-exp"><?= t('exp_note') ?><?php if ($base): ?> <a href="<?= u('product/' . $base['id']) ?>"><?= t('exp_base_link', h(p_name($base))) ?></a><?php endif; ?></p><?php endif; ?>
@@ -155,6 +156,7 @@ require_once dirname(__DIR__) . '/feed.php'; echo product_jsonld($p);
     </aside>
   </div>
 </section>
+<?= review_section($p) ?>
 <?php if ($sys): ?>
 <section class="band light">
   <div class="wrap"><h2 class="h2"><?= t('fits_with') ?></h2><div class="grid3"><?php foreach (array_slice($sys, 0, 6) as $x) echo product_card($x); ?></div></div>

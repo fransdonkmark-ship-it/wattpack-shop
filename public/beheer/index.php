@@ -218,9 +218,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         wp_write('suppliers.json', $S); go('p=leveranciers', 'Leverancier opgeslagen.');
     case 'order':
         $o = order((string)$_POST['code']); if (!$o) go('p=bestellingen');
+        $was = $o['status'];
         if (isset($_POST['status'])) $o['status'] = (string)$_POST['status'];
+        /* bij 'Geleverd' één keer een reviewuitnodiging mailen */
+        $rvMail = false;
+        if ($o['status'] === 'geleverd' && $was !== 'geleverd' && empty($o['review_invite'])) { require_once dirname(__DIR__) . '/app/reviews.php'; $rvMail = review_invite($o); }
         $o['supplier_ref'] = trim((string)($_POST['supplier_ref'] ?? '')); $o['admin_note'] = trim((string)($_POST['admin_note'] ?? ''));
-        $o['log'][] = date('c') . ' status ' . $o['status']; order_save($o); go('p=bestelling&code=' . $o['code'], 'Bestelling bijgewerkt.');
+        $o['log'][] = date('c') . ' status ' . $o['status']; order_save($o); go('p=bestelling&code=' . $o['code'], 'Bestelling bijgewerkt.' . ($rvMail ? ' De klant heeft een mail gekregen met het verzoek om een review.' : ''));
+    case 'rv_invite':
+        require_once dirname(__DIR__) . '/app/reviews.php';
+        $o = order((string)($_POST['code'] ?? '')); if (!$o) go('p=bestellingen');
+        $ok = review_invite($o); if ($ok) order_save($o);
+        go('p=bestelling&code=' . $o['code'], $ok ? 'Reviewverzoek gemaild naar ' . $o['customer']['email'] . '.' : 'Mailen lukte niet. Is de bestelling betaald en niet geannuleerd of retour?');
+    case 'rv_set': // review goedkeuren, weigeren, terugzetten, reageren of verwijderen
+        require_once dirname(__DIR__) . '/app/reviews.php';
+        $fp = fopen(wp_dir() . '/reviews.lock', 'c'); flock($fp, LOCK_EX);
+        $R = reviews(); $id = (string)($_POST['id'] ?? ''); $do = (string)($_POST['do'] ?? ''); $msg = '';
+        foreach ($R as $i => $r) {
+            if ($r['id'] !== $id) continue;
+            if (in_array($do, ['approved', 'rejected', 'pending'], true)) { $R[$i]['status'] = $do; $R[$i]['decided'] = date('c'); $msg = ['approved' => 'Review geplaatst.', 'rejected' => 'Review geweigerd. Hij staat niet op de site.', 'pending' => 'Review teruggezet naar nakijken.'][$do]; }
+            if ($do === 'reply') { $R[$i]['reply'] = mb_substr(trim(str_replace("\r", '', (string)($_POST['reply'] ?? ''))), 0, 1500); $msg = $R[$i]['reply'] === '' ? 'Reactie verwijderd.' : 'Reactie opgeslagen.'; }
+            if ($do === 'del' && !empty($_POST['sure'])) { array_splice($R, $i, 1); $msg = 'Review verwijderd.'; }
+            break;
+        }
+        if ($msg) { reviews_save($R); wp_log('beheer: review ' . $id . ' ' . $do); }
+        flock($fp, LOCK_UN); fclose($fp);
+        go('p=reviews' . (isset($_POST['f']) ? '&f=' . urlencode((string)$_POST['f']) : ''), $msg ?: ($do === 'del' ? 'Vink eerst aan dat je hem echt wilt verwijderen.' : 'Review niet gevonden.'));
     case 'order_del':
         $o = order((string)($_POST['code'] ?? '')); if (!$o) go('p=bestellingen');
         if (!order_deletable($o)) go('p=bestelling&code=' . $o['code'], 'Deze bestelling is betaald en heeft een factuur. Die moet je 7 jaar bewaren, dus verwijderen kan niet.');
@@ -396,6 +419,7 @@ function amenu(): array {
         'dash' => ['Overzicht', ['dash' => ['Overzicht', 'Omzet, marge en wat er nog moet gebeuren']]],
         'verkoop' => ['Verkoop', [
             'bestellingen' => ['Bestellingen', 'Betaald, inkopen, verzenden en retouren'],
+            'reviews' => ['Reviews', 'Productreviews van klanten nakijken en plaatsen'],
             'export' => ['Export', 'Verkopen per maand voor de boekhouding'],
         ]],
         'assortiment' => ['Assortiment', [
@@ -466,6 +490,8 @@ case 'dash':
     echo '<h1>Overzicht</h1><div class="tiles">';
     echo '<a class="tile' . ($todo ? ' hot' : '') . '" href="?p=bestellingen"><b>' . count($todo) . '</b>betaalde bestellingen nog inkopen</a>';
     echo '<a class="tile" href="?p=bestellingen"><b>' . count($paid) . '</b>betaalde bestellingen totaal</a>';
+    require_once dirname(__DIR__) . '/app/reviews.php'; $rvp = count(array_filter(reviews(), fn($r) => $r['status'] === 'pending'));
+    if ($rvp) echo '<a class="tile hot" href="?p=reviews"><b>' . $rvp . '</b>review' . ($rvp === 1 ? '' : 's') . ' nakijken</a>';
     echo '<a class="tile" href="?p=producten&f=noprice"><b>' . count($noPrice) . '</b>batterijen zichtbaar zonder prijs</a>';
     echo '<a class="tile" href="?p=producten&f=nobuy"><b>' . count($noBuy) . '</b>met prijs maar zonder inkoopprijs</a>';
     echo '<a class="tile" href="?p=producten&f=noimg"><b>' . count($imgs) . '</b>zichtbaar zonder foto</a>';
@@ -639,6 +665,8 @@ case 'bestelling':
     echo '<tr><td></td><td>Bezorging</td><td class="r">' . money($o['ship']) . '</td></tr><tr><td></td><td><b>Totaal</b>' . ($o['vat_mode'] === 'kor' ? ' (KOR, geen btw)' : ' (btw ' . money($o['vat']) . ')') . '</td><td class="r"><b>' . money($o['total']) . '</b></td></tr></tbody></table>';
     echo '<form method="post">' . $a('order_sync') . '<input type="hidden" name="code" value="' . h($o['code']) . '"><button class="b b-sm">Betaalstatus verversen</button> <small class="mut">Mollie ' . h($o['payment_id'] ?? '') . ' · ' . h($o['pay_method'] ?? '') . '</small></form>'
         . (($o['pay_status'] ?? '') === 'paid' ? '<p><a class="b b-sm" target="_blank" href="/factuur?o=' . h(rawurlencode($o['code'])) . '&amp;t=' . h(rawurlencode((string)$o['token'])) . '">Factuur (PDF)' . (!empty($o['invoice']['nr']) ? ' ' . h($o['invoice']['nr']) : '') . '</a></p>' : '')
+        . (($o['pay_status'] ?? '') === 'paid' ? (function () use ($o, $a) { require_once dirname(__DIR__) . '/app/reviews.php'; $n = count(array_filter(reviews(), fn($r) => $r['order'] === $o['code']));
+            return '<form method="post" class="rvinv">' . $a('rv_invite') . '<input type="hidden" name="code" value="' . h($o['code']) . '"><p class="mut">Productreview: ' . (!empty($o['review_invite']) ? 'verzoek gemaild op ' . h(date('d-m-Y H:i', strtotime($o['review_invite']))) : 'gaat automatisch per mail zodra je de status op Geleverd zet') . ($n ? ' · <a href="?p=reviews&amp;f=all">' . $n . ' review' . ($n === 1 ? '' : 's') . ' ontvangen</a>' : '') . '</p><p><button class="b b-sm">' . (!empty($o['review_invite']) ? 'Reviewverzoek nog een keer mailen' : 'Reviewverzoek nu mailen') . '</button> <button type="button" class="b b-sm cp" data-copy="' . h(review_link($o)) . '">Kopieer reviewlink</button></p></form>'; })() : '')
         . (!empty($o['wwk_invite']) ? '<p class="mut">WebwinkelKeur-uitnodiging: ' . ($o['wwk_invite']['ok'] ? 'ingepland op ' . h(date('d-m-Y H:i', strtotime($o['wwk_invite']['at']))) : 'mislukt (' . h($o['wwk_invite']['msg']) . ')') . '</p>' : '') . '</section></div>';
     /* leveranciersplan */
     echo '<h2>Inkopen bij de leverancier</h2>';
@@ -673,6 +701,34 @@ case 'bestelling':
     if (!empty($o['log'])) echo '<details><summary>Logboek</summary><ul class="log"><li>' . implode('</li><li>', array_map('h', $o['log'])) . '</li></ul></details>';
     echo '</section>';
     if (order_deletable($o)) echo '<form method="post" class="card delbar">' . $a('order_del') . '<input type="hidden" name="code" value="' . h($o['code']) . '"><h2>Bestelling verwijderen</h2><p class="mut">' . (!empty($o['test']) ? 'Dit is een testbestelling.' : 'Deze bestelling is niet betaald en heeft geen factuur.') . ' Verwijderen kan niet ongedaan worden gemaakt.</p><label class="ck"><input type="checkbox" name="sure" value="1" required> Ja, definitief verwijderen</label> <button class="b b-sm b-del">Verwijderen</button></form>';
+    afoot(); break;
+
+case 'reviews':
+    require_once dirname(__DIR__) . '/app/reviews.php';
+    ahead('Reviews');
+    $f = in_array($_GET['f'] ?? '', ['pending', 'approved', 'rejected', 'all'], true) ? $_GET['f'] : 'pending';
+    $R = reviews(); usort($R, fn($x, $y) => strcmp($y['created'], $x['created']));
+    $cnt = ['pending' => 0, 'approved' => 0, 'rejected' => 0]; foreach ($R as $r) $cnt[$r['status']] = ($cnt[$r['status']] ?? 0) + 1;
+    echo '<div class="hd"><h1>Reviews <small>' . count($R) . '</small></h1></div>';
+    echo '<p class="mut">Klanten krijgen een reviewlink zodra je een betaalde bestelling op <b>Geleverd</b> zet (of met de knop bij de bestelling). Alleen wie het product kocht kan een review schrijven. '
+        . 'Een geplaatste review staat op de productpagina met sterren, en Google ziet hem in de gestructureerde gegevens. Reviews van testbestellingen zie je alleen zelf in testmodus; Google krijgt ze nooit.</p>'
+        . '<p class="mut"><b>Regels (ACM en Google):</b> plaats álle echte reviews, ook negatieve. Weiger alleen als een review niet over het product gaat, beledigend is of persoonsgegevens bevat. Pas de tekst nooit aan; reageer liever. Schrijf nooit zelf reviews en laat ze niet schrijven tegen een beloning.</p>';
+    echo '<nav class="tabs">'; foreach (['pending' => 'Nakijken', 'approved' => 'Geplaatst', 'rejected' => 'Geweigerd', 'all' => 'Alles'] as $k => $l) echo '<a href="?p=reviews&amp;f=' . $k . '"' . ($f === $k ? ' class="on"' : '') . '>' . $l . ($k !== 'all' ? ' (' . ($cnt[$k] ?? 0) . ')' : '') . '</a> '; echo '</nav>';
+    $L = array_filter($R, fn($r) => $f === 'all' || $r['status'] === $f);
+    if (!$L) echo '<section class="card"><p class="mut">' . ($f === 'pending' ? 'Er wachten geen reviews.' : 'Geen reviews in deze lijst.') . '</p></section>';
+    foreach ($L as $r) {
+        $px = product($r['pid']); $st = ['pending' => 'Wacht op nakijken', 'approved' => 'Geplaatst', 'rejected' => 'Geweigerd'][$r['status']] ?? $r['status'];
+        $btn = fn($do, $l, $cls = '') => '<form method="post" class="inl">' . $a('rv_set') . '<input type="hidden" name="id" value="' . h($r['id']) . '"><input type="hidden" name="f" value="' . h($f) . '"><input type="hidden" name="do" value="' . $do . '"><button class="b b-sm' . $cls . '">' . $l . '</button></form> ';
+        echo '<section class="card rvc rv-' . h($r['status']) . '"><p><b class="rvst">' . str_repeat('★', (int)$r['rating']) . '<span>' . str_repeat('★', 5 - (int)$r['rating']) . '</span></b> ' . ($r['title'] !== '' ? '<b>' . h($r['title']) . '</b>' : '')
+            . ' <small class="mut">· ' . h($st) . (!empty($r['test']) ? ' · <b>testbestelling</b>' : '') . '</small></p>'
+            . '<p>' . nl2br(h($r['text'])) . '</p><p class="mut small">' . h($r['name']) . ' · ' . h(date('d-m-Y H:i', strtotime($r['created']))) . ' · ' . strtoupper(h($r['lang'] ?? 'nl')) . ' · '
+            . ($px ? '<a href="' . h(shop_url()) . '/nl/product/' . h(rawurlencode($r['pid'])) . '#reviews" target="_blank" rel="noopener">' . h(p_name($px)) . ' ↗</a>' : h($r['pid'])) . ' · bestelling <a href="?p=bestelling&amp;code=' . h(rawurlencode($r['order'])) . '">' . h($r['order']) . '</a></p><div class="rvact">';
+        if ($r['status'] !== 'approved') echo $btn('approved', 'Plaatsen', ' b-amb');
+        if ($r['status'] !== 'rejected') echo $btn('rejected', 'Weigeren');
+        if ($r['status'] !== 'pending') echo $btn('pending', 'Terug naar nakijken');
+        echo '</div><details' . (!empty($r['reply']) ? ' open' : '') . '><summary>Reageren als Wattpack</summary><form method="post">' . $a('rv_set') . '<input type="hidden" name="id" value="' . h($r['id']) . '"><input type="hidden" name="f" value="' . h($f) . '"><input type="hidden" name="do" value="reply"><label>Reactie (zichtbaar onder de review)<textarea name="reply" rows="3">' . h($r['reply'] ?? '') . '</textarea></label><button class="b b-sm">Reactie opslaan</button></form></details>'
+            . '<details><summary>Verwijderen</summary><form method="post">' . $a('rv_set') . '<input type="hidden" name="id" value="' . h($r['id']) . '"><input type="hidden" name="f" value="' . h($f) . '"><input type="hidden" name="do" value="del"><p class="mut small">Alleen voor bijvoorbeeld een verzoek van de klant zelf. Een negatieve review weghalen mag niet.</p><label class="ck"><input type="checkbox" name="sure" value="1" required> Ja, definitief verwijderen</label> <button class="b b-sm b-del">Verwijderen</button></form></details></section>';
+    }
     afoot(); break;
 
 case 'pakketten':

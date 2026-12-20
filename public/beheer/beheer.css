@@ -127,3 +127,10 @@ input[type=color]{height:40px;padding:3px}
 .linkb{background:none;border:0;padding:0;color:var(--pet);font:inherit;text-decoration:underline;cursor:pointer}
 .tips ul{margin:0;padding-left:20px}.tips li{margin:4px 0}
 @media(max-width:1100px){.promo-ed{grid-template-columns:1fr}.promo-pv{position:static;order:-1}.lay{grid-template-columns:repeat(2,1fr)}}
+/* reviews */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}.tabs a{padding:6px 12px;border-radius:999px;border:1px solid #D5DADF;background:#fff;text-decoration:none;color:inherit;font-size:.9rem}.tabs a.on{background:#15191D;color:#fff;border-color:#15191D}
+form.inl{display:inline}
+.rvc .rvst{color:#F2B300;letter-spacing:1px}.rvc .rvst span{color:#D5DADF}
+.rvc.rv-rejected{opacity:.7}.rvc.rv-pending{border-left:5px solid #FFB800}
+.rvact{margin:6px 0 10px}.rvc details{margin-top:6px}
+.rvinv p{margin:.4em 0}
