@@ -16,7 +16,7 @@ function page_head(string $title, string $desc = '', string $bodyClass = '', arr
 <?php if ($desc): ?><meta name="description" content="<?= h($desc) ?>"><?php endif; ?>
 <?php if (!site_open() || $s['noindex']): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
 <link rel="canonical" href="<?= h(shop_url() . '/' . $l . '/' . $path) ?>">
-<link rel="alternate" hreflang="nl" href="<?= h(shop_url() . '/nl/' . $path) ?>"><link rel="alternate" hreflang="en" href="<?= h(shop_url() . '/en/' . $path) ?>">
+<link rel="alternate" hreflang="nl" href="<?= h(shop_url() . '/nl/' . $path) ?>"><link rel="alternate" hreflang="en" href="<?= h(shop_url() . '/en/' . $path) ?>"><link rel="alternate" hreflang="x-default" href="<?= h(shop_url() . '/nl/' . $path) ?>">
 <link rel="icon" href="/assets/img/wattpack-favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="<?= h($title) ?>"><meta property="og:image" content="<?= h(shop_url()) ?>/assets/img/og.png">

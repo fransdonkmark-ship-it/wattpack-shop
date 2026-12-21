@@ -6,9 +6,17 @@ require __DIR__ . '/app/layout.php';
 
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $uri = '/' . trim(rawurldecode($uri), '/');
+/* De kale domeinnaam en /nl of /en zonder slash sturen we permanent (301) door naar de
+   taalhome met slash. Met een tijdelijke 302 houdt Google wattpack.nl/ aan als canonieke
+   pagina en negeert het onze canonical op /nl/ ("Dubbele pagina" in Search Console). */
+$qs = ($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : '';
 if ($uri === '/') {
     $al = strtolower((string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
-    header('Location: /' . (str_starts_with($al, 'nl') || !$al || str_contains(substr($al, 0, 12), 'nl') ? 'nl' : 'en') . '/', true, 302); exit;
+    header('Vary: Accept-Language');
+    header('Location: /' . (str_starts_with($al, 'nl') || !$al || str_contains(substr($al, 0, 12), 'nl') ? 'nl' : 'en') . '/' . $qs, true, 301); exit;
+}
+if (($uri === '/nl' || $uri === '/en') && !str_ends_with((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/')) {
+    header('Location: ' . $uri . '/' . $qs, true, 301); exit;
 }
 /* ---------- robots.txt en sitemap voor Google ---------- */
 if ($uri === '/robots.txt') {
@@ -26,7 +34,7 @@ if ($uri === '/sitemap.xml') {
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
     foreach ($paths as $pp) foreach (['nl', 'en'] as $lg) {
         $loc = fn($l) => htmlspecialchars(shop_url() . '/' . $l . '/' . $pp, ENT_XML1);
-        echo '<url><loc>' . $loc($lg) . '</loc><xhtml:link rel="alternate" hreflang="nl" href="' . $loc('nl') . '"/><xhtml:link rel="alternate" hreflang="en" href="' . $loc('en') . '"/></url>' . "\n";
+        echo '<url><loc>' . $loc($lg) . '</loc><xhtml:link rel="alternate" hreflang="nl" href="' . $loc('nl') . '"/><xhtml:link rel="alternate" hreflang="en" href="' . $loc('en') . '"/><xhtml:link rel="alternate" hreflang="x-default" href="' . $loc('nl') . '"/></url>' . "\n";
     }
     echo '</urlset>'; exit;
 }
