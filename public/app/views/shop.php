@@ -59,6 +59,9 @@ page_head($title . ' · wattpack', t('shop_p'), 'p-shop');
 </section>
 <section class="band light shop">
   <div class="wrap shop-grid">
+    <?php /* op de telefoon staan de filters ingeklapt, zodat de producten meteen in beeld komen */ ?>
+    <input type="checkbox" id="ftoggle" class="ftoggle">
+    <label for="ftoggle" class="fbtn"><?= t('f_toggle') ?></label>
     <form class="filters" method="get" action="<?= u('shop') ?>" data-autosubmit>
       <input type="hidden" name="type" value="<?= h($type) ?>">
       <label class="fsearch"><span class="sr">Zoek</span><input type="search" name="q" value="<?= h($q) ?>" placeholder="Zoek op naam…"></label>
