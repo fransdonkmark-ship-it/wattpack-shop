@@ -74,6 +74,9 @@ function feed_xml(): string {
 
 /* schema.org-gegevens op de productpagina: Google leest prijs, voorraad en retourbeleid ook rechtstreeks van de pagina. */
 function product_jsonld(array $p): string {
+    /* Alleen op de Nederlandse productpagina. De Engelse pagina is dezelfde aanbieding; met eigen Product-gegevens ziet
+       Google hem als een los product en zet hij hem dubbel (met Engelse titel) in Merchant Center. */
+    if (lang() === 'en') return '';
     $now = price_now($p); if ($now === null) return '';
     $base = shop_url(); $cover = p_cover($p); $ean = preg_replace('/\D/', '', (string)($p['ean'] ?? ''));
     $d = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => p_name($p), 'description' => mb_substr(p_intro($p), 0, 500),
